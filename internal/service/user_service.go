@@ -15,6 +15,7 @@ type UserService struct {
 func NewUserService(r domain.UserRepository) *UserService {
 	return &UserService{repo: r}
 }
+
 func (s *UserService) Register(req user.RegisterRequest) (*domain.User, error) {
 	existing, _ := s.repo.GetByEmail(req.Email)
 	if existing != nil && existing.ID != 0 {
@@ -67,4 +68,8 @@ func (s *UserService) Login(req user.LoginRequest) (*domain.User, error) {
 
 func (s *UserService) GetAll() ([]domain.User, error) {
 	return s.repo.GetAll()
+}
+
+func (s *UserService) GetByID(id int64) (*domain.User, error) {
+	return s.repo.GetByID(id)
 }

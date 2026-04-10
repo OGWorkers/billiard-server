@@ -2,6 +2,7 @@ package repository
 
 import (
 	"billiard-server/internal/domain"
+	"billiard-server/internal/pkg/dbutil"
 
 	"gorm.io/gorm"
 )
@@ -31,13 +32,9 @@ func (r *UserRepo) GetByID(id int64) (*domain.User, error) {
 }
 
 func (r *UserRepo) GetByEmail(email string) (*domain.User, error) {
-	var u domain.User
-	err := r.db.Where("email = ?", email).First(&u).Error
-	return &u, err
+	return dbutil.FirstPtr[domain.User](r.db, "email = ?", email)
 }
 
 func (r *UserRepo) GetByPhone(phone string) (*domain.User, error) {
-	var u domain.User
-	err := r.db.Where("phone = ?", phone).First(&u).Error
-	return &u, err
+	return dbutil.FirstPtr[domain.User](r.db, "phone = ?", phone)
 }

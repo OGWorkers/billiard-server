@@ -5,6 +5,7 @@ import (
 
 	"billiard-server/internal/dto/user"
 	"billiard-server/internal/mapper"
+	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -60,4 +61,19 @@ func (h *UserHandler) GetAll(c *gin.Context) {
 	}
 
 	c.JSON(200, users)
+}
+
+func (h *UserHandler) GetByID(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	user, err := h.service.GetByID(id)
+	if err != nil {
+		c.JSON(404, gin.H{"error": "club not found"})
+		return
+	}
+
+	c.JSON(200, user)
 }
