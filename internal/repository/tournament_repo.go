@@ -20,12 +20,12 @@ func (r *TournamentRepo) Create(t *domain.Tournament) error {
 
 func (r *TournamentRepo) GetAll() ([]domain.Tournament, error) {
 	var tournaments []domain.Tournament
-	err := r.db.Preload("Players").Find(&tournaments).Error
+	err := r.db.Preload("Club").Preload("Players").Preload("Matches").Find(&tournaments).Error
 	return tournaments, err
 }
 
 func (r *TournamentRepo) GetByID(id int64) (*domain.Tournament, error) {
 	var t domain.Tournament
-	err := r.db.Preload("Players").Preload("Matches").First(&t, id).Error
+	err := r.db.Preload("Club").Preload("Players").Preload("Matches").First(&t, id).Error
 	return &t, err
 }
