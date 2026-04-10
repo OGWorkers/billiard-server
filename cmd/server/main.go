@@ -27,7 +27,11 @@ func main() {
 	userService := service.NewUserService(userRepo)
 	userHandler := handler.NewUserHandler(userService)
 
-	r := router.SetupRouter(tournamentHandler, userHandler)
+	clubRepo := repository.NewClubRepository(db)
+	clubService := service.NewClubService(clubRepo)
+	clubHandler := handler.NewClubHandler(clubService)
 
-	r.Run(":8080")
+	r := router.SetupRouter(tournamentHandler, userHandler, clubHandler)
+
+	r.Run(":48082")
 }
