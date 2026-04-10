@@ -1,0 +1,44 @@
+package handler
+
+import (
+	"net/http"
+
+	"billiard-server/internal/domain"
+	"billiard-server/internal/service"
+
+	"github.com/gin-gonic/gin"
+)
+
+type TournamentHandler struct {
+	service *service.TournamentService
+}
+
+func NewTournamentHandler(s *service.TournamentService) *TournamentHandler {
+	return &TournamentHandler{service: s}
+}
+
+func (h *TournamentHandler) Create(c *gin.Context) {
+	var t domain.Tournament
+
+	if err := c.ShouldBindJSON(&t); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.service.CreateTournament(&t); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, t)
+}
+
+func (h *TournamentHandler) GetAll(c *gin.Context) {
+	tournaments, err := h.service.GetAll()
+	if err != nil {
+		c.JSON(500, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(200, tournaments)
+}

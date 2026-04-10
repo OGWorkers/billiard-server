@@ -1,0 +1,17 @@
+package user
+
+type UserResponse struct {
+	ID int64 `json:"id"`
+
+	FirstName  string `json:"firstName"`
+	LastName   string `json:"lastName"`
+	MiddleName string `json:"middleName,omitempty"`
+
+	Email string `json:"email"`
+	Phone string `json:"phone"`
+
+	Gender string `json:"gender"`
+	City   string `json:"city"`
+
+	Rating int `json:"rating"`
+}
