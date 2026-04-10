@@ -1,10 +1,10 @@
 package handler
 
 import (
-	"net/http"
-
 	"billiard-server/internal/domain"
+	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
@@ -35,11 +35,26 @@ func (h *ClubHandler) Create(c *gin.Context) {
 }
 
 func (h *ClubHandler) GetAll(c *gin.Context) {
-	users, err := h.service.GetAll()
+	clubs, err := h.service.GetAll()
 	if err != nil {
 		c.JSON(500, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(200, users)
+	c.JSON(200, clubs)
+}
+
+func (h *ClubHandler) GetByID(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	club, err := h.service.GetByID(id)
+	if err != nil {
+		c.JSON(404, gin.H{"error": "club not found"})
+		return
+	}
+
+	c.JSON(200, club)
 }

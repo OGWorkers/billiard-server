@@ -34,3 +34,7 @@ func (s *ClubService) CreateClub(club *domain.Club) (*domain.Club, error) {
 func (s *ClubService) GetAll() ([]domain.Club, error) {
 	return s.repo.GetAll()
 }
+
+func (s *ClubService) GetByID(id int64) (*domain.Club, error) {
+	return s.repo.GetByID(id)
+}

@@ -15,29 +15,30 @@ func SetupRouter(
 
 	api := r.Group("/api")
 	{
-		t := api.Group("/tournaments")
+		tours := api.Group("/tournaments")
 		{
-			t.POST("", tournamentHandler.Create)
-			t.GET("", tournamentHandler.GetAll)
+			tours.POST("", tournamentHandler.Create)
+			tours.GET("", tournamentHandler.GetAll)
+			tours.GET(":id", tournamentHandler.GetByID)
 		}
 	}
 
 	{
 		const usersPoints = "/users"
-		u := api.Group(usersPoints)
+		users := api.Group(usersPoints)
 		{
-			u.POST("/register", userHandler.Register)
-			u.POST("/login", userHandler.Login)
+			users.POST("/register", userHandler.Register)
+			users.POST("/login", userHandler.Login)
 		}
 
 		api.GET("/players", userHandler.GetAll)
 	}
 	{
-		c := api.Group("clubs")
-
+		clubs := api.Group("clubs")
 		{
-			c.POST("", clubHunder.Create)
-			c.GET("", clubHunder.GetAll)
+			clubs.POST("", clubHunder.Create)
+			clubs.GET("", clubHunder.GetAll)
+			clubs.GET(":id", clubHunder.GetByID)
 		}
 	}
 

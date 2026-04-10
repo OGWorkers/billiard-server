@@ -19,3 +19,7 @@ func (s *TournamentService) CreateTournament(t *domain.Tournament) error {
 func (s *TournamentService) GetAll() ([]domain.Tournament, error) {
 	return s.repo.GetAll()
 }
+
+func (s *TournamentService) GetByID(id int64) (*domain.Tournament, error) {
+	return s.repo.GetByID(id)
+}
