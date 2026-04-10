@@ -29,6 +29,7 @@ func SetupRouter(
 		{
 			users.POST("/register", userHandler.Register)
 			users.POST("/login", userHandler.Login)
+			users.GET(":id", userHandler.GetByID)
 		}
 
 		api.GET("/players", userHandler.GetAll)

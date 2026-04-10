@@ -52,7 +52,7 @@ func (h *TournamentHandler) GetByID(c *gin.Context) {
 
 	club, err := h.service.GetByID(id)
 	if err != nil {
-		c.JSON(404, gin.H{"error": "club not found"})
+		c.JSON(404, gin.H{"error": "tournament not found"})
 		return
 	}
 

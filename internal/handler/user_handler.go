@@ -71,7 +71,7 @@ func (h *UserHandler) GetByID(c *gin.Context) {
 
 	user, err := h.service.GetByID(id)
 	if err != nil {
-		c.JSON(404, gin.H{"error": "club not found"})
+		c.JSON(404, gin.H{"error": "user not found"})
 		return
 	}
 
