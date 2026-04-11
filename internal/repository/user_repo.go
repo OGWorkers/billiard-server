@@ -27,7 +27,7 @@ func (r *UserRepo) GetTopByRating() ([]domain.User, error) {
 
 func (r *UserRepo) GetByID(id int64) (*domain.User, error) {
 	var t domain.User
-	err := r.db.Preload("Club").First(&t, id).Error
+	err := r.db.Preload("Clubs").First(&t, id).Error
 	return &t, err
 }
 
