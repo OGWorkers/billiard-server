@@ -48,8 +48,8 @@ func (s *TournamentService) GetByID(id int64) (tournament.TournamentResponse, er
 	return mapper.ToTournamentResponse(t), nil
 }
 
-func (s *TournamentService) RegisterUser(req tournament.TournamentRegisterRequest) error {
-	tour, err := s.repo.GetByID(req.TournamentID)
+func (s *TournamentService) RegisterUser(tournamentID, userID int64) error {
+	tour, err := s.repo.GetByID(tournamentID)
 	if err != nil {
 		return errors.New("tournament not found")
 	}
@@ -59,10 +59,10 @@ func (s *TournamentService) RegisterUser(req tournament.TournamentRegisterReques
 	}
 
 	for _, p := range tour.Players {
-		if p.ID == req.UserID {
-			return errors.New("user already registered")
+		if p.ID == userID {
+			return errors.New("already registered")
 		}
 	}
 
-	return s.repo.AddPlayer(req.TournamentID, req.UserID)
+	return s.repo.AddPlayer(tournamentID, userID)
 }

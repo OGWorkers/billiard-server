@@ -69,7 +69,9 @@ func (h *TournamentHandler) RegisterUser(c *gin.Context) {
 		return
 	}
 
-	if err := h.service.RegisterUser(req); err != nil {
+	userID := c.GetInt64("userID")
+
+	if err := h.service.RegisterUser(req.TournamentID, userID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
