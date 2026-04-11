@@ -39,11 +39,11 @@ func (h *TournamentHandler) GetAll(c *gin.Context) {
 
 	tournaments, err := h.service.GetAll(clubID)
 	if err != nil {
-		c.JSON(500, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(200, tournaments)
+	c.JSON(http.StatusOK, tournaments)
 }
 
 func (h *TournamentHandler) GetByID(c *gin.Context) {
@@ -54,9 +54,25 @@ func (h *TournamentHandler) GetByID(c *gin.Context) {
 
 	tour, err := h.service.GetByID(id)
 	if err != nil {
-		c.JSON(404, gin.H{"error": "tournament not found"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "tournament not found"})
 		return
 	}
 
-	c.JSON(200, tour)
+	c.JSON(http.StatusOK, tour)
+}
+
+func (h *TournamentHandler) RegisterUser(c *gin.Context) {
+	var req tournament.TournamentRegisterRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.service.RegisterUser(req); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "registered"})
 }

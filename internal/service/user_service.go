@@ -4,17 +4,17 @@ import (
 	"errors"
 
 	"billiard-server/internal/auth"
-	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/user"
 	"billiard-server/internal/mapper"
+	"billiard-server/internal/repository"
 	"billiard-server/internal/timeutil"
 )
 
 type UserService struct {
-	repo domain.UserRepository
+	repo repository.UserRepository
 }
 
-func NewUserService(r domain.UserRepository) *UserService {
+func NewUserService(r repository.UserRepository) *UserService {
 	return &UserService{repo: r}
 }
 

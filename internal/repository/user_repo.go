@@ -7,25 +7,25 @@ import (
 	"gorm.io/gorm"
 )
 
-type UserRepo struct {
+type UserRepository struct {
 	db *gorm.DB
 }
 
-func NewUserRepository(db *gorm.DB) domain.UserRepository {
-	return &UserRepo{db: db}
+func NewUserRepository(db *gorm.DB) *UserRepository {
+	return &UserRepository{db: db}
 }
 
-func (r *UserRepo) Create(t *domain.User) error {
+func (r *UserRepository) Create(t *domain.User) error {
 	return r.db.Create(t).Error
 }
 
-func (r *UserRepo) GetTopByRating() ([]domain.User, error) {
+func (r *UserRepository) GetTopByRating() ([]domain.User, error) {
 	var users []domain.User
 	err := r.db.Order("rating DESC").Find(&users).Error
 	return users, err
 }
 
-func (r *UserRepo) GetByID(id int64) (*domain.User, error) {
+func (r *UserRepository) GetByID(id int64) (*domain.User, error) {
 	var t domain.User
 	err := r.db.Preload("Clubs").First(&t, id).Error
 	return &t, err
@@ -33,10 +33,10 @@ func (r *UserRepo) GetByID(id int64) (*domain.User, error) {
 
 // Unduplicatable field checks
 
-func (r *UserRepo) GetByEmail(email string) (*domain.User, error) {
+func (r *UserRepository) GetByEmail(email string) (*domain.User, error) {
 	return dbutil.FirstPtr[domain.User](r.db, "email = ?", email)
 }
 
-func (r *UserRepo) GetByPhone(phone string) (*domain.User, error) {
+func (r *UserRepository) GetByPhone(phone string) (*domain.User, error) {
 	return dbutil.FirstPtr[domain.User](r.db, "phone = ?", phone)
 }

@@ -4,14 +4,16 @@ import (
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/tournament"
 	"billiard-server/internal/mapper"
+	"billiard-server/internal/repository"
+	"errors"
 	"time"
 )
 
 type TournamentService struct {
-	repo domain.TournamentRepository
+	repo repository.TournamentRepository
 }
 
-func NewTournamentService(r domain.TournamentRepository) *TournamentService {
+func NewTournamentService(r repository.TournamentRepository) *TournamentService {
 	return &TournamentService{repo: r}
 }
 
@@ -44,4 +46,23 @@ func (s *TournamentService) GetByID(id int64) (tournament.TournamentResponse, er
 	}
 
 	return mapper.ToTournamentResponse(t), nil
+}
+
+func (s *TournamentService) RegisterUser(req tournament.TournamentRegisterRequest) error {
+	tour, err := s.repo.GetByID(req.TournamentID)
+	if err != nil {
+		return errors.New("tournament not found")
+	}
+
+	if tour.Status == domain.TournamentStatusFinished {
+		return errors.New("tournament already finished")
+	}
+
+	for _, p := range tour.Players {
+		if p.ID == req.UserID {
+			return errors.New("user already registered")
+		}
+	}
+
+	return s.repo.AddPlayer(req.TournamentID, req.UserID)
 }

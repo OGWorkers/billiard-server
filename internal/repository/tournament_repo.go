@@ -6,19 +6,19 @@ import (
 	"gorm.io/gorm"
 )
 
-type TournamentRepo struct {
+type TournamentRepository struct {
 	db *gorm.DB
 }
 
-func NewTournamentRepository(db *gorm.DB) domain.TournamentRepository {
-	return &TournamentRepo{db: db}
+func NewTournamentRepository(db *gorm.DB) *TournamentRepository {
+	return &TournamentRepository{db: db}
 }
 
-func (r *TournamentRepo) Create(t *domain.Tournament) error {
+func (r *TournamentRepository) Create(t *domain.Tournament) error {
 	return r.db.Create(t).Error
 }
 
-func (r *TournamentRepo) GetAll(clubID *int64) ([]domain.Tournament, error) {
+func (r *TournamentRepository) GetAll(clubID *int64) ([]domain.Tournament, error) {
 	var tournaments []domain.Tournament
 
 	query := r.db.Preload("Club").Preload("Players").Preload("Matches")
@@ -31,8 +31,23 @@ func (r *TournamentRepo) GetAll(clubID *int64) ([]domain.Tournament, error) {
 	return tournaments, err
 }
 
-func (r *TournamentRepo) GetByID(id int64) (*domain.Tournament, error) {
+func (r *TournamentRepository) GetByID(id int64) (*domain.Tournament, error) {
 	var t domain.Tournament
 	err := r.db.Preload("Club").Preload("Players").Preload("Matches").First(&t, id).Error
 	return &t, err
+}
+
+func (r *TournamentRepository) AddPlayer(tournamentID, userID int64) error {
+	var tour domain.Tournament
+
+	if err := r.db.First(&tour, tournamentID).Error; err != nil {
+		return err
+	}
+
+	var user domain.User
+	if err := r.db.First(&user, userID).Error; err != nil {
+		return err
+	}
+
+	return r.db.Model(&tour).Association("Players").Append(&user)
 }

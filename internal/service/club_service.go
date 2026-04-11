@@ -4,14 +4,15 @@ import (
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/club"
 	"billiard-server/internal/mapper"
+	"billiard-server/internal/repository"
 	"errors"
 )
 
 type ClubService struct {
-	repo domain.ClubRepository
+	repo repository.ClubRepository
 }
 
-func NewClubService(r domain.ClubRepository) *ClubService {
+func NewClubService(r repository.ClubRepository) *ClubService {
 	return &ClubService{repo: r}
 }
 
