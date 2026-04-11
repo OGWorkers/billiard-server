@@ -24,15 +24,13 @@ func SetupRouter(
 	}
 
 	{
-		const usersPoints = "/users"
-		users := api.Group(usersPoints)
+		users := api.Group("/users")
 		{
 			users.POST("/register", userHandler.Register)
 			users.POST("/login", userHandler.Login)
 			users.GET(":id", userHandler.GetByID)
+			users.GET("/top", userHandler.GetTop)
 		}
-
-		api.GET("/players", userHandler.GetAll)
 	}
 	{
 		clubs := api.Group("clubs")

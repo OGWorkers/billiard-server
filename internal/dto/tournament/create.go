@@ -1,16 +1,8 @@
-package domain
+package tournament
 
-import "time"
-
-type CreateTournament struct {
-	ID int64 `json:"id" gorm:"primaryKey"`
-
-	Title       string `json:"title" gorm:"size:255;not null"`
-	Description string `json:"description" gorm:"type:text"`
+type CreateTournamentRequest struct {
+	Title       string `json:"title"`
+	Description string `json:"description"`
 
 	ClubID int64 `json:"clubId"`
-
-	StartDate time.Time `json:"startDate"`
-
-	CreatedAt time.Time `json:"createdAt"`
 }

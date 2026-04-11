@@ -3,23 +3,23 @@ package domain
 import "time"
 
 type Club struct {
-	ID          int64  `json:"id" gorm:"primaryKey"`
-	Name        string `json:"name" gorm:"size:255;not null"`
-	Description string `json:"description" gorm:"type:text"`
-	PhotoURL    string `json:"photoUrl"`
+	ID          int64  `gorm:"primaryKey"`
+	Name        string `gorm:"size:255;not null"`
+	Description string `gorm:"type:text"`
+	PhotoURL    *string
 
-	Managers []User `json:"managers,omitempty" gorm:"many2many:club_managers;"`
+	Managers []User `gorm:"many2many:club_managers;"`
 
-	Country   string  `json:"country" gorm:"size:100"`
-	City      string  `json:"city" gorm:"size:100"`
-	Address   string  `json:"address" gorm:"size:255"`
-	Latitude  float64 `json:"latitude"`
-	Longitude float64 `json:"longitude"`
+	Country   string `gorm:"size:100"`
+	City      string `gorm:"size:100"`
+	Address   string `gorm:"size:255"`
+	Latitude  float64
+	Longitude float64
 
-	TablesCount int `json:"tablesCount"`
+	TablesCount int
 
-	ContactPhone *string `json:"contactPhone"`
+	ContactPhone *string
 
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }

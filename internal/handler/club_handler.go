@@ -1,7 +1,7 @@
 package handler
 
 import (
-	"billiard-server/internal/domain"
+	"billiard-server/internal/dto/club"
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
 	"net/http"
@@ -18,7 +18,7 @@ func NewClubHandler(s *service.ClubService) *ClubHandler {
 }
 
 func (h *ClubHandler) Create(c *gin.Context) {
-	var t domain.Club
+	var t club.CreateClubRequest
 
 	if err := c.ShouldBindJSON(&t); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

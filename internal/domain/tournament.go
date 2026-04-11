@@ -3,25 +3,25 @@ package domain
 import "time"
 
 type Tournament struct {
-	ID int64 `json:"id" gorm:"primaryKey"`
+	ID int64 `gorm:"primaryKey"`
 
-	Title       string `json:"title" gorm:"size:255;not null"`
-	Description string `json:"description" gorm:"type:text"`
+	Title       string `gorm:"size:255;not null"`
+	Description string `gorm:"type:text"`
 
-	ClubID int64 `json:"clubId"`
-	Club   Club  `json:"club" gorm:"foreignKey:ClubID"`
+	ClubID int64
+	Club   Club `gorm:"foreignKey:ClubID"`
 
-	StartDate time.Time `json:"startDate"`
-	EndDate   time.Time `json:"endDate"`
+	StartDate *time.Time
+	EndDate   *time.Time
 
-	Status TournamentStatus `json:"status" gorm:"type:varchar(20)"`
+	Status TournamentStatus `gorm:"type:varchar(20)"`
 
-	Players []User `json:"players,omitempty" gorm:"many2many:tournament_players;"`
+	Players []User `gorm:"many2many:tournament_players;"`
 
-	Matches []Match `json:"matches,omitempty" gorm:"foreignKey:TournamentID"`
+	Matches []Match `gorm:"foreignKey:TournamentID"`
 
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type TournamentStatus string

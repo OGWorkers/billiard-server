@@ -2,6 +2,8 @@ package service
 
 import (
 	"billiard-server/internal/domain"
+	"billiard-server/internal/dto/club"
+	"billiard-server/internal/mapper"
 	"errors"
 )
 
@@ -13,7 +15,7 @@ func NewClubService(r domain.ClubRepository) *ClubService {
 	return &ClubService{repo: r}
 }
 
-func (s *ClubService) CreateClub(club *domain.Club) (*domain.Club, error) {
+func (s *ClubService) CreateClub(club *club.CreateClubRequest) (*domain.Club, error) {
 	existing, err := s.repo.GetByName(club.Name)
 	if err != nil {
 		return nil, err
@@ -23,7 +25,9 @@ func (s *ClubService) CreateClub(club *domain.Club) (*domain.Club, error) {
 		return nil, errors.New("club already exists")
 	}
 
-	created, err := s.repo.Create(club)
+	clubModel := mapper.ToClubModel(*club)
+
+	created, err := s.repo.Create(clubModel)
 	if err != nil {
 		return nil, err
 	}
@@ -31,10 +35,27 @@ func (s *ClubService) CreateClub(club *domain.Club) (*domain.Club, error) {
 	return created, nil
 }
 
-func (s *ClubService) GetAll() ([]domain.Club, error) {
-	return s.repo.GetAll()
+func (s *ClubService) GetAll() ([]club.ClubListResponse, error) {
+
+	clubs, err := s.repo.GetAll()
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]club.ClubListResponse, 0, len(clubs))
+
+	for i := range clubs {
+		result = append(result, mapper.ToClubList(&clubs[i]))
+	}
+
+	return result, nil
 }
 
-func (s *ClubService) GetByID(id int64) (*domain.Club, error) {
-	return s.repo.GetByID(id)
+func (s *ClubService) GetByID(id int64) (club.ClubResponse, error) {
+	t, err := s.repo.GetByID(id)
+	if err != nil {
+		return club.ClubResponse{}, err
+	}
+
+	return mapper.ToClubResponse(t), nil
 }

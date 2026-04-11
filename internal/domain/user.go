@@ -3,29 +3,31 @@ package domain
 import "time"
 
 type User struct {
-	ID int64 `json:"id" gorm:"primaryKey"`
+	ID int64 `gorm:"primaryKey"`
 
-	FirstName  string `json:"firstName" gorm:"size:100;not null"`
-	LastName   string `json:"lastName" gorm:"size:100;not null"`
-	MiddleName string `json:"middleName,omitempty" gorm:"size:100"`
+	FirstName  string `gorm:"size:100;not null"`
+	LastName   string `gorm:"size:100;not null"`
+	MiddleName string `gorm:"size:100"`
 
-	BirthDate *time.Time `json:"birthDate,omitempty"`
+	PhotoURL *string
 
-	Email string `json:"email" gorm:"size:255;uniqueIndex;not null"`
-	Phone string `json:"phone" gorm:"size:20;uniqueIndex;not null"`
+	BirthDate *time.Time
 
-	Gender Gender `json:"gender" gorm:"type:varchar(10);not null"`
+	Email string `gorm:"size:255;uniqueIndex;not null"`
+	Phone string `gorm:"size:20;uniqueIndex;not null"`
 
-	City string `json:"city" gorm:"size:100;not null"`
+	Gender Gender `gorm:"type:varchar(10);not null"`
 
-	PasswordHash string `json:"-" gorm:"size:255;not null"`
+	City string `gorm:"size:100;not null"`
 
-	Rating int `json:"rating" gorm:"default:1000"`
+	PasswordHash string `gorm:"size:255;not null"`
 
-	Clubs []Club `json:"clubs,omitempty" gorm:"many2many:club_managers;"`
+	Rating int `gorm:"default:1000"`
 
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	Clubs []Club `gorm:"many2many:club_managers;"`
+
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type Gender string

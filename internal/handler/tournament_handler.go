@@ -3,7 +3,7 @@ package handler
 import (
 	"net/http"
 
-	"billiard-server/internal/domain"
+	"billiard-server/internal/dto/tournament"
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
 
@@ -19,7 +19,7 @@ func NewTournamentHandler(s *service.TournamentService) *TournamentHandler {
 }
 
 func (h *TournamentHandler) Create(c *gin.Context) {
-	var t domain.Tournament
+	var t tournament.CreateTournamentRequest
 
 	if err := c.ShouldBindJSON(&t); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -50,11 +50,11 @@ func (h *TournamentHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	club, err := h.service.GetByID(id)
+	tour, err := h.service.GetByID(id)
 	if err != nil {
 		c.JSON(404, gin.H{"error": "tournament not found"})
 		return
 	}
 
-	c.JSON(200, club)
+	c.JSON(200, tour)
 }

@@ -1,11 +1,13 @@
 package user
 
-type UserResponse struct {
+type UserProfileResponse struct {
 	ID int64 `json:"id"`
 
 	FirstName  string `json:"firstName"`
 	LastName   string `json:"lastName"`
 	MiddleName string `json:"middleName,omitempty"`
+
+	PhotoURL *string `json:"photoUrl,omitempty"`
 
 	Email string `json:"email"`
 	Phone string `json:"phone"`
@@ -14,4 +16,6 @@ type UserResponse struct {
 	City   string `json:"city"`
 
 	Rating int `json:"rating"`
+
+	Clubs []UserClubResponse `json:"clubs,omitempty"`
 }

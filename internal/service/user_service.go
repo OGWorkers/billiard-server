@@ -1,11 +1,13 @@
 package service
 
 import (
+	"errors"
+
 	"billiard-server/internal/auth"
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/user"
+	"billiard-server/internal/mapper"
 	"billiard-server/internal/timeutil"
-	"errors"
 )
 
 type UserService struct {
@@ -16,60 +18,66 @@ func NewUserService(r domain.UserRepository) *UserService {
 	return &UserService{repo: r}
 }
 
-func (s *UserService) Register(req user.RegisterRequest) (*domain.User, error) {
+func (s *UserService) Register(req user.RegisterRequest) (user.UserProfileResponse, error) {
 	existing, _ := s.repo.GetByEmail(req.Email)
 	if existing != nil && existing.ID != 0 {
-		return nil, errors.New("email already exists")
+		return user.UserProfileResponse{}, errors.New("email already exists")
 	}
 
 	existingPhone, _ := s.repo.GetByPhone(req.Phone)
 	if existingPhone != nil && existingPhone.ID != 0 {
-		return nil, errors.New("phone already exists")
+		return user.UserProfileResponse{}, errors.New("phone already exists")
 	}
 
 	hash, err := auth.HashPassword(req.Password)
 	if err != nil {
-		return nil, err
+		return user.UserProfileResponse{}, err
 	}
 
-	userModel := &domain.User{
-		FirstName:    req.FirstName,
-		LastName:     req.LastName,
-		MiddleName:   req.MiddleName,
-		BirthDate:    timeutil.ParseBirthDate(req.BirthDate),
-		Email:        req.Email,
-		Phone:        req.Phone,
-		Gender:       domain.Gender(req.Gender),
-		City:         req.City,
-		PasswordHash: hash,
-	}
+	birthDate := timeutil.ParseBirthDate(req.BirthDate)
+
+	userModel := mapper.ToUserModel(req, hash, birthDate)
 
 	if err := s.repo.Create(userModel); err != nil {
-		return nil, err
+		return user.UserProfileResponse{}, err
 	}
 
-	return userModel, nil
+	return mapper.ToUserProfile(userModel), nil
 }
 
-func (s *UserService) Login(req user.LoginRequest) (*domain.User, error) {
+func (s *UserService) Login(req user.LoginRequest) (user.UserProfileResponse, error) {
 	u, err := s.repo.GetByEmail(req.Email)
 	if err != nil {
-		return nil, errors.New("invalid credentials")
+		return user.UserProfileResponse{}, errors.New("invalid credentials")
 	}
 
 	if !auth.CheckPassword(u.PasswordHash, req.Password) {
-		return nil, errors.New("invalid credentials")
+		return user.UserProfileResponse{}, errors.New("invalid credentials")
 	}
 
-	u.PasswordHash = ""
-
-	return u, nil
+	return mapper.ToUserProfile(u), nil
 }
 
-func (s *UserService) GetAll() ([]domain.User, error) {
-	return s.repo.GetAll()
+func (s *UserService) GetTop() ([]user.UserTopResponse, error) {
+	users, err := s.repo.GetTopByRating()
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]user.UserTopResponse, 0, len(users))
+
+	for i := range users {
+		result = append(result, mapper.ToUserTop(&users[i]))
+	}
+
+	return result, nil
 }
 
-func (s *UserService) GetByID(id int64) (*domain.User, error) {
-	return s.repo.GetByID(id)
+func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
+	u, err := s.repo.GetByID(id)
+	if err != nil {
+		return user.UserProfileResponse{}, err
+	}
+
+	return mapper.ToUserProfile(u), nil
 }

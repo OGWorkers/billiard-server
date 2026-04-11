@@ -19,9 +19,9 @@ func (r *UserRepo) Create(t *domain.User) error {
 	return r.db.Create(t).Error
 }
 
-func (r *UserRepo) GetAll() ([]domain.User, error) {
+func (r *UserRepo) GetTopByRating() ([]domain.User, error) {
 	var users []domain.User
-	err := r.db.Find(&users).Error
+	err := r.db.Order("rating DESC").Find(&users).Error
 	return users, err
 }
 

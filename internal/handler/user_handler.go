@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"billiard-server/internal/dto/user"
-	"billiard-server/internal/mapper"
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
 
@@ -27,13 +26,13 @@ func (h *UserHandler) Register(c *gin.Context) {
 		return
 	}
 
-	u, err := h.service.Register(req)
+	res, err := h.service.Register(req)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, mapper.ToUserResponse(u))
+	c.JSON(http.StatusOK, res)
 }
 
 func (h *UserHandler) Login(c *gin.Context) {
@@ -44,17 +43,17 @@ func (h *UserHandler) Login(c *gin.Context) {
 		return
 	}
 
-	u, err := h.service.Login(req)
+	res, err := h.service.Login(req)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, mapper.ToUserResponse(u))
+	c.JSON(http.StatusOK, res)
 }
 
-func (h *UserHandler) GetAll(c *gin.Context) {
-	users, err := h.service.GetAll()
+func (h *UserHandler) GetTop(c *gin.Context) {
+	users, err := h.service.GetTop()
 	if err != nil {
 		c.JSON(500, gin.H{"error": err.Error()})
 		return
@@ -69,11 +68,11 @@ func (h *UserHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	user, err := h.service.GetByID(id)
+	res, err := h.service.GetByID(id)
 	if err != nil {
 		c.JSON(404, gin.H{"error": "user not found"})
 		return
 	}
 
-	c.JSON(200, user)
+	c.JSON(200, res)
 }
