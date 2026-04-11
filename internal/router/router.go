@@ -28,8 +28,8 @@ func SetupRouter(
 		{
 			users.POST("/register", userHandler.Register)
 			users.POST("/login", userHandler.Login)
-			users.GET(":id", userHandler.GetByID)
 			users.GET("/top", userHandler.GetTop)
+			users.GET(":id", userHandler.GetByID)
 		}
 	}
 	{

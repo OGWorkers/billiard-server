@@ -24,15 +24,17 @@ func (r *ClubRepo) Create(t *domain.Club) (*domain.Club, error) {
 
 func (r *ClubRepo) GetAll() ([]domain.Club, error) {
 	var users []domain.Club
-	err := r.db.Find(&users).Error
+	err := r.db.Preload("Managers").Find(&users).Error
 	return users, err
 }
 
 func (r *ClubRepo) GetByID(id int64) (*domain.Club, error) {
 	var t domain.Club
-	err := r.db.First(&t, id).Error
+	err := r.db.Preload("Managers").First(&t, id).Error
 	return &t, err
 }
+
+// Unduplicatable field checks
 
 func (r *ClubRepo) GetByName(name string) (*domain.Club, error) {
 	return dbutil.FirstPtr[domain.Club](r.db, "name = ?", name)

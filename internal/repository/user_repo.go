@@ -27,9 +27,11 @@ func (r *UserRepo) GetTopByRating() ([]domain.User, error) {
 
 func (r *UserRepo) GetByID(id int64) (*domain.User, error) {
 	var t domain.User
-	err := r.db.Preload("Players").Preload("Matches").First(&t, id).Error
+	err := r.db.Preload("Club").First(&t, id).Error
 	return &t, err
 }
+
+// Unduplicatable field checks
 
 func (r *UserRepo) GetByEmail(email string) (*domain.User, error) {
 	return dbutil.FirstPtr[domain.User](r.db, "email = ?", email)
