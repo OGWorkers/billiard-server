@@ -43,13 +43,17 @@ func (h *UserHandler) Login(c *gin.Context) {
 		return
 	}
 
-	res, err := h.service.Login(req)
+	access, refresh, userRes, err := h.service.Login(req)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, res)
+	c.JSON(http.StatusOK, gin.H{
+		"accessToken":  access,
+		"refreshToken": refresh,
+		"user":         userRes,
+	})
 }
 
 func (h *UserHandler) GetTop(c *gin.Context) {

@@ -9,10 +9,10 @@ import (
 )
 
 type ClubService struct {
-	repo repository.ClubRepository
+	repo *repository.ClubRepository
 }
 
-func NewClubService(r repository.ClubRepository) *ClubService {
+func NewClubService(r *repository.ClubRepository) *ClubService {
 	return &ClubService{repo: r}
 }
 

@@ -10,10 +10,10 @@ import (
 )
 
 type TournamentService struct {
-	repo repository.TournamentRepository
+	repo *repository.TournamentRepository
 }
 
-func NewTournamentService(r repository.TournamentRepository) *TournamentService {
+func NewTournamentService(r *repository.TournamentRepository) *TournamentService {
 	return &TournamentService{repo: r}
 }
 

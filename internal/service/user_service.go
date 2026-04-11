@@ -3,7 +3,9 @@ package service
 import (
 	"errors"
 
+	"billiard-server/config"
 	"billiard-server/internal/auth"
+	"billiard-server/internal/auth/jwt"
 	"billiard-server/internal/dto/user"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/repository"
@@ -11,11 +13,17 @@ import (
 )
 
 type UserService struct {
-	repo repository.UserRepository
+	repo *repository.UserRepository
+	jwt  *jwt.Manager
+	cfg  *config.Config
 }
 
-func NewUserService(r repository.UserRepository) *UserService {
-	return &UserService{repo: r}
+func NewUserService(r *repository.UserRepository, jwtManager *jwt.Manager, cfg *config.Config) *UserService {
+	return &UserService{
+		repo: r,
+		jwt:  jwtManager,
+		cfg:  cfg,
+	}
 }
 
 func (s *UserService) Register(req user.RegisterRequest) (user.UserProfileResponse, error) {
@@ -45,17 +53,20 @@ func (s *UserService) Register(req user.RegisterRequest) (user.UserProfileRespon
 	return mapper.ToUserProfile(userModel), nil
 }
 
-func (s *UserService) Login(req user.LoginRequest) (user.UserProfileResponse, error) {
+func (s *UserService) Login(req user.LoginRequest) (string, string, user.UserProfileResponse, error) {
 	u, err := s.repo.GetByEmail(req.Email)
 	if err != nil {
-		return user.UserProfileResponse{}, errors.New("invalid credentials")
+		return "", "", user.UserProfileResponse{}, errors.New("invalid credentials")
 	}
 
 	if !auth.CheckPassword(u.PasswordHash, req.Password) {
-		return user.UserProfileResponse{}, errors.New("invalid credentials")
+		return "", "", user.UserProfileResponse{}, errors.New("invalid credentials")
 	}
 
-	return mapper.ToUserProfile(u), nil
+	access, _ := s.jwt.GenerateAccess(u.ID, s.cfg.AccessTTL)
+	refresh, _ := s.jwt.GenerateRefresh(u.ID, s.cfg.RefreshTTL)
+
+	return access, refresh, mapper.ToUserProfile(u), nil
 }
 
 func (s *UserService) GetTop() ([]user.UserTopResponse, error) {
