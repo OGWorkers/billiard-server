@@ -29,19 +29,21 @@ func main() {
 
 	jwtManager := jwt.NewManager(cfg.JWTSecret)
 
-	tournamentRepo := repository.NewTournamentRepository(db)
-	tournamentService := service.NewTournamentService(tournamentRepo)
-	tournamentHandler := handler.NewTournamentHandler(tournamentService)
+	authHandler := handler.NewAuthHandler(jwtManager)
 
 	userRepo := repository.NewUserRepository(db)
 	userService := service.NewUserService(userRepo, jwtManager, &cfg)
-	userHandler := handler.NewUserHandler(userService)
+	userHandler := handler.NewUserHandler(userService, &cfg)
 
 	clubRepo := repository.NewClubRepository(db)
 	clubService := service.NewClubService(clubRepo)
 	clubHandler := handler.NewClubHandler(clubService)
 
-	r := router.SetupRouter(tournamentHandler, userHandler, clubHandler, jwtManager)
+	tournamentRepo := repository.NewTournamentRepository(db)
+	tournamentService := service.NewTournamentService(tournamentRepo)
+	tournamentHandler := handler.NewTournamentHandler(tournamentService)
+
+	r := router.SetupRouter(authHandler, userHandler, tournamentHandler, clubHandler, jwtManager)
 
 	r.Run(":48082")
 }
