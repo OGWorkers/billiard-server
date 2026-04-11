@@ -1,6 +1,7 @@
 package config
 
 import (
+	"log"
 	"os"
 	"time"
 )
@@ -14,7 +15,21 @@ type Config struct {
 func Load() Config {
 	return Config{
 		JWTSecret:  os.Getenv("JWT_SECRET"),
-		AccessTTL:  15 * time.Minute,
-		RefreshTTL: 24 * 30 * time.Hour,
+		AccessTTL:  parseDuration("JWT_ACCESS_TTL", "15m"),
+		RefreshTTL: parseDuration("JWT_REFRESH_TTL", "720h"),
 	}
+}
+
+func parseDuration(key, fallback string) time.Duration {
+	val := os.Getenv(key)
+	if val == "" {
+		val = fallback
+	}
+
+	d, err := time.ParseDuration(val)
+	if err != nil {
+		log.Fatalf("invalid duration %s: %v", key, err)
+	}
+
+	return d
 }
