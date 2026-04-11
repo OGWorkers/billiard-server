@@ -21,9 +21,9 @@ func (s *TournamentService) CreateTournament(t *tournament.CreateTournamentReque
 	return s.repo.Create(tModel)
 }
 
-func (s *TournamentService) GetAll() ([]tournament.TournamentListResponse, error) {
+func (s *TournamentService) GetAll(clubID *int64) ([]tournament.TournamentListResponse, error) {
 
-	tours, err := s.repo.GetAll()
+	tours, err := s.repo.GetAll(clubID)
 	if err != nil {
 		return nil, err
 	}

@@ -35,7 +35,9 @@ func (h *TournamentHandler) Create(c *gin.Context) {
 }
 
 func (h *TournamentHandler) GetAll(c *gin.Context) {
-	tournaments, err := h.service.GetAll()
+	clubID, _ := httpx.ParseOptionalID(c, "clubId")
+
+	tournaments, err := h.service.GetAll(clubID)
 	if err != nil {
 		c.JSON(500, gin.H{"error": err.Error()})
 		return

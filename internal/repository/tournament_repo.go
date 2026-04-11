@@ -18,9 +18,16 @@ func (r *TournamentRepo) Create(t *domain.Tournament) error {
 	return r.db.Create(t).Error
 }
 
-func (r *TournamentRepo) GetAll() ([]domain.Tournament, error) {
+func (r *TournamentRepo) GetAll(clubID *int64) ([]domain.Tournament, error) {
 	var tournaments []domain.Tournament
-	err := r.db.Preload("Club").Preload("Players").Preload("Matches").Find(&tournaments).Error
+
+	query := r.db.Preload("Club").Preload("Players").Preload("Matches")
+
+	if clubID != nil {
+		query = query.Where("club_id = ?", *clubID)
+	}
+
+	err := query.Find(&tournaments).Error
 	return tournaments, err
 }
 
