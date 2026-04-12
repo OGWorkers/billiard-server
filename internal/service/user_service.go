@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"time"
 
 	"billiard-server/config"
 	"billiard-server/internal/auth"
@@ -44,7 +45,7 @@ func (s *UserService) Register(req user.RegisterRequest) (user.UserProfileRespon
 
 	birthDate := timeutil.ParseBirthDate(req.BirthDate)
 
-	userModel := mapper.ToUserModel(req, hash, birthDate)
+	userModel := mapper.ToUserModel(req, hash, birthDate, time.Now())
 
 	if err := s.repo.Create(userModel); err != nil {
 		return user.UserProfileResponse{}, err

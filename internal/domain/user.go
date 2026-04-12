@@ -13,6 +13,8 @@ type User struct {
 
 	BirthDate *time.Time
 
+	Role UserRole `gorm:"type:varchar(20);default:'user';not null"`
+
 	Email string `gorm:"size:255;uniqueIndex;not null"`
 	Phone string `gorm:"size:20;uniqueIndex;not null"`
 
@@ -35,4 +37,11 @@ type Gender string
 const (
 	GenderMale   Gender = "male"
 	GenderFemale Gender = "female"
+)
+
+type UserRole string
+
+const (
+	RoleUser  UserRole = "user"
+	RoleAdmin UserRole = "admin"
 )

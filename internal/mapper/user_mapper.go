@@ -7,17 +7,20 @@ import (
 	"time"
 )
 
-func ToUserModel(req user.RegisterRequest, passwordHash string, birthDate *time.Time) *domain.User {
+func ToUserModel(req user.RegisterRequest, passwordHash string, birthDate *time.Time, createdAt time.Time) *domain.User {
 	return &domain.User{
 		FirstName:    req.FirstName,
 		LastName:     req.LastName,
 		MiddleName:   req.MiddleName,
 		BirthDate:    birthDate,
+		Role:         domain.RoleUser,
 		Email:        req.Email,
 		Phone:        req.Phone,
 		Gender:       domain.Gender(req.Gender),
 		City:         req.City,
 		PasswordHash: passwordHash,
+		CreatedAt:    createdAt,
+		UpdatedAt:    createdAt,
 	}
 }
 

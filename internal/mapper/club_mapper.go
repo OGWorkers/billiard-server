@@ -5,9 +5,10 @@ import (
 	"billiard-server/internal/dto/club"
 	"billiard-server/internal/dto/tournament"
 	"billiard-server/internal/dto/user"
+	"time"
 )
 
-func ToClubModel(c club.CreateClubRequest) *domain.Club {
+func ToClubModel(c club.CreateClubRequest, createdAt time.Time) *domain.Club {
 	managers := make([]domain.User, 1)
 	managers = append(managers, c.Manager)
 	return &domain.Club{
@@ -21,6 +22,8 @@ func ToClubModel(c club.CreateClubRequest) *domain.Club {
 		Longitude:    c.Longitude,
 		TablesCount:  c.TablesCount,
 		ContactPhone: c.ContactPhone,
+		CreatedAt:    createdAt,
+		UpdatedAt:    createdAt,
 	}
 }
 
