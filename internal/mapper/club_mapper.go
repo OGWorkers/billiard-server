@@ -76,6 +76,7 @@ func ToUserClub(c domain.Club) user.UserClubResponse {
 
 func ToTournamentClub(c domain.Club) tournament.TournamentClubDTO {
 	return tournament.TournamentClubDTO{
+		ID:      c.ID,
 		Name:    c.Name,
 		Country: c.Country,
 		City:    c.City,
