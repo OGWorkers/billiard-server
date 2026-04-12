@@ -97,10 +97,9 @@ func (s *TournamentService) Update(
 		return err
 	}
 
-	// FIXTHIS: NOT WORKING
-	// if !s.isManager(tour, userID) {
-	// 	return httpx.ErrForbidden
-	// }
+	if !s.isManager(tour, userID) {
+		return httpx.ErrForbidden
+	}
 
 	if tour.Status != domain.TournamentStatusUpcoming {
 		return errors.New("tournament cannot be updated")
