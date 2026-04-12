@@ -59,6 +59,7 @@ func SetupRouter(
 			{
 				authTours.POST("", tournamentHandler.Create)
 				authTours.POST("/:id/register", tournamentHandler.RegisterUser)
+				authTours.POST("/:id/unregister", tournamentHandler.UnRegisterUser)
 			}
 		}
 	}

@@ -51,3 +51,18 @@ func (r *TournamentRepository) AddPlayer(tournamentID, userID int64) error {
 
 	return r.db.Model(&tour).Association("Players").Append(&user)
 }
+
+func (r *TournamentRepository) RemovePlayer(tournamentID, userID int64) error {
+	var tour domain.Tournament
+
+	if err := r.db.First(&tour, tournamentID).Error; err != nil {
+		return err
+	}
+
+	var user domain.User
+	if err := r.db.First(&user, userID).Error; err != nil {
+		return err
+	}
+
+	return r.db.Model(&tour).Association("Players").Delete(&user)
+}

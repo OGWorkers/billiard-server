@@ -80,3 +80,23 @@ func (h *TournamentHandler) RegisterUser(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": "registered"})
 }
+
+func (h *TournamentHandler) UnRegisterUser(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.GetUserID(c)
+	if !ok {
+		c.JSON(401, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	if err := h.service.UnRegisterUser(id, userID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "unregistered"})
+}

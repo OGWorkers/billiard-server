@@ -17,12 +17,6 @@ func NewTournamentService(r *repository.TournamentRepository) *TournamentService
 	return &TournamentService{repo: r}
 }
 
-func (s *TournamentService) CreateTournament(t *tournament.CreateTournamentRequest) error {
-	tModel := mapper.ToTournamentModel(t, time.Now())
-
-	return s.repo.Create(tModel)
-}
-
 func (s *TournamentService) GetAll(clubID *int64) ([]tournament.TournamentListResponse, error) {
 
 	tours, err := s.repo.GetAll(clubID)
@@ -40,7 +34,7 @@ func (s *TournamentService) GetAll(clubID *int64) ([]tournament.TournamentListRe
 }
 
 func (s *TournamentService) GetByID(id int64) (tournament.TournamentResponse, error) {
-	t, err := s.repo.GetByID(id)
+	t, err := s.getTournamentByID(id)
 	if err != nil {
 		return tournament.TournamentResponse{}, err
 	}
@@ -48,10 +42,16 @@ func (s *TournamentService) GetByID(id int64) (tournament.TournamentResponse, er
 	return mapper.ToTournamentResponse(t), nil
 }
 
+func (s *TournamentService) CreateTournament(t *tournament.CreateTournamentRequest) error {
+	tModel := mapper.ToTournamentModel(t, time.Now())
+
+	return s.repo.Create(tModel)
+}
+
 func (s *TournamentService) RegisterUser(tournamentID, userID int64) error {
-	tour, err := s.repo.GetByID(tournamentID)
+	tour, err := s.getTournamentByID(tournamentID)
 	if err != nil {
-		return errors.New("tournament not found")
+		return err
 	}
 
 	if tour.Status != domain.TournamentStatusUpcoming {
@@ -65,4 +65,31 @@ func (s *TournamentService) RegisterUser(tournamentID, userID int64) error {
 	}
 
 	return s.repo.AddPlayer(tournamentID, userID)
+}
+
+func (s *TournamentService) UnRegisterUser(tournamentID, userID int64) error {
+	tour, err := s.getTournamentByID(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	if tour.Status == domain.TournamentStatusFinished {
+		return errors.New("tournament is finished")
+	}
+
+	for _, p := range tour.Players {
+		if p.ID == userID {
+			return errors.New("already not registered")
+		}
+	}
+
+	return s.repo.RemovePlayer(tournamentID, userID)
+}
+
+func (s *TournamentService) getTournamentByID(tournamentID int64) (*domain.Tournament, error) {
+	tour, err := s.repo.GetByID(tournamentID)
+	if err != nil {
+		return nil, errors.New("tournament not found")
+	}
+	return tour, nil
 }
