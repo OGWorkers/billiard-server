@@ -67,7 +67,11 @@ func (h *TournamentHandler) RegisterUser(c *gin.Context) {
 		return
 	}
 
-	userID := c.GetInt64("userID")
+	userID, ok := httpx.GetUserID(c)
+	if !ok {
+		c.JSON(401, gin.H{"error": "unauthorized"})
+		return
+	}
 
 	if err := h.service.RegisterUser(id, userID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

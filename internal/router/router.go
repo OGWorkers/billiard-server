@@ -45,16 +45,21 @@ func SetupRouter(
 		{
 			clubs.POST("", clubHunder.Create)
 			clubs.GET("", clubHunder.GetAll)
-			clubs.GET(":id", clubHunder.GetByID)
+			clubs.GET("/:id", clubHunder.GetByID)
 		}
 	}
 	{
 		tours := api.Group("/tournaments")
 		{
-			tours.POST("", tournamentHandler.Create)
 			tours.GET("", tournamentHandler.GetAll)
-			tours.GET(":id", tournamentHandler.GetByID)
-			tours.POST(":id/register", tournamentHandler.RegisterUser)
+			tours.GET("/:id", tournamentHandler.GetByID)
+
+			authTours := tours.Group("")
+			authTours.Use(middleware.AuthMiddleware(jwtManager))
+			{
+				authTours.POST("", tournamentHandler.Create)
+				authTours.POST("/:id/register", tournamentHandler.RegisterUser)
+			}
 		}
 	}
 
