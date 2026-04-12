@@ -3,6 +3,7 @@ package repository
 import (
 	"billiard-server/internal/domain"
 	"billiard-server/internal/pkg/dbutil"
+	"billiard-server/internal/repository/scopes"
 
 	"gorm.io/gorm"
 )
@@ -22,10 +23,23 @@ func (r *ClubRepository) Create(t *domain.Club) (*domain.Club, error) {
 	return t, nil
 }
 
-func (r *ClubRepository) GetAll() ([]domain.Club, error) {
-	var users []domain.Club
-	err := r.db.Preload("Managers").Find(&users).Error
-	return users, err
+func (r *ClubRepository) GetAll(managerID *int64) ([]domain.Club, error) {
+	var clubs []domain.Club
+
+	db := r.db.
+		Model(&domain.Club{})
+
+	if managerID != nil {
+		db = db.Scopes(scopes.ByManager(*managerID))
+	}
+
+	db = db.Preload("Managers")
+
+	if err := db.Find(&clubs).Error; err != nil {
+		return nil, err
+	}
+
+	return clubs, nil
 }
 
 func (r *ClubRepository) GetByID(id int64) (*domain.Club, error) {

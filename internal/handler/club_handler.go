@@ -40,7 +40,9 @@ func (h *ClubHandler) Create(c *gin.Context) {
 }
 
 func (h *ClubHandler) GetAll(c *gin.Context) {
-	clubs, err := h.service.GetAll()
+	managerID, _ := httpx.ParseOptionalID(c, "managerId")
+
+	clubs, err := h.service.GetAll(managerID)
 	if err != nil {
 		c.JSON(500, gin.H{"error": err.Error()})
 		return
