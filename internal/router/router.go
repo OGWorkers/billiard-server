@@ -63,8 +63,9 @@ func SetupRouter(
 			authTours.Use(middleware.AuthMiddleware(jwtManager))
 			{
 				authTours.POST("", tournamentHandler.Create)
-				authTours.POST("/:id/register", tournamentHandler.RegisterUser)
-				authTours.POST("/:id/unregister", tournamentHandler.UnRegisterUser)
+				authTours.PATCH("", tournamentHandler.Update)
+				authTours.POST("/:id/players", tournamentHandler.RegisterUser)
+				authTours.DELETE("/:id/players", tournamentHandler.UnRegisterUser)
 			}
 		}
 	}
