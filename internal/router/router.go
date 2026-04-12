@@ -30,14 +30,13 @@ func SetupRouter(
 		{
 			users.POST("/register", userHandler.Register)
 			users.POST("/login", userHandler.Login)
-
 			users.GET("/top", userHandler.GetTop)
+			users.GET("/:id", userHandler.GetByID)
 
 			protected := users.Group("")
 			protected.Use(middleware.AuthMiddleware(jwtManager))
 			{
 				protected.GET("/me", userHandler.Me)
-				protected.GET("/:id", userHandler.GetByID)
 			}
 		}
 	}
