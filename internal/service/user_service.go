@@ -64,8 +64,8 @@ func (s *UserService) Login(req user.LoginRequest) (string, string, user.UserPro
 		return "", "", user.UserProfileResponse{}, errors.New("invalid credentials")
 	}
 
-	access, _ := s.jwt.GenerateAccess(u.ID, s.cfg.AccessTTL)
-	refresh, _ := s.jwt.GenerateRefresh(u.ID, s.cfg.RefreshTTL)
+	access, _ := s.jwt.GenerateAccess(u.ID, string(u.Role), s.cfg.AccessTTL)
+	refresh, _ := s.jwt.GenerateRefresh(u.ID, string(u.Role), s.cfg.RefreshTTL)
 
 	return access, refresh, mapper.ToUserProfile(u), nil
 }
