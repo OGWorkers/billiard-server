@@ -2,7 +2,7 @@ package timeutil
 
 import "time"
 
-func ParseBirthDate(v *string) *time.Time {
+func ParseDate(v *string) *time.Time {
 	if v == nil {
 		return nil
 	}

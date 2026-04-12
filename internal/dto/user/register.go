@@ -1,11 +1,13 @@
 package user
 
+import "time"
+
 type RegisterRequest struct {
 	FirstName  string `json:"firstName" binding:"required"`
 	LastName   string `json:"lastName" binding:"required"`
 	MiddleName string `json:"middleName"`
 
-	BirthDate *string `json:"birthDate"`
+	BirthDate *time.Time `json:"birthDate"`
 
 	Email string `json:"email" binding:"required,email"`
 	Phone string `json:"phone" binding:"required"`

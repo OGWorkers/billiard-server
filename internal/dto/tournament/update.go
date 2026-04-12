@@ -1,8 +1,6 @@
 package tournament
 
-import (
-	"time"
-)
+import "time"
 
 type UpdateTournamentRequest struct {
 	Title       *string    `json:"title"`

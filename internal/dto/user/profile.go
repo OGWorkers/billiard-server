@@ -1,5 +1,7 @@
 package user
 
+import "time"
+
 type UserProfileResponse struct {
 	ID int64 `json:"id"`
 
@@ -7,7 +9,7 @@ type UserProfileResponse struct {
 	LastName   string `json:"lastName"`
 	MiddleName string `json:"middleName,omitempty"`
 
-	BirthDate string `json:"birthDate"`
+	BirthDate *time.Time `json:"birthDate"`
 
 	PhotoURL *string `json:"photoUrl,omitempty"`
 

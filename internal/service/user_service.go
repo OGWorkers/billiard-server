@@ -10,7 +10,6 @@ import (
 	"billiard-server/internal/dto/user"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/repository"
-	"billiard-server/internal/timeutil"
 )
 
 type UserService struct {
@@ -43,9 +42,7 @@ func (s *UserService) Register(req user.RegisterRequest) (user.UserProfileRespon
 		return user.UserProfileResponse{}, err
 	}
 
-	birthDate := timeutil.ParseBirthDate(req.BirthDate)
-
-	userModel := mapper.ToUserModel(req, hash, birthDate, time.Now())
+	userModel := mapper.ToUserModel(req, hash, time.Now())
 
 	if err := s.repo.Create(userModel); err != nil {
 		return user.UserProfileResponse{}, err

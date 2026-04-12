@@ -8,12 +8,12 @@ import (
 	"time"
 )
 
-func ToUserModel(req user.RegisterRequest, passwordHash string, birthDate *time.Time, createdAt time.Time) *domain.User {
+func ToUserModel(req user.RegisterRequest, passwordHash string, createdAt time.Time) *domain.User {
 	return &domain.User{
 		FirstName:    req.FirstName,
 		LastName:     req.LastName,
 		MiddleName:   req.MiddleName,
-		BirthDate:    birthDate,
+		BirthDate:    req.BirthDate,
 		Role:         domain.RoleUser,
 		Email:        req.Email,
 		Phone:        req.Phone,
@@ -39,7 +39,7 @@ func ToUserProfile(u *domain.User) user.UserProfileResponse {
 		LastName:   u.LastName,
 		MiddleName: u.MiddleName,
 		PhotoURL:   u.PhotoURL,
-		BirthDate:  u.BirthDate.String(),
+		BirthDate:  u.BirthDate,
 		Email:      u.Email,
 		Phone:      u.Phone,
 		Gender:     string(u.Gender),
