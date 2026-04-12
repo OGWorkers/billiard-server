@@ -5,8 +5,8 @@ import (
 )
 
 type JWClaims struct {
-	UserID int64  `json:"userId"`
-	Role   string `json:"role"`
-	Type   string `json:"type"`
+	UserID int64 `json:"userId"`
+	// Role   string `json:"role"`
+	Type string `json:"type"`
 	jwt.RegisteredClaims
 }

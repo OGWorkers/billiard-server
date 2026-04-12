@@ -14,19 +14,19 @@ func NewManager(secret string) *Manager {
 	return &Manager{secret: []byte(secret)}
 }
 
-func (m *Manager) GenerateAccess(userID int64, role string, ttl time.Duration) (string, error) {
-	return m.generate(userID, "access", role, ttl)
+func (m *Manager) GenerateAccess(userID int64 /* role string, */, ttl time.Duration) (string, error) {
+	return m.generate(userID, "access", ttl)
 }
 
-func (m *Manager) GenerateRefresh(userID int64, role string, ttl time.Duration) (string, error) {
-	return m.generate(userID, "refresh", role, ttl)
+func (m *Manager) GenerateRefresh(userID int64 /* role string, */, ttl time.Duration) (string, error) {
+	return m.generate(userID, "refresh", ttl)
 }
 
-func (m *Manager) generate(userID int64, role, typ string, ttl time.Duration) (string, error) {
+func (m *Manager) generate(userID int64 /* role, */, typ string, ttl time.Duration) (string, error) {
 	claims := JWClaims{
 		UserID: userID,
-		Role:   role,
-		Type:   typ,
+		// Role:   role,
+		Type: typ,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(ttl)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
