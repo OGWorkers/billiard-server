@@ -54,8 +54,8 @@ func (s *TournamentService) RegisterUser(tournamentID, userID int64) error {
 		return errors.New("tournament not found")
 	}
 
-	if tour.Status == domain.TournamentStatusFinished {
-		return errors.New("tournament already finished")
+	if tour.Status != domain.TournamentStatusUpcoming {
+		return errors.New("tournament registration is closed")
 	}
 
 	for _, p := range tour.Players {
