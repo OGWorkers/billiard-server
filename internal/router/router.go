@@ -43,9 +43,14 @@ func SetupRouter(
 	{
 		clubs := api.Group("clubs")
 		{
-			clubs.POST("", clubHunder.Create)
 			clubs.GET("", clubHunder.GetAll)
 			clubs.GET("/:id", clubHunder.GetByID)
+
+			authClubs := clubs.Group("")
+			authClubs.Use(middleware.AuthMiddleware(jwtManager))
+			{
+				authClubs.POST("", clubHunder.Create)
+			}
 		}
 	}
 	{
