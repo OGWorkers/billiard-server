@@ -8,13 +8,13 @@ import (
 	"time"
 )
 
-func ToClubModel(c club.CreateClubRequest, createdAt time.Time) *domain.Club {
-	managers := make([]domain.User, 1)
-	managers = append(managers, c.Manager)
+func ToClubModel(c club.CreateClubRequest, userId int64, createdAt time.Time) *domain.Club {
 	return &domain.Club{
-		Name:         c.Name,
-		Description:  c.Description,
-		Managers:     managers,
+		Name:        c.Name,
+		Description: c.Description,
+		Managers: []domain.User{
+			{ID: userId},
+		},
 		Country:      c.Country,
 		City:         c.City,
 		Address:      c.Address,

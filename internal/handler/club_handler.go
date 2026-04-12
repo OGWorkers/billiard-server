@@ -25,7 +25,13 @@ func (h *ClubHandler) Create(c *gin.Context) {
 		return
 	}
 
-	created, err := h.service.CreateClub(&t)
+	userID, ok := httpx.GetUserID(c)
+	if !ok {
+		c.JSON(401, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	created, err := h.service.CreateClub(&t, userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

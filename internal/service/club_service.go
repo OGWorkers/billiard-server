@@ -17,7 +17,7 @@ func NewClubService(r *repository.ClubRepository) *ClubService {
 	return &ClubService{repo: r}
 }
 
-func (s *ClubService) CreateClub(club *club.CreateClubRequest) (*domain.Club, error) {
+func (s *ClubService) CreateClub(club *club.CreateClubRequest, creatorId int64) (*domain.Club, error) {
 	existing, err := s.repo.GetByName(club.Name)
 	if err != nil {
 		return nil, err
@@ -27,7 +27,7 @@ func (s *ClubService) CreateClub(club *club.CreateClubRequest) (*domain.Club, er
 		return nil, errors.New("club already exists")
 	}
 
-	clubModel := mapper.ToClubModel(*club, time.Now())
+	clubModel := mapper.ToClubModel(*club, creatorId, time.Now())
 
 	created, err := s.repo.Create(clubModel)
 	if err != nil {
