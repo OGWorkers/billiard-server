@@ -18,6 +18,8 @@ func NewTournamentHandler(s *service.TournamentService) *TournamentHandler {
 	return &TournamentHandler{service: s}
 }
 
+// CRUD
+
 func (h *TournamentHandler) Create(c *gin.Context) {
 	var t tournament.CreateTournamentRequest
 
@@ -32,6 +34,31 @@ func (h *TournamentHandler) Create(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, t)
+}
+
+func (h *TournamentHandler) Update(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	var req tournament.UpdateTournamentRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.service.Update(id, userID, req); err != nil {
+		httpx.UpdateErrors(c, err)
+		return
+	}
+
+	c.JSON(200, gin.H{"message": "updated"})
 }
 
 func (h *TournamentHandler) GetAll(c *gin.Context) {
@@ -61,15 +88,16 @@ func (h *TournamentHandler) GetByID(c *gin.Context) {
 	c.JSON(http.StatusOK, tour)
 }
 
+// Players
+
 func (h *TournamentHandler) RegisterUser(c *gin.Context) {
 	id, ok := httpx.ParseID(c)
 	if !ok {
 		return
 	}
 
-	userID, ok := httpx.GetUserID(c)
+	userID, ok := httpx.RequireUserID(c)
 	if !ok {
-		c.JSON(401, gin.H{"error": "unauthorized"})
 		return
 	}
 
@@ -87,9 +115,8 @@ func (h *TournamentHandler) UnRegisterUser(c *gin.Context) {
 		return
 	}
 
-	userID, ok := httpx.GetUserID(c)
+	userID, ok := httpx.RequireUserID(c)
 	if !ok {
-		c.JSON(401, gin.H{"error": "unauthorized"})
 		return
 	}
 
@@ -99,4 +126,44 @@ func (h *TournamentHandler) UnRegisterUser(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "unregistered"})
+}
+
+// Lifecycle
+
+func (h *TournamentHandler) StartTournament(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	if err := h.service.StartTournament(id, userID); err != nil {
+		httpx.UpdateErrors(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "tournament started"})
+}
+
+func (h *TournamentHandler) FinishTournament(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	if err := h.service.FinishTournament(id, userID); err != nil {
+		httpx.UpdateErrors(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "tournament finished"})
 }

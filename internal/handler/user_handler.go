@@ -96,9 +96,8 @@ func (h *UserHandler) GetByID(c *gin.Context) {
 }
 
 func (h *UserHandler) Me(c *gin.Context) {
-	userID, ok := httpx.GetUserID(c)
+	userID, ok := httpx.RequireUserID(c)
 	if !ok {
-		c.JSON(401, gin.H{"error": "unauthorized"})
 		return
 	}
 

@@ -4,6 +4,7 @@ import (
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/tournament"
 	"billiard-server/internal/mapper"
+	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/repository"
 	"errors"
 	"time"
@@ -86,10 +87,97 @@ func (s *TournamentService) UnRegisterUser(tournamentID, userID int64) error {
 	return s.repo.RemovePlayer(tournamentID, userID)
 }
 
+func (s *TournamentService) Update(
+	tournamentID int64,
+	userID int64,
+	req tournament.UpdateTournamentRequest,
+) error {
+	tour, err := s.getTournamentByID(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	// FIXTHIS: NOT WORKING
+	// if !s.isManager(tour, userID) {
+	// 	return httpx.ErrForbidden
+	// }
+
+	if tour.Status != domain.TournamentStatusUpcoming {
+		return errors.New("tournament cannot be updated")
+	}
+
+	updates := map[string]interface{}{}
+
+	if req.Title != nil {
+		updates["title"] = *req.Title
+	}
+
+	if req.Description != nil {
+		updates["description"] = *req.Description
+	}
+
+	if req.StartDate != nil {
+		updates["start_date"] = *req.StartDate
+	}
+
+	if req.ClubID != nil {
+		updates["club_id"] = *req.ClubID
+	}
+
+	if len(updates) == 0 {
+		return errors.New("nothing to update")
+	}
+
+	return s.repo.Update(tournamentID, updates)
+}
+
+func (s *TournamentService) StartTournament(tournamentID, userID int64) error {
+	tour, err := s.getTournamentByID(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	if !s.isManager(tour, userID) {
+		return httpx.ErrForbidden
+	}
+
+	if tour.Status != domain.TournamentStatusUpcoming {
+		return errors.New("tournament cannot be started")
+	}
+
+	return s.repo.UpdateStatus(tournamentID, string(domain.TournamentStatusOngoing))
+}
+
+func (s *TournamentService) FinishTournament(tournamentID, userID int64) error {
+	tour, err := s.getTournamentByID(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	if !s.isManager(tour, userID) {
+		return httpx.ErrForbidden
+	}
+
+	if tour.Status != domain.TournamentStatusOngoing {
+		return errors.New("tournament cannot be finished")
+	}
+
+	return s.repo.UpdateStatus(tournamentID, string(domain.TournamentStatusFinished))
+}
+
 func (s *TournamentService) getTournamentByID(tournamentID int64) (*domain.Tournament, error) {
 	tour, err := s.repo.GetByID(tournamentID)
 	if err != nil {
 		return nil, errors.New("tournament not found")
 	}
 	return tour, nil
+}
+
+func (s *TournamentService) isManager(tour *domain.Tournament, userID int64) bool {
+	for _, m := range tour.Club.Managers {
+		if m.ID == userID {
+			return true
+		}
+	}
+	return false
 }

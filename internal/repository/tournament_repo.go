@@ -66,3 +66,11 @@ func (r *TournamentRepository) RemovePlayer(tournamentID, userID int64) error {
 
 	return r.db.Model(&tour).Association("Players").Delete(&user)
 }
+
+func (r *TournamentRepository) Update(id int64, updates map[string]interface{}) error {
+	return r.db.Model(&domain.Tournament{}).Where("id = ?", id).Updates(updates).Error
+}
+
+func (r *TournamentRepository) UpdateStatus(id int64, status string) error {
+	return r.db.Model(&domain.Tournament{}).Where("id = ?", id).Update("status", status).Error
+}
