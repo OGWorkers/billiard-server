@@ -62,16 +62,14 @@ func (h *TournamentHandler) GetByID(c *gin.Context) {
 }
 
 func (h *TournamentHandler) RegisterUser(c *gin.Context) {
-	var req tournament.TournamentRegisterRequest
-
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	id, ok := httpx.ParseID(c)
+	if !ok {
 		return
 	}
 
 	userID := c.GetInt64("userID")
 
-	if err := h.service.RegisterUser(req.TournamentID, userID); err != nil {
+	if err := h.service.RegisterUser(id, userID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
