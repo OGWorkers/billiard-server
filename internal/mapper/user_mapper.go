@@ -39,6 +39,7 @@ func ToUserProfile(u *domain.User) user.UserProfileResponse {
 		LastName:   u.LastName,
 		MiddleName: u.MiddleName,
 		PhotoURL:   u.PhotoURL,
+		BirthDate:  u.BirthDate.String(),
 		Email:      u.Email,
 		Phone:      u.Phone,
 		Gender:     string(u.Gender),

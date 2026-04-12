@@ -7,6 +7,8 @@ type UserProfileResponse struct {
 	LastName   string `json:"lastName"`
 	MiddleName string `json:"middleName,omitempty"`
 
+	BirthDate string `json:"birthDate"`
+
 	PhotoURL *string `json:"photoUrl,omitempty"`
 
 	Email string `json:"email"`
