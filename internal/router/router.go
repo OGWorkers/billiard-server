@@ -54,6 +54,7 @@ func SetupRouter(
 			tours.POST("", tournamentHandler.Create)
 			tours.GET("", tournamentHandler.GetAll)
 			tours.GET(":id", tournamentHandler.GetByID)
+			tours.GET(":id/register", tournamentHandler.RegisterUser)
 		}
 	}
 
