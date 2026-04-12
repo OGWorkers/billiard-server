@@ -6,6 +6,7 @@ import (
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/repository"
 	"errors"
+	"time"
 )
 
 type ClubService struct {
@@ -26,7 +27,7 @@ func (s *ClubService) CreateClub(club *club.CreateClubRequest) (*domain.Club, er
 		return nil, errors.New("club already exists")
 	}
 
-	clubModel := mapper.ToClubModel(*club)
+	clubModel := mapper.ToClubModel(*club, time.Now())
 
 	created, err := s.repo.Create(clubModel)
 	if err != nil {
