@@ -22,7 +22,7 @@ func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 	players := make([]tournament.TournamentPlayerDTO, 0, len(t.Players))
 
 	for i := range t.Players {
-		players = append(players, ToTournamentPlayer(&t.Players[i]))
+		players = append(players, ToTournamentPlayer(t.Players[i]))
 	}
 
 	club := ToTournamentClub(t.Club)
@@ -47,7 +47,7 @@ func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
 	players := make([]tournament.TournamentPlayerDTO, 0, len(t.Players))
 
 	for i := range t.Players {
-		players = append(players, ToTournamentPlayer(&t.Players[i]))
+		players = append(players, ToTournamentPlayer(t.Players[i]))
 	}
 
 	club := ToTournamentClub(t.Club)

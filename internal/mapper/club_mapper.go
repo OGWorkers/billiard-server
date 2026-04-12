@@ -28,12 +28,19 @@ func ToClubModel(c club.CreateClubRequest, userId int64, createdAt time.Time) *d
 }
 
 func ToClubResponse(c *domain.Club) club.ClubResponse {
+
+	managers := make([]club.ClubManagerDTO, 0, len(c.Managers))
+
+	for _, user := range c.Managers {
+		managers = append(managers, ToClubManager(user))
+	}
+
 	return club.ClubResponse{
 		ID:           c.ID,
 		Name:         c.Name,
 		Description:  c.Description,
 		PhotoURL:     c.PhotoURL,
-		Managers:     c.Managers,
+		Managers:     managers,
 		Country:      c.Country,
 		City:         c.City,
 		Address:      c.Address,

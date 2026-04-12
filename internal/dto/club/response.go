@@ -1,16 +1,12 @@
 package club
 
-import (
-	"billiard-server/internal/domain"
-)
-
 type ClubResponse struct {
 	ID          int64   `json:"id"`
 	Name        string  `json:"name"`
 	Description string  `json:"description"`
 	PhotoURL    *string `json:"photoUrl,omitempty"`
 
-	Managers []domain.User `json:"managers,omitempty"`
+	Managers []ClubManagerDTO `json:"managers,omitempty"`
 
 	Country   string  `json:"country"`
 	City      string  `json:"city"`
