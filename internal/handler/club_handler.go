@@ -65,3 +65,47 @@ func (h *ClubHandler) GetByID(c *gin.Context) {
 
 	c.JSON(200, club)
 }
+
+func (h *ClubHandler) Update(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	var req club.UpdateClubRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.service.Update(id, userID, req); err != nil {
+		httpx.UpdateErrors(c, err)
+		return
+	}
+
+	c.JSON(200, gin.H{"message": "updated"})
+}
+
+func (h *ClubHandler) Delete(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	if err := h.service.Delete(id, userID); err != nil {
+		httpx.UpdateErrors(c, err)
+		return
+	}
+
+	c.JSON(200, gin.H{"message": "updated"})
+}

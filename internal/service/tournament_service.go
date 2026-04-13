@@ -186,10 +186,5 @@ func (s *TournamentService) getTournamentByID(tournamentID int64) (*domain.Tourn
 }
 
 func (s *TournamentService) isManager(tour *domain.Tournament, userID int64) bool {
-	for _, m := range tour.Club.Managers {
-		if m.ID == userID {
-			return true
-		}
-	}
-	return false
+	return isClubManager(&tour.Club, userID)
 }

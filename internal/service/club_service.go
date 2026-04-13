@@ -4,6 +4,7 @@ import (
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/club"
 	"billiard-server/internal/mapper"
+	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/repository"
 	"errors"
 	"time"
@@ -60,4 +61,84 @@ func (s *ClubService) GetByID(id int64) (club.ClubResponse, error) {
 	}
 
 	return mapper.ToClubResponse(t), nil
+}
+
+func (s *ClubService) Update(
+	id int64,
+	userID int64,
+	req club.UpdateClubRequest,
+) error {
+	club, err := s.repo.GetByID(id)
+	if err != nil {
+		return err
+	}
+
+	if !isClubManager(club, userID) {
+		return httpx.ErrForbidden
+	}
+
+	updates := map[string]interface{}{}
+
+	if req.Name != nil {
+		updates["name"] = *req.Name
+	}
+
+	if req.Description != nil {
+		updates["description"] = *req.Description
+	}
+
+	if req.Country != nil {
+		updates["country"] = *req.Country
+	}
+
+	if req.City != nil {
+		updates["city"] = *req.City
+	}
+
+	if req.Address != nil {
+		updates["address"] = *req.Address
+	}
+
+	if req.Latitude != nil {
+		updates["latitude"] = *req.Latitude
+	}
+	if req.Longitude != nil {
+		updates["longitude"] = *req.Longitude
+	}
+
+	if req.TablesCount != nil {
+		updates["tables_count"] = *req.TablesCount
+	}
+
+	if req.ContactPhone != nil {
+		updates["contact_phone"] = *req.ContactPhone
+	}
+
+	if len(updates) == 0 {
+		return errors.New("nothing to update")
+	}
+
+	return s.repo.Update(id, updates)
+}
+
+func (s *ClubService) Delete(id int64, userID int64) error {
+	club, err := s.repo.GetByID(id)
+	if err != nil {
+		return err
+	}
+
+	if !isClubManager(club, userID) {
+		return httpx.ErrForbidden
+	}
+
+	return s.repo.Delete(id)
+}
+
+func isClubManager(club *domain.Club, userID int64) bool {
+	for _, m := range club.Managers {
+		if m.ID == userID {
+			return true
+		}
+	}
+	return false
 }

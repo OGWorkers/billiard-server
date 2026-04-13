@@ -48,6 +48,14 @@ func (r *ClubRepository) GetByID(id int64) (*domain.Club, error) {
 	return &t, err
 }
 
+func (r *ClubRepository) Update(id int64, updates map[string]interface{}) error {
+	return r.db.Model(&domain.Club{}).Where("id = ?", id).Updates(updates).Error
+}
+
+func (r *ClubRepository) Delete(id int64) error {
+	return r.db.Where("id = ?", id).Delete(&domain.Club{}).Error
+}
+
 // Unduplicatable field checks
 
 func (r *ClubRepository) GetByName(name string) (*domain.Club, error) {

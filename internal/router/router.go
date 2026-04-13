@@ -50,6 +50,8 @@ func SetupRouter(
 			authClubs.Use(middleware.AuthMiddleware(jwtManager))
 			{
 				authClubs.POST("", clubHunder.Create)
+				authClubs.PATCH("/:id", clubHunder.Update)
+				authClubs.DELETE("/:id", clubHunder.Delete)
 			}
 		}
 	}
@@ -63,8 +65,8 @@ func SetupRouter(
 			authTours.Use(middleware.AuthMiddleware(jwtManager))
 			{
 				authTours.POST("", tournamentHandler.Create)
-				authTours.DELETE("/:id", tournamentHandler.Delete)
 				authTours.PATCH("/:id", tournamentHandler.Update)
+				authTours.DELETE("/:id", tournamentHandler.Delete)
 
 				authTours.POST("/:id/players", tournamentHandler.RegisterUser)
 				authTours.DELETE("/:id/players", tournamentHandler.UnRegisterUser)
