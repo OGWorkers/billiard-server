@@ -12,6 +12,7 @@ func ToTournamentModel(t *tournament.CreateTournamentRequest, createdAt time.Tim
 		Description: t.Description,
 		ClubID:      t.ClubID,
 		Status:      domain.TournamentStatusUpcoming,
+		StartDate:   t.StartDate,
 		CreatedAt:   createdAt,
 		UpdatedAt:   createdAt,
 	}

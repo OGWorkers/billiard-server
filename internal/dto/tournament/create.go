@@ -1,8 +1,10 @@
 package tournament
 
-type CreateTournamentRequest struct {
-	Title       string `json:"title"`
-	Description string `json:"description"`
+import "time"
 
-	ClubID int64 `json:"clubId"`
+type CreateTournamentRequest struct {
+	Title       string     `json:"title"`
+	Description string     `json:"description"`
+	ClubID      int64      `json:"clubId"`
+	StartDate   *time.Time `json:"startDate"`
 }
