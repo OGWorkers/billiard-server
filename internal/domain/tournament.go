@@ -16,9 +16,8 @@ type Tournament struct {
 
 	Status TournamentStatus `gorm:"type:varchar(20)"`
 
-	Players []User `gorm:"many2many:tournament_players;"`
-
-	Matches []Match `gorm:"foreignKey:TournamentID"`
+	Players []User  `gorm:"many2many:tournament_players;constraint:OnDelete:CASCADE;"`
+	Matches []Match `gorm:"foreignKey:TournamentID;constraint:OnDelete:CASCADE;"`
 
 	CreatedAt time.Time
 	UpdatedAt time.Time

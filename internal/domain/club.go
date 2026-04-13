@@ -8,7 +8,7 @@ type Club struct {
 	Description string `gorm:"type:text"`
 	PhotoURL    *string
 
-	Managers []User `gorm:"many2many:club_managers;"`
+	Managers []User `gorm:"many2many:club_managers;constraint:OnDelete:CASCADE;"`
 
 	Country   string `gorm:"size:100"`
 	City      string `gorm:"size:100"`
