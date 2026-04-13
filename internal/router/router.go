@@ -63,6 +63,7 @@ func SetupRouter(
 			authTours.Use(middleware.AuthMiddleware(jwtManager))
 			{
 				authTours.POST("", tournamentHandler.Create)
+				authTours.DELETE("/:id", tournamentHandler.Delete)
 				authTours.PATCH("/:id", tournamentHandler.Update)
 
 				authTours.POST("/:id/players", tournamentHandler.RegisterUser)

@@ -37,6 +37,14 @@ func (r *TournamentRepository) GetByID(id int64) (*domain.Tournament, error) {
 	return &t, err
 }
 
+func (r *TournamentRepository) Update(id int64, updates map[string]interface{}) error {
+	return r.db.Model(&domain.Tournament{}).Where("id = ?", id).Updates(updates).Error
+}
+
+func (r *TournamentRepository) Delete(id int64) error {
+	return r.db.Where("id = ?", id).Delete(&domain.Tournament{}).Error
+}
+
 func (r *TournamentRepository) AddPlayer(tournamentID, userID int64) error {
 	var tour domain.Tournament
 
@@ -65,10 +73,6 @@ func (r *TournamentRepository) RemovePlayer(tournamentID, userID int64) error {
 	}
 
 	return r.db.Model(&tour).Association("Players").Delete(&user)
-}
-
-func (r *TournamentRepository) Update(id int64, updates map[string]interface{}) error {
-	return r.db.Model(&domain.Tournament{}).Where("id = ?", id).Updates(updates).Error
 }
 
 func (r *TournamentRepository) UpdateStatus(id int64, status string) error {

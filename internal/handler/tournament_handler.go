@@ -36,6 +36,33 @@ func (h *TournamentHandler) Create(c *gin.Context) {
 	c.JSON(http.StatusOK, t)
 }
 
+func (h *TournamentHandler) GetByID(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	tour, err := h.service.GetByID(id)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "tournament not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, tour)
+}
+
+func (h *TournamentHandler) GetAll(c *gin.Context) {
+	clubID, _ := httpx.ParseOptionalID(c, "clubId")
+
+	tournaments, err := h.service.GetAll(clubID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, tournaments)
+}
+
 func (h *TournamentHandler) Update(c *gin.Context) {
 	id, ok := httpx.ParseID(c)
 	if !ok {
@@ -61,31 +88,23 @@ func (h *TournamentHandler) Update(c *gin.Context) {
 	c.JSON(200, gin.H{"message": "updated"})
 }
 
-func (h *TournamentHandler) GetAll(c *gin.Context) {
-	clubID, _ := httpx.ParseOptionalID(c, "clubId")
-
-	tournaments, err := h.service.GetAll(clubID)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, tournaments)
-}
-
-func (h *TournamentHandler) GetByID(c *gin.Context) {
+func (h *TournamentHandler) Delete(c *gin.Context) {
 	id, ok := httpx.ParseID(c)
 	if !ok {
 		return
 	}
 
-	tour, err := h.service.GetByID(id)
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "tournament not found"})
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
 		return
 	}
 
-	c.JSON(http.StatusOK, tour)
+	if err := h.service.Delete(id, userID); err != nil {
+		httpx.UpdateErrors(c, err)
+		return
+	}
+
+	c.JSON(200, gin.H{"message": "deleted"})
 }
 
 // Players

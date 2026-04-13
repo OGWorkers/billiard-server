@@ -49,44 +49,6 @@ func (s *TournamentService) CreateTournament(t *tournament.CreateTournamentReque
 	return s.repo.Create(tModel)
 }
 
-func (s *TournamentService) RegisterUser(tournamentID, userID int64) error {
-	tour, err := s.getTournamentByID(tournamentID)
-	if err != nil {
-		return err
-	}
-
-	if tour.Status != domain.TournamentStatusUpcoming {
-		return errors.New("tournament registration is closed")
-	}
-
-	for _, p := range tour.Players {
-		if p.ID == userID {
-			return errors.New("already registered")
-		}
-	}
-
-	return s.repo.AddPlayer(tournamentID, userID)
-}
-
-func (s *TournamentService) UnRegisterUser(tournamentID, userID int64) error {
-	tour, err := s.getTournamentByID(tournamentID)
-	if err != nil {
-		return err
-	}
-
-	if tour.Status == domain.TournamentStatusFinished {
-		return errors.New("tournament is finished")
-	}
-
-	for _, p := range tour.Players {
-		if p.ID == userID {
-			return errors.New("already not registered")
-		}
-	}
-
-	return s.repo.RemovePlayer(tournamentID, userID)
-}
-
 func (s *TournamentService) Update(
 	tournamentID int64,
 	userID int64,
@@ -128,6 +90,57 @@ func (s *TournamentService) Update(
 	}
 
 	return s.repo.Update(tournamentID, updates)
+}
+
+func (s *TournamentService) Delete(tournamentID int64, userID int64) error {
+	tour, err := s.getTournamentByID(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	if !s.isManager(tour, userID) {
+		return httpx.ErrForbidden
+	}
+
+	return s.repo.Delete(tournamentID)
+}
+
+func (s *TournamentService) RegisterUser(tournamentID, userID int64) error {
+	tour, err := s.getTournamentByID(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	if tour.Status != domain.TournamentStatusUpcoming {
+		return errors.New("tournament registration is closed")
+	}
+
+	for _, p := range tour.Players {
+		if p.ID == userID {
+			return errors.New("already registered")
+		}
+	}
+
+	return s.repo.AddPlayer(tournamentID, userID)
+}
+
+func (s *TournamentService) UnRegisterUser(tournamentID, userID int64) error {
+	tour, err := s.getTournamentByID(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	if tour.Status == domain.TournamentStatusFinished {
+		return errors.New("tournament is finished")
+	}
+
+	for _, p := range tour.Players {
+		if p.ID == userID {
+			return errors.New("already not registered")
+		}
+	}
+
+	return s.repo.RemovePlayer(tournamentID, userID)
 }
 
 func (s *TournamentService) StartTournament(tournamentID, userID int64) error {
