@@ -2,6 +2,7 @@ package repository
 
 import (
 	"billiard-server/internal/domain"
+	"billiard-server/internal/repository/scopes"
 
 	"gorm.io/gorm"
 )
@@ -21,13 +22,17 @@ func (r *TournamentRepository) Create(t *domain.Tournament) (*domain.Tournament,
 	return t, nil
 }
 
-func (r *TournamentRepository) GetAll(clubID *int64) ([]domain.Tournament, error) {
+func (r *TournamentRepository) GetAll(clubID, participantID *int64) ([]domain.Tournament, error) {
 	var tournaments []domain.Tournament
 
 	query := r.db.Preload("Club").Preload("Players").Preload("Matches")
 
 	if clubID != nil {
 		query = query.Where("club_id = ?", *clubID)
+	}
+
+	if participantID != nil {
+		query = query.Scopes(scopes.ByParticipant(*participantID))
 	}
 
 	err := query.Find(&tournaments).Error

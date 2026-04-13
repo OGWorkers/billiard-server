@@ -59,8 +59,9 @@ func (h *TournamentHandler) GetByID(c *gin.Context) {
 
 func (h *TournamentHandler) GetAll(c *gin.Context) {
 	clubID, _ := httpx.ParseOptionalID(c, "clubId")
+	participantID, _ := httpx.ParseOptionalID(c, "participantId")
 
-	tournaments, err := h.service.GetAll(clubID)
+	tournaments, err := h.service.GetAll(clubID, participantID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
