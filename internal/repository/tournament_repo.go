@@ -14,8 +14,11 @@ func NewTournamentRepository(db *gorm.DB) *TournamentRepository {
 	return &TournamentRepository{db: db}
 }
 
-func (r *TournamentRepository) Create(t *domain.Tournament) error {
-	return r.db.Create(t).Error
+func (r *TournamentRepository) Create(t *domain.Tournament) (*domain.Tournament, error) {
+	if err := r.db.Create(t).Error; err != nil {
+		return nil, err
+	}
+	return t, nil
 }
 
 func (r *TournamentRepository) GetAll(clubID *int64) ([]domain.Tournament, error) {

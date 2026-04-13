@@ -11,11 +11,43 @@ import (
 )
 
 type TournamentService struct {
-	repo *repository.TournamentRepository
+	repo     *repository.TournamentRepository
+	clubRepo *repository.ClubRepository
 }
 
-func NewTournamentService(r *repository.TournamentRepository) *TournamentService {
-	return &TournamentService{repo: r}
+func NewTournamentService(r *repository.TournamentRepository, clubRepo *repository.ClubRepository) *TournamentService {
+	return &TournamentService{
+		repo:     r,
+		clubRepo: clubRepo,
+	}
+}
+
+func (s *TournamentService) CreateTournament(
+	req *tournament.CreateTournamentRequest,
+	userID int64,
+) (*tournament.TournamentResponse, error) {
+	club, err := s.clubRepo.GetByID(req.ClubID)
+	if err != nil {
+		return nil, httpx.ErrNotFound("club")
+	}
+
+	if !isClubManager(club, userID) {
+		return nil, httpx.ErrForbidden()
+	}
+
+	if req.StartDate != nil && req.StartDate.Before(time.Now()) {
+		return nil, httpx.ErrBadRequest("start date must be in future")
+	}
+
+	model := mapper.ToTournamentModel(req, time.Now())
+
+	created, err := s.repo.Create(model)
+	if err != nil {
+		return nil, err
+	}
+
+	res := mapper.ToTournamentResponse(created)
+	return &res, nil
 }
 
 func (s *TournamentService) GetAll(clubID *int64) ([]tournament.TournamentListResponse, error) {
@@ -43,28 +75,22 @@ func (s *TournamentService) GetByID(id int64) (tournament.TournamentResponse, er
 	return mapper.ToTournamentResponse(t), nil
 }
 
-func (s *TournamentService) CreateTournament(t *tournament.CreateTournamentRequest) error {
-	tModel := mapper.ToTournamentModel(t, time.Now())
-
-	return s.repo.Create(tModel)
-}
-
 func (s *TournamentService) Update(
-	tournamentID int64,
+	id int64,
 	userID int64,
 	req tournament.UpdateTournamentRequest,
-) error {
-	tour, err := s.getTournamentByID(tournamentID)
+) (*tournament.TournamentResponse, error) {
+	tour, err := s.getTournamentByID(id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if !s.isManager(tour, userID) {
-		return httpx.ErrForbidden
+		return nil, httpx.ErrForbidden()
 	}
 
 	if tour.Status != domain.TournamentStatusUpcoming {
-		return errors.New("tournament cannot be updated")
+		return nil, errors.New("tournament cannot be updated")
 	}
 
 	updates := map[string]interface{}{}
@@ -86,10 +112,19 @@ func (s *TournamentService) Update(
 	}
 
 	if len(updates) == 0 {
-		return errors.New("nothing to update")
+		return nil, errors.New("nothing to update")
 	}
 
-	return s.repo.Update(tournamentID, updates)
+	if err := s.repo.Update(id, updates); err != nil {
+		return nil, err
+	}
+
+	updatedTour, err := s.GetByID(id)
+	if err != nil {
+		return nil, err
+	}
+
+	return &updatedTour, nil
 }
 
 func (s *TournamentService) Delete(tournamentID int64, userID int64) error {
@@ -99,7 +134,7 @@ func (s *TournamentService) Delete(tournamentID int64, userID int64) error {
 	}
 
 	if !s.isManager(tour, userID) {
-		return httpx.ErrForbidden
+		return httpx.ErrForbidden()
 	}
 
 	return s.repo.Delete(tournamentID)
@@ -150,7 +185,7 @@ func (s *TournamentService) StartTournament(tournamentID, userID int64) error {
 	}
 
 	if !s.isManager(tour, userID) {
-		return httpx.ErrForbidden
+		return httpx.ErrForbidden()
 	}
 
 	if tour.Status != domain.TournamentStatusUpcoming {
@@ -167,7 +202,7 @@ func (s *TournamentService) FinishTournament(tournamentID, userID int64) error {
 	}
 
 	if !s.isManager(tour, userID) {
-		return httpx.ErrForbidden
+		return httpx.ErrForbidden()
 	}
 
 	if tour.Status != domain.TournamentStatusOngoing {

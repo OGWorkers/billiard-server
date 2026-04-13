@@ -36,7 +36,7 @@ func (h *ClubHandler) Create(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, created)
+	c.JSON(http.StatusCreated, created)
 }
 
 func (h *ClubHandler) GetAll(c *gin.Context) {
@@ -48,7 +48,7 @@ func (h *ClubHandler) GetAll(c *gin.Context) {
 		return
 	}
 
-	c.JSON(200, clubs)
+	c.JSON(http.StatusOK, clubs)
 }
 
 func (h *ClubHandler) GetByID(c *gin.Context) {
@@ -63,7 +63,7 @@ func (h *ClubHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	c.JSON(200, club)
+	c.JSON(http.StatusOK, club)
 }
 
 func (h *ClubHandler) Update(c *gin.Context) {
@@ -83,12 +83,13 @@ func (h *ClubHandler) Update(c *gin.Context) {
 		return
 	}
 
-	if err := h.service.Update(id, userID, req); err != nil {
-		httpx.UpdateErrors(c, err)
+	updated, err := h.service.Update(id, userID, req)
+	if err != nil {
+		httpx.HandleError(c, err)
 		return
 	}
 
-	c.JSON(200, gin.H{"message": "updated"})
+	c.JSON(http.StatusOK, updated)
 }
 
 func (h *ClubHandler) Delete(c *gin.Context) {
@@ -103,9 +104,9 @@ func (h *ClubHandler) Delete(c *gin.Context) {
 	}
 
 	if err := h.service.Delete(id, userID); err != nil {
-		httpx.UpdateErrors(c, err)
+		httpx.HandleError(c, err)
 		return
 	}
 
-	c.JSON(200, gin.H{"message": "updated"})
+	c.Status(http.StatusNoContent)
 }

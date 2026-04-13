@@ -21,19 +21,25 @@ func NewTournamentHandler(s *service.TournamentService) *TournamentHandler {
 // CRUD
 
 func (h *TournamentHandler) Create(c *gin.Context) {
-	var t tournament.CreateTournamentRequest
+	var req tournament.CreateTournamentRequest
 
-	if err := c.ShouldBindJSON(&t); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if err := c.ShouldBindJSON(&req); err != nil {
+		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
 		return
 	}
 
-	if err := h.service.CreateTournament(&t); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
 		return
 	}
 
-	c.JSON(http.StatusOK, t)
+	created, err := h.service.CreateTournament(&req, userID)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusCreated, created)
 }
 
 func (h *TournamentHandler) GetByID(c *gin.Context) {
@@ -80,12 +86,13 @@ func (h *TournamentHandler) Update(c *gin.Context) {
 		return
 	}
 
-	if err := h.service.Update(id, userID, req); err != nil {
-		httpx.UpdateErrors(c, err)
+	updated, err := h.service.Update(id, userID, req)
+	if err != nil {
+		httpx.HandleError(c, err)
 		return
 	}
 
-	c.JSON(200, gin.H{"message": "updated"})
+	c.JSON(http.StatusOK, updated)
 }
 
 func (h *TournamentHandler) Delete(c *gin.Context) {
@@ -100,11 +107,11 @@ func (h *TournamentHandler) Delete(c *gin.Context) {
 	}
 
 	if err := h.service.Delete(id, userID); err != nil {
-		httpx.UpdateErrors(c, err)
+		httpx.HandleError(c, err)
 		return
 	}
 
-	c.JSON(200, gin.H{"message": "deleted"})
+	c.Status(http.StatusNoContent)
 }
 
 // Players
@@ -161,7 +168,7 @@ func (h *TournamentHandler) StartTournament(c *gin.Context) {
 	}
 
 	if err := h.service.StartTournament(id, userID); err != nil {
-		httpx.UpdateErrors(c, err)
+		httpx.HandleError(c, err)
 		return
 	}
 
@@ -180,7 +187,7 @@ func (h *TournamentHandler) FinishTournament(c *gin.Context) {
 	}
 
 	if err := h.service.FinishTournament(id, userID); err != nil {
-		httpx.UpdateErrors(c, err)
+		httpx.HandleError(c, err)
 		return
 	}
 

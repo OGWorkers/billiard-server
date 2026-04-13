@@ -7,18 +7,58 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-var ErrForbidden = errors.New("forbidden")
-var ErrUnauthorized = errors.New("unauthorized")
+func HandleError(c *gin.Context, err error) {
+	var appErr *AppError
 
-func UpdateErrors(c *gin.Context, err error) {
-	switch err {
-	case ErrForbidden:
-		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+	if errors.As(err, &appErr) {
+		c.JSON(appErr.Status, appErr)
 		return
-	case ErrUnauthorized:
-		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
-		return
-	default:
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	}
+
+	c.JSON(500, gin.H{
+		"code":    "internal_error",
+		"message": err.Error(),
+	})
+}
+
+type AppError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	Status  int    `json:"-"`
+}
+
+func (e *AppError) Error() string {
+	return e.Message
+}
+
+func ErrNotFound(entity string) *AppError {
+	return &AppError{
+		Code:    "not_found",
+		Message: entity + " not found",
+		Status:  http.StatusNotFound,
+	}
+}
+
+func ErrForbidden() *AppError {
+	return &AppError{
+		Code:    "forbidden",
+		Message: "forbidden",
+		Status:  http.StatusForbidden,
+	}
+}
+
+func ErrBadRequest(msg string) *AppError {
+	return &AppError{
+		Code:    "bad_request",
+		Message: msg,
+		Status:  http.StatusBadRequest,
+	}
+}
+
+func ErrUnAuth() *AppError {
+	return &AppError{
+		Code:    "unauthorized",
+		Message: "unauthorized",
+		Status:  http.StatusUnauthorized,
 	}
 }

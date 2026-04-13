@@ -18,7 +18,7 @@ func NewClubService(r *repository.ClubRepository) *ClubService {
 	return &ClubService{repo: r}
 }
 
-func (s *ClubService) CreateClub(club *club.CreateClubRequest, creatorId int64) (*domain.Club, error) {
+func (s *ClubService) CreateClub(club *club.CreateClubRequest, creatorId int64) (*club.ClubResponse, error) {
 	existing, err := s.repo.GetByName(club.Name)
 	if err != nil {
 		return nil, err
@@ -35,7 +35,9 @@ func (s *ClubService) CreateClub(club *club.CreateClubRequest, creatorId int64) 
 		return nil, err
 	}
 
-	return created, nil
+	response := mapper.ToClubResponse(created)
+
+	return &response, nil
 }
 
 func (s *ClubService) GetAll(clubID *int64) ([]club.ClubListResponse, error) {
@@ -63,18 +65,14 @@ func (s *ClubService) GetByID(id int64) (club.ClubResponse, error) {
 	return mapper.ToClubResponse(t), nil
 }
 
-func (s *ClubService) Update(
-	id int64,
-	userID int64,
-	req club.UpdateClubRequest,
-) error {
+func (s *ClubService) Update(id int64, userID int64, req club.UpdateClubRequest) (*club.ClubResponse, error) {
 	club, err := s.repo.GetByID(id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if !isClubManager(club, userID) {
-		return httpx.ErrForbidden
+		return nil, httpx.ErrForbidden()
 	}
 
 	updates := map[string]interface{}{}
@@ -115,10 +113,19 @@ func (s *ClubService) Update(
 	}
 
 	if len(updates) == 0 {
-		return errors.New("nothing to update")
+		return nil, errors.New("nothing to update")
 	}
 
-	return s.repo.Update(id, updates)
+	if err := s.repo.Update(id, updates); err != nil {
+		return nil, err
+	}
+
+	updatedClub, err := s.GetByID(id)
+	if err != nil {
+		return nil, err
+	}
+
+	return &updatedClub, nil
 }
 
 func (s *ClubService) Delete(id int64, userID int64) error {
@@ -128,7 +135,7 @@ func (s *ClubService) Delete(id int64, userID int64) error {
 	}
 
 	if !isClubManager(club, userID) {
-		return httpx.ErrForbidden
+		return httpx.ErrForbidden()
 	}
 
 	return s.repo.Delete(id)

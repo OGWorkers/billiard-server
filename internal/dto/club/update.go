@@ -1,7 +1,7 @@
 package club
 
 type UpdateClubRequest struct {
-	Name        *string `json:"name"`
+	Name        *string `json:"name" binding:"required,min=3"`
 	Description *string `json:"description"`
 
 	Country   *string  `json:"country"`

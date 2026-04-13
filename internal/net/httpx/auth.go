@@ -7,7 +7,7 @@ type ContextKey string
 const UserIDKey ContextKey = "userID"
 
 func GetUserID(c *gin.Context) (int64, bool) {
-	val, exists := c.Get("userID")
+	val, exists := c.Get(UserIDKey)
 	if !exists {
 		return 0, false
 	}
@@ -23,7 +23,7 @@ func GetUserID(c *gin.Context) (int64, bool) {
 func RequireUserID(c *gin.Context) (int64, bool) {
 	userID, ok := GetUserID(c)
 	if !ok {
-		c.JSON(401, gin.H{"error": "unauthorized"})
+		HandleError(c, ErrUnAuth())
 		return 0, false
 	}
 

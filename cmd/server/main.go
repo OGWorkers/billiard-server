@@ -40,7 +40,7 @@ func main() {
 	clubHandler := handler.NewClubHandler(clubService)
 
 	tournamentRepo := repository.NewTournamentRepository(db)
-	tournamentService := service.NewTournamentService(tournamentRepo)
+	tournamentService := service.NewTournamentService(tournamentRepo, clubRepo)
 	tournamentHandler := handler.NewTournamentHandler(tournamentService)
 
 	r := router.SetupRouter(authHandler, userHandler, tournamentHandler, clubHandler, jwtManager)
