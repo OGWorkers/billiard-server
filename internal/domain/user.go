@@ -1,6 +1,10 @@
 package domain
 
-import "time"
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
 
 type User struct {
 	ID int64 `gorm:"primaryKey"`
@@ -45,3 +49,19 @@ const (
 	RoleUser  UserRole = "user"
 	RoleAdmin UserRole = "admin"
 )
+
+func (u *User) AfterCreate(tx *gorm.DB) error {
+	var category RatingCategory
+
+	if err := tx.Where("code = ?", "general").First(&category).Error; err != nil {
+		return err
+	}
+
+	stats := PlayerStats{
+		UserID:           u.ID,
+		RatingCategoryID: category.ID,
+		Rating:           1000,
+	}
+
+	return tx.Create(&stats).Error
+}

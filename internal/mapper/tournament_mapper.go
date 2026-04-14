@@ -74,6 +74,7 @@ func ToMatchResponse(m *domain.Match) tournament.MatchResponse {
 		Player1ID:   m.Player1ID,
 		Player2ID:   m.Player2ID,
 		WinnerID:    m.WinnerID,
+		MatchOrder:  m.MatchOrder,
 		Score1:      safeInt(m.Player1Score),
 		Score2:      safeInt(m.Player2Score),
 		Type:        string(m.Type),
@@ -97,6 +98,8 @@ func ToBracketResponse(bracket domain.Bracket, matches []domain.Match) tournamen
 
 	var thirdPlace *tournament.MatchResponse
 
+	maxRound := 0
+
 	for _, m := range matches {
 
 		if m.Type == domain.MatchTypeThirdPlace {
@@ -106,14 +109,21 @@ func ToBracketResponse(bracket domain.Bracket, matches []domain.Match) tournamen
 		}
 
 		roundMap[m.Round] = append(roundMap[m.Round], m)
+
+		if m.Round > maxRound {
+			maxRound = m.Round
+		}
 	}
 
-	rounds := make([]tournament.RoundResponse, 0, bracket.Rounds)
+	rounds := make([]tournament.RoundResponse, 0, maxRound)
 
-	for r := 1; r <= bracket.Rounds; r++ {
+	for r := 1; r <= maxRound; r++ {
+
+		matchesInRound := roundMap[r]
+
 		rounds = append(rounds, tournament.RoundResponse{
 			Round:   r,
-			Matches: ToMatchResponses(roundMap[r]),
+			Matches: ToMatchResponses(matchesInRound),
 		})
 	}
 
@@ -122,6 +132,7 @@ func ToBracketResponse(bracket domain.Bracket, matches []domain.Match) tournamen
 		ThirdPlace: thirdPlace,
 	}
 }
+
 func safeInt(v *int) int {
 	if v == nil {
 		return 0

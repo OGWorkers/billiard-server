@@ -9,6 +9,7 @@ import (
 	"billiard-server/internal/repository"
 	"billiard-server/internal/router"
 	"billiard-server/internal/service"
+	"log"
 
 	"github.com/joho/godotenv"
 )
@@ -30,6 +31,10 @@ func main() {
 		&domain.RatingCategory{},
 		&domain.PlayerStats{},
 	)
+
+	if err := database.SeedDefaults(db); err != nil {
+		log.Fatal(err)
+	}
 
 	jwtManager := jwt.NewManager(cfg.JWTSecret)
 

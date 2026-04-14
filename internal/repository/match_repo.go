@@ -2,6 +2,7 @@ package repository
 
 import (
 	"billiard-server/internal/domain"
+	"fmt"
 
 	"gorm.io/gorm"
 )
@@ -14,26 +15,67 @@ func NewMatchRepository(db *gorm.DB) *MatchRepository {
 	return &MatchRepository{db: db}
 }
 
-func (r *MatchRepository) ReplaceByBracketID(bracketID int64, matches []domain.Match) error {
+func (r *MatchRepository) ReplaceByBracketID(bracketID int64, newMatches []domain.Match) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
 
+		var existing []domain.Match
 		if err := tx.
 			Where("bracket_id = ?", bracketID).
-			Delete(&domain.Match{}).Error; err != nil {
+			Find(&existing).Error; err != nil {
 			return err
 		}
 
-		for i := range matches {
-			matches[i].ID = 0
+		existingMap := make(map[string]domain.Match)
+		for _, m := range existing {
+			key := key(m.Round, m.MatchOrder)
+			existingMap[key] = m
 		}
 
-		if len(matches) > 0 {
-			if err := tx.
-				CreateInBatches(matches, 100).Error; err != nil {
-				return err
+		used := make(map[string]bool)
+
+		for i := range newMatches {
+			m := &newMatches[i]
+			m.BracketID = bracketID
+
+			k := key(m.Round, m.MatchOrder)
+
+			if old, ok := existingMap[k]; ok {
+				m.ID = old.ID
+				used[k] = true
+
+				if err := tx.Model(&domain.Match{}).
+					Where("id = ?", old.ID).
+					Updates(map[string]interface{}{
+						"player1_id": m.Player1ID,
+						"player2_id": m.Player2ID,
+						"winner_id":  m.WinnerID,
+						"type":       m.Type,
+						"status":     m.Status,
+					}).Error; err != nil {
+					return err
+				}
+
+			} else {
+				m.ID = 0
+				if err := tx.Create(m).Error; err != nil {
+					return err
+				}
+			}
+		}
+
+		for _, old := range existing {
+			k := key(old.Round, old.MatchOrder)
+			if !used[k] {
+				if err := tx.Delete(&domain.Match{}, old.ID).Error; err != nil {
+					return err
+				}
 			}
 		}
 
 		return nil
 	})
+}
+
+func key(round int, order int) string {
+	return fmt.Sprintf("%d-%d", round, order)
 }

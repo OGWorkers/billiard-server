@@ -15,7 +15,7 @@ func NewPlayerStatsService(r *repository.PlayerStatsRepository) *PlayerStatsServ
 }
 
 func (s *PlayerStatsService) GetOrCreate(userID, categoryID int64) (*domain.PlayerStats, error) {
-	return s.repo.GetOrCreate(userID, categoryID)
+	return s.repo.Get(userID, categoryID)
 }
 
 func (s *PlayerStatsService) GetTop(categoryID int64) ([]rating.RatingTopResponse, error) {
@@ -23,7 +23,7 @@ func (s *PlayerStatsService) GetTop(categoryID int64) ([]rating.RatingTopRespons
 }
 
 func (s *PlayerStatsService) AddPoints(userID, categoryID int64, delta int64) error {
-	stats, err := s.repo.GetOrCreate(userID, categoryID)
+	stats, err := s.repo.Get(userID, categoryID)
 	if err != nil {
 		return err
 	}

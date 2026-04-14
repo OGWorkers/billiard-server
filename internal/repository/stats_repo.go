@@ -17,7 +17,7 @@ func NewPlayerStatsRepository(db *gorm.DB) *PlayerStatsRepository {
 	return &PlayerStatsRepository{db: db}
 }
 
-func (r *PlayerStatsRepository) GetOrCreate(userID, categoryID int64) (*domain.PlayerStats, error) {
+func (r *PlayerStatsRepository) Get(userID, categoryID int64) (*domain.PlayerStats, error) {
 	var rating domain.PlayerStats
 
 	err := r.db.
@@ -32,13 +32,6 @@ func (r *PlayerStatsRepository) GetOrCreate(userID, categoryID int64) (*domain.P
 		return nil, err
 	}
 
-	rating = domain.PlayerStats{
-		UserID:           userID,
-		RatingCategoryID: categoryID,
-		Rating:           1000,
-	}
-
-	err = r.db.Create(&rating).Error
 	return &rating, err
 }
 
