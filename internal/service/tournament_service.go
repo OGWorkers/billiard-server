@@ -13,14 +13,23 @@ import (
 )
 
 type TournamentService struct {
-	repo     *repository.TournamentRepository
-	clubRepo *repository.ClubRepository
+	repo           *repository.TournamentRepository
+	bracketBuilder *BracketBuilder
+	clubRepo       *repository.ClubRepository
+	matchRepo      *repository.MatchRepository
 }
 
-func NewTournamentService(r *repository.TournamentRepository, clubRepo *repository.ClubRepository) *TournamentService {
+func NewTournamentService(
+	r *repository.TournamentRepository,
+	bracketBuilder *BracketBuilder,
+	clubRepo *repository.ClubRepository,
+	matchRepo *repository.MatchRepository,
+) *TournamentService {
 	return &TournamentService{
-		repo:     r,
-		clubRepo: clubRepo,
+		repo:           r,
+		bracketBuilder: bracketBuilder,
+		clubRepo:       clubRepo,
+		matchRepo:      matchRepo,
 	}
 }
 
@@ -164,7 +173,15 @@ func (s *TournamentService) RegisterUser(tournamentID, userID int64) error {
 		return errors.New("already registered")
 	}
 
-	return s.repo.AddPlayer(tournamentID, userID)
+	if err := s.repo.AddPlayer(tournamentID, userID); err != nil {
+		return err
+	}
+
+	if err := s.RebuildBracket(tournamentID); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (s *TournamentService) UnRegisterUser(tournamentID, userID int64) error {
@@ -187,7 +204,17 @@ func (s *TournamentService) UnRegisterUser(tournamentID, userID int64) error {
 		return errors.New("user is not registered")
 	}
 
-	return s.repo.RemovePlayer(tournamentID, userID)
+	if err := s.repo.RemovePlayer(tournamentID, userID); err != nil {
+		return err
+	}
+
+	if tour.Status == domain.TournamentStatusUpcoming {
+		if err := s.RebuildBracket(tournamentID); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func (s *TournamentService) StartTournament(tournamentID, userID int64) error {
@@ -202,6 +229,15 @@ func (s *TournamentService) StartTournament(tournamentID, userID int64) error {
 
 	if tour.Status != domain.TournamentStatusUpcoming {
 		return errors.New("tournament cannot be started")
+	}
+
+	bracket, err := s.repo.GetBracketByTournamentID(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	if err := s.repo.LockBracket(bracket.ID); err != nil {
+		return err
 	}
 
 	return s.repo.UpdateStatus(tournamentID, string(domain.TournamentStatusOngoing))
@@ -234,4 +270,47 @@ func (s *TournamentService) getTournamentByID(tournamentID int64) (*domain.Tourn
 
 func (s *TournamentService) isManager(tour *domain.Tournament, userID int64) bool {
 	return isClubManager(&tour.Club, userID)
+}
+
+func (s *TournamentService) GetBracket(tournamentID int64) (tournament.BracketResponse, error) {
+	tour, err := s.getTournamentByID(tournamentID)
+	if err != nil {
+		return tournament.BracketResponse{}, err
+	}
+
+	bracket, err := s.repo.GetBracketById(tour.BracketID)
+	if err != nil {
+		return tournament.BracketResponse{}, err
+	}
+
+	matches, err := s.repo.GetMatchesByBracketId(bracket.ID)
+	if err != nil {
+		return tournament.BracketResponse{}, err
+	}
+
+	return mapper.ToBracketResponse(*bracket, matches), nil
+}
+
+func (s *TournamentService) RebuildBracket(tournamentID int64) error {
+	bracket, err := s.repo.GetBracketByTournamentID(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	if bracket.IsLocked {
+		return errors.New("bracket is locked")
+	}
+
+	participants, err := s.repo.GetParticipants(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	matches := s.bracketBuilder.Build(participants, *bracket)
+
+	if err := s.matchRepo.ReplaceByBracketID(bracket.ID, matches); err != nil {
+		return err
+	}
+
+	return nil
 }

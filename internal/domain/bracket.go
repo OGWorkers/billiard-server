@@ -10,8 +10,19 @@ type Bracket struct {
 	Rounds   int
 	IsLocked bool
 
-	CreatedAt time.Time
+	MatchesRule MatchesRule
+	TargetValue int
+
+	CreatedAt     time.Time
+	HasThirdPlace bool `gorm:"default:false"`
 }
+
+type MatchesRule string
+
+const (
+	MatchRuleRaceTo MatchesRule = "race_to"
+	MatchRuleBestOf MatchesRule = "best_of"
+)
 
 type BracketType string
 

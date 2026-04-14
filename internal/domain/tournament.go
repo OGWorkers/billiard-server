@@ -5,17 +5,15 @@ import "time"
 type Tournament struct {
 	ID int64 `gorm:"primaryKey"`
 
-	BracketID int64
-
 	Title       string `gorm:"size:255;not null"`
 	Description string `gorm:"type:text"`
 
 	ClubID int64 `gorm:"index"`
 	Club   Club  `gorm:"foreignKey:ClubID"`
 
+	Status       TournamentStatus `gorm:"index"`
+	BracketID    int64
 	Participants []TournamentParticipant `gorm:"foreignKey:TournamentID"`
-
-	Status TournamentStatus `gorm:"index"`
 
 	StartDate *time.Time
 	EndDate   *time.Time

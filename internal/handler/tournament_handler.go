@@ -194,3 +194,18 @@ func (h *TournamentHandler) FinishTournament(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": "tournament finished"})
 }
+
+func (h *TournamentHandler) GetBracket(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	bracket, err := h.service.GetBracket(id)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "bracket not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, bracket)
+}

@@ -60,6 +60,7 @@ func SetupRouter(
 		{
 			tours.GET("", tournamentHandler.GetAll)
 			tours.GET("/:id", tournamentHandler.GetByID)
+			tours.GET("/:id/bracket", tournamentHandler.GetBracket)
 
 			authTours := tours.Group("")
 			authTours.Use(middleware.AuthMiddleware(jwtManager))

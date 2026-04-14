@@ -44,7 +44,8 @@ func main() {
 	clubHandler := handler.NewClubHandler(clubService)
 
 	tournamentRepo := repository.NewTournamentRepository(db)
-	tournamentService := service.NewTournamentService(tournamentRepo, clubRepo)
+	bracketBuilder := service.NewBracketBuilder()
+	tournamentService := service.NewTournamentService(tournamentRepo, bracketBuilder, clubRepo)
 	tournamentHandler := handler.NewTournamentHandler(tournamentService)
 
 	ratingRepo := repository.NewPlayerStatsRepository(db)

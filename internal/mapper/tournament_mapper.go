@@ -44,7 +44,8 @@ func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 
 func ToTournamentPlayer(tp domain.TournamentParticipant) tournament.TournamentParticipantDTO {
 	return tournament.TournamentParticipantDTO{
-		UserID:    tp.User.ID,
+		ID:        tp.ID,
+		UserID:    tp.UserID,
 		FirstName: tp.User.FirstName,
 		LastName:  tp.User.LastName,
 		PhotoURL:  tp.User.PhotoURL,
@@ -65,4 +66,65 @@ func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
 		Status:            string(t.Status),
 		ParticipantsCount: len(t.Participants),
 	}
+}
+
+func ToMatchResponse(m *domain.Match) tournament.MatchResponse {
+	return tournament.MatchResponse{
+		ID:          m.ID,
+		Player1ID:   m.Player1ID,
+		Player2ID:   m.Player2ID,
+		WinnerID:    m.WinnerID,
+		Score1:      safeInt(m.Player1Score),
+		Score2:      safeInt(m.Player2Score),
+		Type:        string(m.Type),
+		NextMatchID: m.NextMatchID,
+	}
+}
+
+func ToMatchResponses(matches []domain.Match) []tournament.MatchResponse {
+	res := make([]tournament.MatchResponse, len(matches))
+
+	for i := range matches {
+		res[i] = ToMatchResponse(&matches[i])
+	}
+
+	return res
+}
+
+func ToBracketResponse(bracket domain.Bracket, matches []domain.Match) tournament.BracketResponse {
+
+	roundMap := make(map[int][]domain.Match)
+
+	var thirdPlace *tournament.MatchResponse
+
+	for _, m := range matches {
+
+		if m.Type == domain.MatchTypeThirdPlace {
+			tmp := ToMatchResponse(&m)
+			thirdPlace = &tmp
+			continue
+		}
+
+		roundMap[m.Round] = append(roundMap[m.Round], m)
+	}
+
+	rounds := make([]tournament.RoundResponse, 0, bracket.Rounds)
+
+	for r := 1; r <= bracket.Rounds; r++ {
+		rounds = append(rounds, tournament.RoundResponse{
+			Round:   r,
+			Matches: ToMatchResponses(roundMap[r]),
+		})
+	}
+
+	return tournament.BracketResponse{
+		Rounds:     rounds,
+		ThirdPlace: thirdPlace,
+	}
+}
+func safeInt(v *int) int {
+	if v == nil {
+		return 0
+	}
+	return *v
 }

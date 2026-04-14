@@ -10,15 +10,17 @@ type Match struct {
 	Round      int   `gorm:"index"`
 	MatchOrder int   `gorm:"index"`
 
-	Stage string
-
 	Player1ID *int64
 	Player2ID *int64
 	WinnerID  *int64
 
+	Player1Score *int `gorm:"default:0"`
+	Player2Score *int `gorm:"default:0"`
+
+	Type        MatchType
 	NextMatchID *int64
 
-	Status MatchStatus `gorm:"type:varchar(20);index"`
+	Status MatchStatus `gorm:"type:varchar(20);index;default:upcoming"`
 
 	StartDate *time.Time
 	EndDate   *time.Time
@@ -27,10 +29,41 @@ type Match struct {
 type MatchStatus string
 
 const (
-	MatchStatusBye      MatchStatus = "bye"
-	MatchStatusPending  MatchStatus = "pending"
-	MatchStatusReady    MatchStatus = "ready"
+	MatchStatusUpcoming MatchStatus = "upcoming"
 	MatchStatusOngoing  MatchStatus = "ongoing"
 	MatchStatusFinished MatchStatus = "finished"
-	MatchStatusLocked   MatchStatus = "locked"
 )
+
+type MatchType string
+
+const (
+	MatchTypeNormal     MatchType = "normal"
+	MatchTypeThirdPlace MatchType = "third_place"
+)
+
+func (m *Match) DetermineWinnerByScore() {
+	if m.Player1Score == nil || m.Player2Score == nil {
+		return
+	}
+
+	if *m.Player1Score > *m.Player2Score {
+		m.WinnerID = m.Player1ID
+	} else if *m.Player2Score > *m.Player1Score {
+		m.WinnerID = m.Player2ID
+	}
+}
+
+func (m *Match) FinishMatch(player1Score, player2Score int) {
+	m.Player1Score = &player1Score
+	m.Player2Score = &player2Score
+	m.DetermineWinnerByScore()
+	m.Status = MatchStatusFinished
+	now := time.Now()
+	m.EndDate = &now
+}
+
+func (m *Match) StartMatch() {
+	m.Status = MatchStatusOngoing
+	now := time.Now()
+	m.StartDate = &now
+}

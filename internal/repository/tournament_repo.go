@@ -78,3 +78,63 @@ func (r *TournamentRepository) CountParticipant(tournamentID, userID int64, coun
 		Where("tournament_id = ? AND user_id = ?", tournamentID, userID).
 		Count(count).Error
 }
+
+func (r *TournamentRepository) GetBracketById(id int64) (*domain.Bracket, error) {
+	var bracket domain.Bracket
+
+	err := r.db.Where("id = ?", id).First(&bracket).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &bracket, nil
+}
+
+func (r *TournamentRepository) GetMatchesByBracketId(bracketID int64) ([]domain.Match, error) {
+	var matches []domain.Match
+
+	err := r.db.Where("bracket_id = ?", bracketID).Order("round ASC, match_order ASC").Find(&matches).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	return matches, nil
+}
+
+func (r *TournamentRepository) GetParticipants(tournamentID int64) ([]domain.TournamentParticipant, error) {
+	var participants []domain.TournamentParticipant
+
+	err := r.db.
+		Where("tournament_id = ?", tournamentID).
+		Preload("User").
+		Order("seed ASC").
+		Find(&participants).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	return participants, nil
+}
+
+func (r *TournamentRepository) GetBracketByTournamentID(tournamentID int64) (*domain.Bracket, error) {
+	var tournament domain.Tournament
+
+	err := r.db.Select("id, bracket_id").First(&tournament, tournamentID).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	var bracket domain.Bracket
+
+	err = r.db.Where("id = ?", tournament.BracketID).First(&bracket).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &bracket, nil
+}

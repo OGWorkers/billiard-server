@@ -61,3 +61,6 @@ func (r *ClubRepository) Delete(id int64) error {
 func (r *ClubRepository) GetByName(name string) (*domain.Club, error) {
 	return dbutil.FirstPtr[domain.Club](r.db, "name = ?", name)
 }
+func (r *TournamentRepository) LockBracket(bracketID int64) error {
+	return r.db.Model(&domain.Bracket{}).Where("id = ?", bracketID).Update("is_locked", true).Error
+}
