@@ -3,22 +3,34 @@ package domain
 import "time"
 
 type Match struct {
-	ID int64 `gorm:"primaryKey"`
+	ID           int64 `gorm:"primaryKey"`
+	TournamentID int64 `gorm:"index"`
 
-	TournamentID int64
+	BracketID  int64 `gorm:"index"`
+	Round      int   `gorm:"index"`
+	MatchOrder int   `gorm:"index"`
 
-	Player1ID int64
-	Player1   User `gorm:"foreignKey:Player1ID"`
+	Stage string
 
-	Player2ID int64
-	Player2   User `gorm:"foreignKey:Player2ID"`
+	Player1ID *int64
+	Player2ID *int64
+	WinnerID  *int64
 
-	WinnerID *int64
-	Winner   *User `gorm:"foreignKey:WinnerID"`
+	NextMatchID *int64
 
-	Round       int
-	TableNumber int
+	Status MatchStatus `gorm:"type:varchar(20);index"`
 
 	StartDate *time.Time
 	EndDate   *time.Time
 }
+
+type MatchStatus string
+
+const (
+	MatchStatusBye      MatchStatus = "bye"
+	MatchStatusPending  MatchStatus = "pending"
+	MatchStatusReady    MatchStatus = "ready"
+	MatchStatusOngoing  MatchStatus = "ongoing"
+	MatchStatusFinished MatchStatus = "finished"
+	MatchStatusLocked   MatchStatus = "locked"
+)
