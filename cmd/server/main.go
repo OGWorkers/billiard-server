@@ -25,6 +25,11 @@ func main() {
 		&domain.Club{},
 		&domain.Tournament{},
 		&domain.Match{},
+		&domain.TournamentParticipant{},
+		&domain.Bracket{},
+		&domain.RatingCategory{},
+		&domain.Rating{},
+		&domain.PlayerStats{},
 	)
 
 	jwtManager := jwt.NewManager(cfg.JWTSecret)
