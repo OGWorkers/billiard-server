@@ -26,7 +26,7 @@ func (r *TournamentRepository) Create(t *domain.Tournament) (*domain.Tournament,
 func (r *TournamentRepository) GetAll(clubID, participantID *int64) ([]domain.Tournament, error) {
 	var tournaments []domain.Tournament
 
-	query := r.db.Preload("Club").Preload("Players").Preload("Matches").Order("created_at DESC")
+	query := r.db.Preload("Club").Preload("Players").Order("created_at DESC")
 
 	if clubID != nil {
 		query = query.Where("club_id = ?", *clubID)
