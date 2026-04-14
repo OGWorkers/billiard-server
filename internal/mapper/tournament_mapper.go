@@ -44,7 +44,7 @@ func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 
 func ToTournamentPlayer(tp domain.TournamentParticipant) tournament.TournamentParticipantDTO {
 	return tournament.TournamentParticipantDTO{
-		ID:        tp.ID,
+		UserID:    tp.User.ID,
 		FirstName: tp.User.FirstName,
 		LastName:  tp.User.LastName,
 		PhotoURL:  tp.User.PhotoURL,
