@@ -79,6 +79,13 @@ func (r *TournamentRepository) CountParticipant(tournamentID, userID int64, coun
 		Count(count).Error
 }
 
+func (r *TournamentRepository) CreateBracket(b *domain.Bracket) (int64, error) {
+	if err := r.db.Create(b).Error; err != nil {
+		return 0, err
+	}
+	return b.ID, nil
+}
+
 func (r *TournamentRepository) GetBracketById(id int64) (*domain.Bracket, error) {
 	var bracket domain.Bracket
 

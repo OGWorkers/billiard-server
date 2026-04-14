@@ -37,6 +37,7 @@ func (s *TournamentService) CreateTournament(
 	req *tournament.CreateTournamentRequest,
 	userID int64,
 ) (*tournament.TournamentResponse, error) {
+
 	club, err := s.clubRepo.GetByID(req.ClubID)
 	if err != nil {
 		return nil, httpx.ErrNotFound("club")
@@ -46,16 +47,32 @@ func (s *TournamentService) CreateTournament(
 		return nil, httpx.ErrForbidden()
 	}
 
-	if req.StartDate != nil && req.StartDate.Before(time.Now()) {
-		return nil, httpx.ErrBadRequest("start date must be in future")
-	}
-
 	model := mapper.ToTournamentModel(req, time.Now())
 
 	created, err := s.repo.Create(model)
 	if err != nil {
 		return nil, err
 	}
+
+	bracket := &domain.Bracket{
+		TournamentID: created.ID,
+		Rounds:       1,
+		Type:         domain.BracketSingleElimination,
+		IsLocked:     false,
+	}
+
+	bracketID, err := s.repo.CreateBracket(bracket)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.repo.Update(created.ID, map[string]any{
+		"bracket_id": bracketID,
+	}); err != nil {
+		return nil, err
+	}
+
+	created.BracketID = bracketID
 
 	res := mapper.ToTournamentResponse(created)
 	return &res, nil
