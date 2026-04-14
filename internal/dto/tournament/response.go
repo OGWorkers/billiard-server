@@ -20,7 +20,7 @@ type TournamentResponse struct {
 	ParticipantsCount int    `json:"participantsCount"`
 	Status            string `json:"status"`
 
-	Players []domain.TournamentParticipant `json:"players,omitempty"`
+	Players []TournamentParticipantDTO `json:"players,omitempty"`
 
 	Matches []domain.Match `json:"matches,omitempty"`
 }

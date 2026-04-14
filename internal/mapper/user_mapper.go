@@ -3,7 +3,6 @@ package mapper
 import (
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/club"
-	"billiard-server/internal/dto/tournament"
 	"billiard-server/internal/dto/user"
 	"time"
 )
@@ -69,15 +68,6 @@ func ToUserProfile(u *domain.User) user.UserProfileResponse {
 		City:       u.City,
 		Clubs:      clubs,
 		Ratings:    ratings,
-	}
-}
-
-func ToTournamentPlayer(u domain.User) tournament.TournamentParticipantDTO {
-	return tournament.TournamentParticipantDTO{
-		ID:        u.ID,
-		FirstName: u.FirstName,
-		LastName:  u.LastName,
-		PhotoURL:  u.PhotoURL,
 	}
 }
 

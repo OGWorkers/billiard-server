@@ -22,6 +22,12 @@ func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 
 	club := ToTournamentClub(t.Club)
 
+	participants := make([]tournament.TournamentParticipantDTO, 0, len(t.Participants))
+
+	for _, participant := range t.Participants {
+		participants = append(participants, ToTournamentPlayer(participant))
+	}
+
 	return tournament.TournamentResponse{
 		ID:                t.ID,
 		Title:             t.Title,
@@ -32,7 +38,16 @@ func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 		EndDate:           t.EndDate,
 		ParticipantsCount: len(t.Participants),
 		Status:            string(t.Status),
-		Players:           t.Participants,
+		Players:           participants,
+	}
+}
+
+func ToTournamentPlayer(tp domain.TournamentParticipant) tournament.TournamentParticipantDTO {
+	return tournament.TournamentParticipantDTO{
+		ID:        tp.ID,
+		FirstName: tp.User.FirstName,
+		LastName:  tp.User.LastName,
+		PhotoURL:  tp.User.PhotoURL,
 	}
 }
 
