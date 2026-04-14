@@ -9,16 +9,16 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-type RatingRepository struct {
+type PlayerStatsRepository struct {
 	db *gorm.DB
 }
 
-func NewRatingRepository(db *gorm.DB) *RatingRepository {
-	return &RatingRepository{db: db}
+func NewPlayerStatsRepository(db *gorm.DB) *PlayerStatsRepository {
+	return &PlayerStatsRepository{db: db}
 }
 
-func (r *RatingRepository) GetOrCreate(userID, categoryID int64) (*domain.Rating, error) {
-	var rating domain.Rating
+func (r *PlayerStatsRepository) GetOrCreate(userID, categoryID int64) (*domain.PlayerStats, error) {
+	var rating domain.PlayerStats
 
 	err := r.db.
 		Where("user_id = ? AND rating_category_id = ?", userID, categoryID).
@@ -32,17 +32,17 @@ func (r *RatingRepository) GetOrCreate(userID, categoryID int64) (*domain.Rating
 		return nil, err
 	}
 
-	rating = domain.Rating{
+	rating = domain.PlayerStats{
 		UserID:           userID,
 		RatingCategoryID: categoryID,
-		Value:            1000,
+		Rating:           1000,
 	}
 
 	err = r.db.Create(&rating).Error
 	return &rating, err
 }
 
-func (r *RatingRepository) UpsertRating(rt *domain.Rating) error {
+func (r *PlayerStatsRepository) UpsertRating(rt *domain.PlayerStats) error {
 	return r.db.
 		Clauses(clause.OnConflict{
 			Columns: []clause.Column{
@@ -54,7 +54,7 @@ func (r *RatingRepository) UpsertRating(rt *domain.Rating) error {
 		Create(rt).Error
 }
 
-func (r *RatingRepository) GetTop(categoryID int64) ([]rating.RatingTopResponse, error) {
+func (r *PlayerStatsRepository) GetTop(categoryID int64) ([]rating.RatingTopResponse, error) {
 	var result []rating.RatingTopResponse
 
 	err := r.db.
@@ -65,8 +65,8 @@ func (r *RatingRepository) GetTop(categoryID int64) ([]rating.RatingTopResponse,
 	return result, err
 }
 
-func (r *RatingRepository) GetByUserAndCategory(userID, categoryID int64) (*domain.Rating, error) {
-	var rating domain.Rating
+func (r *PlayerStatsRepository) GetByUserAndCategory(userID, categoryID int64) (*domain.PlayerStats, error) {
+	var rating domain.PlayerStats
 
 	err := r.db.Where("user_id = ? AND rating_category_id = ?", userID, categoryID).First(&rating).Error
 
@@ -77,9 +77,9 @@ func (r *RatingRepository) GetByUserAndCategory(userID, categoryID int64) (*doma
 	return &rating, nil
 }
 
-func (r *RatingRepository) UpdateValue(userID, categoryID int64, newValue int64) error {
+func (r *PlayerStatsRepository) UpdateValue(userID, categoryID int64, newValue int64) error {
 	return r.db.
-		Model(&domain.Rating{}).
+		Model(&domain.PlayerStats{}).
 		Where("user_id = ? AND rating_category_id = ?", userID, categoryID).
 		Update("value", newValue).Error
 }

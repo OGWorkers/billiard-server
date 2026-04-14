@@ -13,7 +13,7 @@ func SetupRouter(
 	userHandler *handler.UserHandler,
 	tournamentHandler *handler.TournamentHandler,
 	clubHandler *handler.ClubHandler,
-	ratingHandler *handler.RatingHandler,
+	ratingHandler *handler.PlayerStatsHandler,
 	jwtManager *jwt.Manager,
 ) *gin.Engine {
 	r := gin.Default()

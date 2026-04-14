@@ -6,33 +6,33 @@ import (
 	"billiard-server/internal/repository"
 )
 
-type RatingService struct {
-	repo *repository.RatingRepository
+type PlayerStatsService struct {
+	repo *repository.PlayerStatsRepository
 }
 
-func NewRatingService(r *repository.RatingRepository) *RatingService {
-	return &RatingService{repo: r}
+func NewPlayerStatsService(r *repository.PlayerStatsRepository) *PlayerStatsService {
+	return &PlayerStatsService{repo: r}
 }
 
-func (s *RatingService) GetOrCreate(userID, categoryID int64) (*domain.Rating, error) {
+func (s *PlayerStatsService) GetOrCreate(userID, categoryID int64) (*domain.PlayerStats, error) {
 	return s.repo.GetOrCreate(userID, categoryID)
 }
 
-func (s *RatingService) GetTop(categoryID int64) ([]rating.RatingTopResponse, error) {
+func (s *PlayerStatsService) GetTop(categoryID int64) ([]rating.RatingTopResponse, error) {
 	return s.repo.GetTop(categoryID)
 }
 
-func (s *RatingService) AddPoints(userID, categoryID int64, delta int64) error {
-	rating, err := s.repo.GetOrCreate(userID, categoryID)
+func (s *PlayerStatsService) AddPoints(userID, categoryID int64, delta int64) error {
+	stats, err := s.repo.GetOrCreate(userID, categoryID)
 	if err != nil {
 		return err
 	}
 
-	rating.Value += delta
+	stats.Rating += delta
 
-	return s.repo.UpsertRating(rating)
+	return s.repo.UpsertRating(stats)
 }
 
-func (s *RatingService) GetUserRating(userID, categoryID int64) (*domain.Rating, error) {
+func (s *PlayerStatsService) GetUserRating(userID, categoryID int64) (*domain.PlayerStats, error) {
 	return s.repo.GetByUserAndCategory(userID, categoryID)
 }

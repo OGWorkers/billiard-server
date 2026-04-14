@@ -42,7 +42,7 @@ func (r *TournamentRepository) GetAll(clubID, participantID *int64) ([]domain.To
 
 func (r *TournamentRepository) GetByID(id int64) (*domain.Tournament, error) {
 	var t domain.Tournament
-	err := r.db.Preload("Club").Preload("Club.Managers").Preload("Players").First(&t, id).Error
+	err := r.db.Preload("Club").Preload("Club.Managers").Preload("Participants").First(&t, id).Error
 	return &t, err
 }
 

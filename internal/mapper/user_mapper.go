@@ -24,7 +24,6 @@ func ToUserModel(req user.RegisterRequest, passwordHash string, createdAt time.T
 		UpdatedAt:    createdAt,
 	}
 }
-
 func ToUserProfile(u *domain.User) user.UserProfileResponse {
 
 	clubs := make([]user.UserClubResponse, 0, len(u.Clubs))
@@ -32,38 +31,27 @@ func ToUserProfile(u *domain.User) user.UserProfileResponse {
 		clubs = append(clubs, ToUserClub(club))
 	}
 
-	ratingMap := make(map[int64]domain.Rating)
-	for _, r := range u.Ratings {
-		ratingMap[r.RatingCategoryID] = r
-	}
+	ratings := make([]user.UserRatingResponse, 0, len(u.Stats))
 
-	statsMap := make(map[int64]domain.PlayerStats)
 	for _, s := range u.Stats {
-		statsMap[s.RatingCategoryID] = s
-	}
-
-	ratings := make([]user.UserRatingResponse, 0, len(ratingMap))
-
-	for categoryID, rating := range ratingMap {
-
-		stats := statsMap[categoryID]
 
 		var winRate int64
-		if stats.MatchesPlayed > 0 {
-			winRate = stats.Wins * 100 / stats.MatchesPlayed
+		if s.MatchesPlayed > 0 {
+			winRate = s.Wins * 100 / s.MatchesPlayed
 		}
 
 		ratings = append(ratings, user.UserRatingResponse{
-			Category: rating.RatingCategory.Name,
-			Rating:   int(rating.Value),
+			Category: s.RatingCategory.Name,
 
-			FirstPlaces:  stats.FirstPlaces,
-			SecondPlaces: stats.SecondPlaces,
-			ThirdPlaces:  stats.ThirdPlaces,
+			Rating: s.Rating,
 
-			MatchesPlayed: stats.MatchesPlayed,
-			Wins:          stats.Wins,
-			Losses:        stats.Losses,
+			FirstPlaces:  s.FirstPlaces,
+			SecondPlaces: s.SecondPlaces,
+			ThirdPlaces:  s.ThirdPlaces,
+
+			MatchesPlayed: s.MatchesPlayed,
+			Wins:          s.Wins,
+			Losses:        s.Losses,
 			WinsProcent:   winRate,
 		})
 	}

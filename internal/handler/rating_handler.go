@@ -8,17 +8,17 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type RatingHandler struct {
-	service *service.RatingService
+type PlayerStatsHandler struct {
+	service *service.PlayerStatsService
 }
 
-func NewRatingHandler(s *service.RatingService) *RatingHandler {
-	return &RatingHandler{
+func NewPlayerStatsHandler(s *service.PlayerStatsService) *PlayerStatsHandler {
+	return &PlayerStatsHandler{
 		service: s,
 	}
 }
 
-func (h *RatingHandler) GetTop(c *gin.Context) {
+func (h *PlayerStatsHandler) GetTop(c *gin.Context) {
 	categoryID, _ := httpx.ParseOptionalID(c, "categoryId")
 
 	if categoryID == nil {

@@ -6,7 +6,7 @@ type UserRatingResponse struct {
 	SecondPlaces int64 `gorm:"default:0"`
 	ThirdPlaces  int64 `gorm:"default:0"`
 
-	Rating int `json:"rating"`
+	Rating int64 `json:"rating"`
 
 	MatchesPlayed int64 `json:"matchesPlayed"`
 	Losses        int64 `gorm:"default:0"`

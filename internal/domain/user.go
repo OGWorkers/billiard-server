@@ -29,8 +29,7 @@ type User struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 
-	Ratings []Rating      `gorm:"foreignKey:UserID"`
-	Stats   []PlayerStats `gorm:"foreignKey:UserID"`
+	Stats []PlayerStats `gorm:"foreignKey:UserID"`
 }
 
 type Gender string

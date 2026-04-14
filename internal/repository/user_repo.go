@@ -24,8 +24,6 @@ func (r *UserRepository) GetByID(id int64) (*domain.User, error) {
 
 	err := r.db.
 		Preload("Clubs").
-		Preload("Ratings").
-		Preload("Ratings.RatingCategory").
 		Preload("Stats").
 		Preload("Stats.RatingCategory").
 		First(&u, id).Error

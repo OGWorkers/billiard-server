@@ -28,7 +28,6 @@ func main() {
 		&domain.TournamentParticipant{},
 		&domain.Bracket{},
 		&domain.RatingCategory{},
-		&domain.Rating{},
 		&domain.PlayerStats{},
 	)
 
@@ -48,9 +47,9 @@ func main() {
 	tournamentService := service.NewTournamentService(tournamentRepo, clubRepo)
 	tournamentHandler := handler.NewTournamentHandler(tournamentService)
 
-	ratingRepo := repository.NewRatingRepository(db)
-	ratingService := service.NewRatingService(ratingRepo)
-	ratingHandler := handler.NewRatingHandler(ratingService)
+	ratingRepo := repository.NewPlayerStatsRepository(db)
+	ratingService := service.NewPlayerStatsService(ratingRepo)
+	ratingHandler := handler.NewPlayerStatsHandler(ratingService)
 
 	r := router.SetupRouter(authHandler, userHandler, tournamentHandler, clubHandler, ratingHandler, jwtManager)
 
