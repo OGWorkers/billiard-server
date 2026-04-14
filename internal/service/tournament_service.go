@@ -8,6 +8,8 @@ import (
 	"billiard-server/internal/repository"
 	"errors"
 	"time"
+
+	"gorm.io/gorm"
 )
 
 type TournamentService struct {
@@ -111,6 +113,8 @@ func (s *TournamentService) Update(
 		updates["club_id"] = *req.ClubID
 	}
 
+	updates["updated_at"] = gorm.Expr("NOW()")
+
 	if len(updates) == 0 {
 		return nil, errors.New("nothing to update")
 	}
@@ -150,10 +154,14 @@ func (s *TournamentService) RegisterUser(tournamentID, userID int64) error {
 		return errors.New("tournament registration is closed")
 	}
 
-	for _, p := range tour.Players {
-		if p.ID == userID {
-			return errors.New("already registered")
-		}
+	var count int64
+	err = s.repo.CountParticipant(tournamentID, userID, &count)
+	if err != nil {
+		return err
+	}
+
+	if count > 0 {
+		return errors.New("already registered")
 	}
 
 	return s.repo.AddPlayer(tournamentID, userID)
@@ -169,10 +177,14 @@ func (s *TournamentService) UnRegisterUser(tournamentID, userID int64) error {
 		return errors.New("tournament is finished")
 	}
 
-	for _, p := range tour.Players {
-		if p.ID == userID {
-			return errors.New("already not registered")
-		}
+	var count int64
+	err = s.repo.CountParticipant(tournamentID, userID, &count)
+	if err != nil {
+		return err
+	}
+
+	if count == 0 {
+		return errors.New("user is not registered")
 	}
 
 	return s.repo.RemovePlayer(tournamentID, userID)

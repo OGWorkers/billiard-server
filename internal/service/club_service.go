@@ -8,6 +8,8 @@ import (
 	"billiard-server/internal/repository"
 	"errors"
 	"time"
+
+	"gorm.io/gorm"
 )
 
 type ClubService struct {
@@ -111,6 +113,8 @@ func (s *ClubService) Update(id int64, userID int64, req club.UpdateClubRequest)
 	if req.ContactPhone != nil {
 		updates["contact_phone"] = *req.ContactPhone
 	}
+
+	updates["updated_at"] = gorm.Expr("NOW()")
 
 	if len(updates) == 0 {
 		return nil, errors.New("nothing to update")

@@ -13,7 +13,8 @@ type Tournament struct {
 	ClubID int64 `gorm:"index"`
 	Club   Club  `gorm:"foreignKey:ClubID"`
 
-	Format TournamentFormat `gorm:"type:varchar(20)"`
+	Participants []TournamentParticipant `gorm:"foreignKey:TournamentID"`
+
 	Status TournamentStatus `gorm:"index"`
 
 	StartDate *time.Time
@@ -22,12 +23,6 @@ type Tournament struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
-
-type TournamentFormat string
-
-const (
-	FormatSingleElimination TournamentFormat = "single_elimination"
-)
 
 type TournamentStatus string
 

@@ -43,7 +43,11 @@ func main() {
 	tournamentService := service.NewTournamentService(tournamentRepo, clubRepo)
 	tournamentHandler := handler.NewTournamentHandler(tournamentService)
 
-	r := router.SetupRouter(authHandler, userHandler, tournamentHandler, clubHandler, jwtManager)
+	ratingRepo := repository.NewRatingRepository(db)
+	ratingService := service.NewRatingService(ratingRepo)
+	ratingHandler := handler.NewRatingHandler(ratingService)
+
+	r := router.SetupRouter(authHandler, userHandler, tournamentHandler, clubHandler, ratingHandler, jwtManager)
 
 	r.Run(":48082")
 }

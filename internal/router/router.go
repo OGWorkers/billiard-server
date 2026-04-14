@@ -12,7 +12,8 @@ func SetupRouter(
 	authHandler *handler.AuthHandler,
 	userHandler *handler.UserHandler,
 	tournamentHandler *handler.TournamentHandler,
-	clubHunder *handler.ClubHandler,
+	clubHandler *handler.ClubHandler,
+	ratingHandler *handler.RatingHandler,
 	jwtManager *jwt.Manager,
 ) *gin.Engine {
 	r := gin.Default()
@@ -30,7 +31,6 @@ func SetupRouter(
 		{
 			users.POST("/register", userHandler.Register)
 			users.POST("/login", userHandler.Login)
-			users.GET("/top", userHandler.GetTop)
 			users.GET("/:id", userHandler.GetByID)
 
 			protected := users.Group("")
@@ -43,15 +43,15 @@ func SetupRouter(
 	{
 		clubs := api.Group("clubs")
 		{
-			clubs.GET("", clubHunder.GetAll)
-			clubs.GET("/:id", clubHunder.GetByID)
+			clubs.GET("", clubHandler.GetAll)
+			clubs.GET("/:id", clubHandler.GetByID)
 
 			authClubs := clubs.Group("")
 			authClubs.Use(middleware.AuthMiddleware(jwtManager))
 			{
-				authClubs.POST("", clubHunder.Create)
-				authClubs.PATCH("/:id", clubHunder.Update)
-				authClubs.DELETE("/:id", clubHunder.Delete)
+				authClubs.POST("", clubHandler.Create)
+				authClubs.PATCH("/:id", clubHandler.Update)
+				authClubs.DELETE("/:id", clubHandler.Delete)
 			}
 		}
 	}
@@ -74,6 +74,12 @@ func SetupRouter(
 				authTours.POST("/:id/start", tournamentHandler.StartTournament)
 				authTours.POST("/:id/finish", tournamentHandler.FinishTournament)
 			}
+		}
+	}
+	{
+		ratings := api.Group("/ratings")
+		{
+			ratings.GET("/top", ratingHandler.GetTop)
 		}
 	}
 

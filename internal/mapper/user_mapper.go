@@ -28,9 +28,44 @@ func ToUserModel(req user.RegisterRequest, passwordHash string, createdAt time.T
 func ToUserProfile(u *domain.User) user.UserProfileResponse {
 
 	clubs := make([]user.UserClubResponse, 0, len(u.Clubs))
-
 	for _, club := range u.Clubs {
 		clubs = append(clubs, ToUserClub(club))
+	}
+
+	ratingMap := make(map[int64]domain.Rating)
+	for _, r := range u.Ratings {
+		ratingMap[r.RatingCategoryID] = r
+	}
+
+	statsMap := make(map[int64]domain.PlayerStats)
+	for _, s := range u.Stats {
+		statsMap[s.RatingCategoryID] = s
+	}
+
+	ratings := make([]user.UserRatingResponse, 0, len(ratingMap))
+
+	for categoryID, rating := range ratingMap {
+
+		stats := statsMap[categoryID]
+
+		var winRate int64
+		if stats.MatchesPlayed > 0 {
+			winRate = stats.Wins * 100 / stats.MatchesPlayed
+		}
+
+		ratings = append(ratings, user.UserRatingResponse{
+			Category: rating.RatingCategory.Name,
+			Rating:   int(rating.Value),
+
+			FirstPlaces:  stats.FirstPlaces,
+			SecondPlaces: stats.SecondPlaces,
+			ThirdPlaces:  stats.ThirdPlaces,
+
+			MatchesPlayed: stats.MatchesPlayed,
+			Wins:          stats.Wins,
+			Losses:        stats.Losses,
+			WinsProcent:   winRate,
+		})
 	}
 
 	return user.UserProfileResponse{
@@ -44,28 +79,13 @@ func ToUserProfile(u *domain.User) user.UserProfileResponse {
 		Phone:      u.Phone,
 		Gender:     string(u.Gender),
 		City:       u.City,
-		Rating:     u.Rating,
 		Clubs:      clubs,
+		Ratings:    ratings,
 	}
 }
 
-func ToUserTop(u *domain.User) user.UserTopResponse {
-	return user.UserTopResponse{
-		ID:        u.ID,
-		FirstName: u.FirstName,
-		LastName:  u.LastName,
-		PhotoURL:  u.PhotoURL,
-		City:      u.City,
-		Rating:    u.Rating,
-		// TODO: Реализовать функционал для реальных значений
-		Wins:         0,
-		MatchesCount: 0,
-		WinsProcent:  0,
-	}
-}
-
-func ToTournamentPlayer(u domain.User) tournament.TournamentPlayerDTO {
-	return tournament.TournamentPlayerDTO{
+func ToTournamentPlayer(u domain.User) tournament.TournamentParticipantDTO {
+	return tournament.TournamentParticipantDTO{
 		ID:        u.ID,
 		FirstName: u.FirstName,
 		LastName:  u.LastName,

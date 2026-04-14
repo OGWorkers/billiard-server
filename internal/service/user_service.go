@@ -67,21 +67,6 @@ func (s *UserService) Login(req user.LoginRequest) (string, string, user.UserPro
 	return access, refresh, mapper.ToUserProfile(u), nil
 }
 
-func (s *UserService) GetTop() ([]user.UserTopResponse, error) {
-	users, err := s.repo.GetTopByRating()
-	if err != nil {
-		return nil, err
-	}
-
-	result := make([]user.UserTopResponse, 0, len(users))
-
-	for i := range users {
-		result = append(result, mapper.ToUserTop(&users[i]))
-	}
-
-	return result, nil
-}
-
 func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
 	u, err := s.repo.GetByID(id)
 	if err != nil {

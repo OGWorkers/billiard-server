@@ -19,16 +19,18 @@ func (r *UserRepository) Create(t *domain.User) error {
 	return r.db.Create(t).Error
 }
 
-func (r *UserRepository) GetTopByRating() ([]domain.User, error) {
-	var users []domain.User
-	err := r.db.Order("rating DESC").Find(&users).Error
-	return users, err
-}
-
 func (r *UserRepository) GetByID(id int64) (*domain.User, error) {
-	var t domain.User
-	err := r.db.Preload("Clubs").First(&t, id).Error
-	return &t, err
+	var u domain.User
+
+	err := r.db.
+		Preload("Clubs").
+		Preload("Ratings").
+		Preload("Ratings.RatingCategory").
+		Preload("Stats").
+		Preload("Stats.RatingCategory").
+		First(&u, id).Error
+
+	return &u, err
 }
 
 // Unduplicatable field checks

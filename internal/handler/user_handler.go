@@ -70,16 +70,6 @@ func (h *UserHandler) Login(c *gin.Context) {
 	})
 }
 
-func (h *UserHandler) GetTop(c *gin.Context) {
-	users, err := h.service.GetTop()
-	if err != nil {
-		c.JSON(500, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(200, users)
-}
-
 func (h *UserHandler) GetByID(c *gin.Context) {
 	id, ok := httpx.ParseID(c)
 	if !ok {

@@ -1,6 +1,6 @@
-package user
+package rating
 
-type UserTopResponse struct {
+type RatingTopResponse struct {
 	ID int64 `json:"id"`
 
 	FirstName string `json:"firstName"`

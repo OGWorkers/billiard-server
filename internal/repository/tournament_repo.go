@@ -3,6 +3,7 @@ package repository
 import (
 	"billiard-server/internal/domain"
 	"billiard-server/internal/repository/scopes"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -54,35 +55,26 @@ func (r *TournamentRepository) Delete(id int64) error {
 }
 
 func (r *TournamentRepository) AddPlayer(tournamentID, userID int64) error {
-	var tour domain.Tournament
-
-	if err := r.db.First(&tour, tournamentID).Error; err != nil {
-		return err
+	participant := domain.TournamentParticipant{
+		TournamentID: tournamentID,
+		UserID:       userID,
+		Status:       domain.PlayerRegistered,
+		RegisteredAt: time.Now(),
 	}
 
-	var user domain.User
-	if err := r.db.First(&user, userID).Error; err != nil {
-		return err
-	}
-
-	return r.db.Model(&tour).Association("Players").Append(&user)
+	return r.db.Create(&participant).Error
 }
 
 func (r *TournamentRepository) RemovePlayer(tournamentID, userID int64) error {
-	var tour domain.Tournament
-
-	if err := r.db.First(&tour, tournamentID).Error; err != nil {
-		return err
-	}
-
-	var user domain.User
-	if err := r.db.First(&user, userID).Error; err != nil {
-		return err
-	}
-
-	return r.db.Model(&tour).Association("Players").Delete(&user)
+	return r.db.Where("tournament_id = ? AND user_id = ?", tournamentID, userID).Delete(&domain.TournamentParticipant{}).Error
 }
 
 func (r *TournamentRepository) UpdateStatus(id int64, status string) error {
 	return r.db.Model(&domain.Tournament{}).Where("id = ?", id).Update("status", status).Error
+}
+
+func (r *TournamentRepository) CountParticipant(tournamentID, userID int64, count *int64) error {
+	return r.db.Model(&domain.TournamentParticipant{}).
+		Where("tournament_id = ? AND user_id = ?", tournamentID, userID).
+		Count(count).Error
 }

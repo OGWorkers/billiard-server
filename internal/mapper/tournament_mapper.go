@@ -20,12 +20,6 @@ func ToTournamentModel(t *tournament.CreateTournamentRequest, createdAt time.Tim
 
 func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 
-	players := make([]tournament.TournamentPlayerDTO, 0, len(t.Players))
-
-	for i := range t.Players {
-		players = append(players, ToTournamentPlayer(t.Players[i]))
-	}
-
 	club := ToTournamentClub(t.Club)
 
 	return tournament.TournamentResponse{
@@ -36,20 +30,13 @@ func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 		Club:              club,
 		StartDate:         t.StartDate,
 		EndDate:           t.EndDate,
-		ParticipantsCount: len(t.Players),
+		ParticipantsCount: len(t.Participants),
 		Status:            string(t.Status),
-		Players:           players,
-		Matches:           t.Matches,
+		Players:           t.Participants,
 	}
 }
 
 func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
-
-	players := make([]tournament.TournamentPlayerDTO, 0, len(t.Players))
-
-	for i := range t.Players {
-		players = append(players, ToTournamentPlayer(t.Players[i]))
-	}
 
 	club := ToTournamentClub(t.Club)
 
@@ -61,6 +48,6 @@ func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
 		StartDate:         t.StartDate,
 		EndDate:           t.EndDate,
 		Status:            string(t.Status),
-		ParticipantsCount: len(t.Players),
+		ParticipantsCount: len(t.Participants),
 	}
 }

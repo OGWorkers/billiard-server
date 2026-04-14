@@ -24,12 +24,13 @@ type User struct {
 
 	PasswordHash string `gorm:"size:255;not null"`
 
-	Rating int `gorm:"default:1000"`
-
 	Clubs []Club `gorm:"many2many:club_managers;"`
 
 	CreatedAt time.Time
 	UpdatedAt time.Time
+
+	Ratings []Rating      `gorm:"foreignKey:UserID"`
+	Stats   []PlayerStats `gorm:"foreignKey:UserID"`
 }
 
 type Gender string

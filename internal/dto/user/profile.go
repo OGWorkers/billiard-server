@@ -19,7 +19,7 @@ type UserProfileResponse struct {
 	Gender string `json:"gender"`
 	City   string `json:"city"`
 
-	Rating int `json:"rating"`
-
 	Clubs []UserClubResponse `json:"clubs,omitempty"`
+
+	Ratings []UserRatingResponse `json:"ratings,omitempty"`
 }

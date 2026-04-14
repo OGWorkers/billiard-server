@@ -11,6 +11,8 @@ type TournamentParticipant struct {
 	Seed         int
 	Status       TournamentPlayerStatus
 	RegisteredAt time.Time
+
+	User User `gorm:"foreignKey:UserID"`
 }
 
 type TournamentPlayerStatus string
