@@ -2,77 +2,38 @@ package repository
 
 import (
 	"billiard-server/internal/domain"
-	"billiard-server/internal/dto/rating"
-	"billiard-server/internal/repository/scopes"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
-type PlayerStatsRepository struct {
+type StatsRepository struct {
 	db *gorm.DB
 }
 
-func NewPlayerStatsRepository(db *gorm.DB) *PlayerStatsRepository {
-	return &PlayerStatsRepository{db: db}
+func NewStatsRepository(db *gorm.DB) *StatsRepository {
+	return &StatsRepository{db: db}
 }
 
-func (r *PlayerStatsRepository) Get(userID, categoryID int64) (*domain.PlayerStats, error) {
-	var rating domain.PlayerStats
+func (r *StatsRepository) Get() (*domain.Stats, error) {
+	var stats domain.Stats
 
-	err := r.db.
-		Where("user_id = ? AND rating_category_id = ?", userID, categoryID).
-		First(&rating).Error
-
-	if err == nil {
-		return &rating, nil
-	}
-
-	if err != gorm.ErrRecordNotFound {
-		return nil, err
-	}
-
-	return &rating, err
-}
-
-func (r *PlayerStatsRepository) UpsertRating(rt *domain.PlayerStats) error {
-	return r.db.
-		Clauses(clause.OnConflict{
-			Columns: []clause.Column{
-				{Name: "user_id"},
-				{Name: "rating_category_id"},
-			},
-			DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at"}),
-		}).
-		Create(rt).Error
-}
-
-func (r *PlayerStatsRepository) GetTop(categoryID int64) ([]rating.RatingTopResponse, error) {
-	var result []rating.RatingTopResponse
-
-	err := r.db.
-		Scopes(scopes.ScopeRatingLeaderboard(categoryID)).
-		Order("rating DESC, u.id ASC").
-		Scan(&result).Error
-
-	return result, err
-}
-
-func (r *PlayerStatsRepository) GetByUserAndCategory(userID, categoryID int64) (*domain.PlayerStats, error) {
-	var rating domain.PlayerStats
-
-	err := r.db.Where("user_id = ? AND rating_category_id = ?", userID, categoryID).First(&rating).Error
+	err := r.db.Where("id = ?", 1).First(&stats).Error
 
 	if err != nil {
 		return nil, err
 	}
 
-	return &rating, nil
+	return &stats, nil
 }
 
-func (r *PlayerStatsRepository) UpdateValue(userID, categoryID int64, newValue int64) error {
+func (r *StatsRepository) Update(stats *domain.Stats) error {
 	return r.db.
-		Model(&domain.PlayerStats{}).
-		Where("user_id = ? AND rating_category_id = ?", userID, categoryID).
-		Update("value", newValue).Error
+		Model(&domain.Stats{}).
+		Where("id = ?", 1).
+		Updates(map[string]interface{}{
+			"users":       stats.Users,
+			"clubs":       stats.Clubs,
+			"tournaments": stats.Tournaments,
+			"updated_at":  gorm.Expr("NOW()"),
+		}).Error
 }

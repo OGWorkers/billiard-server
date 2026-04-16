@@ -1,40 +1,28 @@
 package handler
 
 import (
-	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
 
-type PlayerStatsHandler struct {
-	service *service.PlayerStatsService
+type StatsHandler struct {
+	service *service.StatsService
 }
 
-func NewPlayerStatsHandler(s *service.PlayerStatsService) *PlayerStatsHandler {
-	return &PlayerStatsHandler{
+func NewStatsHandler(s *service.StatsService) *StatsHandler {
+	return &StatsHandler{
 		service: s,
 	}
 }
 
-func (h *PlayerStatsHandler) GetTop(c *gin.Context) {
-	categoryID, _ := httpx.ParseOptionalID(c, "categoryId")
-
-	if categoryID == nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "categoryId is required",
-		})
-		return
-	}
-
-	result, err := h.service.GetTop(*categoryID)
+func (h *StatsHandler) Get(c *gin.Context) {
+	res, err := h.service.Get()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error": err.Error(),
-		})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, result)
+	c.JSON(http.StatusOK, res)
 }

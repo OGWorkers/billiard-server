@@ -145,3 +145,15 @@ func (r *TournamentRepository) GetBracketByTournamentID(tournamentID int64) (*do
 
 	return &bracket, nil
 }
+
+func (r *TournamentRepository) LockBracket(bracketID int64) error {
+	return r.db.Model(&domain.Bracket{}).Where("id = ?", bracketID).Update("is_locked", true).Error
+}
+
+func (r *TournamentRepository) Count() (int64, error) {
+	var count int64
+
+	err := r.db.Model(&domain.Tournament{}).Count(&count).Error
+
+	return count, err
+}

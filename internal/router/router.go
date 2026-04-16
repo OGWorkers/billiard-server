@@ -14,6 +14,7 @@ func SetupRouter(
 	tournamentHandler *handler.TournamentHandler,
 	clubHandler *handler.ClubHandler,
 	ratingHandler *handler.PlayerStatsHandler,
+	statsHandler *handler.StatsHandler,
 	jwtManager *jwt.Manager,
 ) *gin.Engine {
 	r := gin.Default()
@@ -82,6 +83,13 @@ func SetupRouter(
 		ratings := api.Group("/ratings")
 		{
 			ratings.GET("/top", ratingHandler.GetTop)
+		}
+	}
+
+	{
+		stats := api.Group("stats")
+		{
+			stats.GET("", statsHandler.Get)
 		}
 	}
 

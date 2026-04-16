@@ -58,7 +58,15 @@ func main() {
 	ratingService := service.NewPlayerStatsService(ratingRepo)
 	ratingHandler := handler.NewPlayerStatsHandler(ratingService)
 
-	r := router.SetupRouter(authHandler, userHandler, tournamentHandler, clubHandler, ratingHandler, jwtManager)
+	statsRepo := repository.NewStatsRepository(db)
+	statsService := service.NewStatsService(statsRepo, userRepo, clubRepo, tournamentRepo)
+	statsHandler := handler.NewStatsHandler(statsService)
+
+	if err := statsService.Refresh(); err != nil {
+		log.Fatal(err)
+	}
+
+	r := router.SetupRouter(authHandler, userHandler, tournamentHandler, clubHandler, ratingHandler, statsHandler, jwtManager)
 
 	r.Run(":48082")
 }

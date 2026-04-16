@@ -54,3 +54,11 @@ func (r *UserRepository) GetByEmail(email string) (*domain.User, error) {
 func (r *UserRepository) GetByPhone(phone string) (*domain.User, error) {
 	return dbutil.FirstPtr[domain.User](r.db, "phone = ?", phone)
 }
+
+func (r *UserRepository) Count() (int64, error) {
+	var count int64
+
+	err := r.db.Model(&domain.User{}).Count(&count).Error
+
+	return count, err
+}
