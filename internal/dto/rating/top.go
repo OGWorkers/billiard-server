@@ -8,7 +8,8 @@ type RatingTopResponse struct {
 
 	PhotoURL *string `json:"photoUrl,omitempty"`
 
-	City string `json:"city"`
+	Country string `json:"country"`
+	City    string `json:"city"`
 
 	Rating       int `json:"rating"`
 	Wins         int `json:"wins"`

@@ -11,6 +11,7 @@ func ScopeRatingLeaderboard(categoryID int64) func(db *gorm.DB) *gorm.DB {
 				u.first_name,
 				u.last_name,
 				u.photo_url,
+				u.country,
 				u.city,
 				ps.rating,
 				ps.wins,
