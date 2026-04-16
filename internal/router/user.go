@@ -11,8 +11,6 @@ import (
 func RegisterUserRoutes(api *gin.RouterGroup, h *handler.UserHandler, jwt *jwt.Manager) {
 	users := api.Group("/users")
 
-	users.POST("/register", h.Register)
-	users.POST("/login", h.Login)
 	users.GET("/:id", h.GetByID)
 
 	protected := users.Group("")

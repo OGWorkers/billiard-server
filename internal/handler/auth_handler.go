@@ -1,18 +1,23 @@
 package handler
 
 import (
+	"billiard-server/config"
 	"billiard-server/internal/auth/jwt"
+	"billiard-server/internal/dto/user"
+	"billiard-server/internal/service"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
 
 type AuthHandler struct {
-	jwt *jwt.Manager
+	service *service.AuthService
+	jwt     *jwt.Manager
+	cfg     *config.Config
 }
 
-func NewAuthHandler(jwt *jwt.Manager) *AuthHandler {
-	return &AuthHandler{jwt: jwt}
+func NewAuthHandler(service *service.AuthService, jwt *jwt.Manager, cfg *config.Config) *AuthHandler {
+	return &AuthHandler{service: service, jwt: jwt, cfg: cfg}
 }
 
 func (h *AuthHandler) Logout(c *gin.Context) {
@@ -26,4 +31,51 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	})
 
 	c.JSON(200, gin.H{"message": "logged out"})
+}
+
+func (h *AuthHandler) Register(c *gin.Context) {
+	var req user.RegisterRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	res, err := h.service.Register(req)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *AuthHandler) Login(c *gin.Context) {
+	var req user.LoginRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	access, refresh, userRes, err := h.service.Login(req)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.SetCookie(
+		"refresh_token",
+		refresh,
+		int(h.cfg.RefreshTTL.Seconds()),
+		"/",
+		"",
+		false,
+		true,
+	)
+
+	c.JSON(http.StatusOK, gin.H{
+		"accessToken": access,
+		"user":        userRes,
+	})
 }

@@ -8,9 +8,10 @@ import (
 )
 
 func RegisterAuthRoutes(api *gin.RouterGroup, h *handler.AuthHandler, jwt *jwt.Manager) {
-
 	auth := api.Group("/auth")
 	{
+		auth.POST("/register", h.Register)
+		auth.POST("/login", h.Login)
 		auth.POST("/logout", h.Logout)
 	}
 }

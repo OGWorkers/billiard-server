@@ -13,61 +13,12 @@ import (
 
 type UserHandler struct {
 	service *service.UserService
-	cfg     *config.Config
 }
 
 func NewUserHandler(s *service.UserService, cfg *config.Config) *UserHandler {
 	return &UserHandler{
 		service: s,
-		cfg:     cfg,
 	}
-}
-
-func (h *UserHandler) Register(c *gin.Context) {
-	var req user.RegisterRequest
-
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	res, err := h.service.Register(req)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, res)
-}
-
-func (h *UserHandler) Login(c *gin.Context) {
-	var req user.LoginRequest
-
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	access, refresh, userRes, err := h.service.Login(req)
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.SetCookie(
-		"refresh_token",
-		refresh,
-		int(h.cfg.RefreshTTL.Seconds()),
-		"/",
-		"",
-		false,
-		true,
-	)
-
-	c.JSON(http.StatusOK, gin.H{
-		"accessToken": access,
-		"user":        userRes,
-	})
 }
 
 func (h *UserHandler) GetByID(c *gin.Context) {
