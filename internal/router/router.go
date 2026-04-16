@@ -37,6 +37,7 @@ func SetupRouter(
 			protected.Use(middleware.AuthMiddleware(jwtManager))
 			{
 				protected.GET("/me", userHandler.Me)
+				protected.PATCH("/me", userHandler.Update)
 			}
 		}
 	}

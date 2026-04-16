@@ -2,6 +2,7 @@ package repository
 
 import (
 	"billiard-server/internal/domain"
+	domain_dto "billiard-server/internal/domain/dto/user"
 	"billiard-server/internal/pkg/dbutil"
 
 	"gorm.io/gorm"
@@ -29,6 +30,19 @@ func (r *UserRepository) GetByID(id int64) (*domain.User, error) {
 		First(&u, id).Error
 
 	return &u, err
+}
+
+func (r *UserRepository) Update(id int64, patch domain_dto.UserUpdatePatch) (domain.User, error) {
+	var u domain.User
+
+	err := r.db.Model(&domain.User{}).Where("id = ?", id).Updates(patch).Error
+
+	if err != nil {
+		return domain.User{}, err
+	}
+
+	err = r.db.First(&u, id).Error
+	return u, err
 }
 
 // Unduplicatable field checks

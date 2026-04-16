@@ -17,12 +17,14 @@ func ToUserModel(req user.RegisterRequest, passwordHash string, createdAt time.T
 		Email:        req.Email,
 		Phone:        req.Phone,
 		Gender:       domain.Gender(req.Gender),
+		Country:      req.Country,
 		City:         req.City,
 		PasswordHash: passwordHash,
 		CreatedAt:    createdAt,
 		UpdatedAt:    createdAt,
 	}
 }
+
 func ToUserProfile(u *domain.User) user.UserProfileResponse {
 
 	clubs := make([]user.UserClubResponse, 0, len(u.Clubs))
@@ -65,6 +67,7 @@ func ToUserProfile(u *domain.User) user.UserProfileResponse {
 		Email:      u.Email,
 		Phone:      u.Phone,
 		Gender:     string(u.Gender),
+		Country:    u.Country,
 		City:       u.City,
 		Clubs:      clubs,
 		Ratings:    ratings,

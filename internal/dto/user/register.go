@@ -12,8 +12,9 @@ type RegisterRequest struct {
 	Email string `json:"email" binding:"required,email"`
 	Phone string `json:"phone" binding:"required"`
 
-	Gender string `json:"gender" binding:"required"`
-	City   string `json:"city" binding:"required"`
+	Gender  string `json:"gender" binding:"required"`
+	Country string `json:"country" binding:"required"`
+	City    string `json:"city" binding:"required"`
 
 	Password string `json:"password" binding:"required,min=6"`
 }

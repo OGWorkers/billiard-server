@@ -24,7 +24,8 @@ type User struct {
 
 	Gender Gender `gorm:"type:varchar(10);not null"`
 
-	City string `gorm:"size:100;not null"`
+	Country string `gorm:"size:100;default:'Казахстан';not null"`
+	City    string `gorm:"size:100;not null"`
 
 	PasswordHash string `gorm:"size:255;not null"`
 

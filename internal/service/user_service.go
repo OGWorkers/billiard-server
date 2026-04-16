@@ -7,6 +7,7 @@ import (
 	"billiard-server/config"
 	"billiard-server/internal/auth"
 	"billiard-server/internal/auth/jwt"
+	domain_dto "billiard-server/internal/domain/dto/user"
 	"billiard-server/internal/dto/user"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/repository"
@@ -74,4 +75,27 @@ func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
 	}
 
 	return mapper.ToUserProfile(u), nil
+}
+
+func (s *UserService) Update(id int64, req user.UserUpdateRequest) (user.UserProfileResponse, error) {
+
+	patch := domain_dto.UserUpdatePatch{
+		FirstName:  &req.FirstName,
+		LastName:   &req.LastName,
+		MiddleName: &req.MiddleName,
+		PhotoURL:   req.PhotoURL,
+		BirthDate:  req.BirthDate,
+		Email:      &req.Email,
+		Phone:      &req.Phone,
+		Gender:     &req.Gender,
+		Country:    &req.Country,
+		City:       &req.City,
+	}
+
+	u, err := s.repo.Update(id, patch)
+	if err != nil {
+		return user.UserProfileResponse{}, err
+	}
+
+	return mapper.ToUserProfile(&u), nil
 }

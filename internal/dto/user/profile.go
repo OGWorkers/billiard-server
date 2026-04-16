@@ -9,15 +9,16 @@ type UserProfileResponse struct {
 	LastName   string `json:"lastName"`
 	MiddleName string `json:"middleName,omitempty"`
 
-	BirthDate *time.Time `json:"birthDate"`
-
 	PhotoURL *string `json:"photoUrl,omitempty"`
+
+	BirthDate *time.Time `json:"birthDate"`
 
 	Email string `json:"email"`
 	Phone string `json:"phone"`
 
-	Gender string `json:"gender"`
-	City   string `json:"city"`
+	Gender  string `json:"gender"`
+	Country string `json:"country"`
+	City    string `json:"city"`
 
 	Clubs []UserClubResponse `json:"clubs,omitempty"`
 

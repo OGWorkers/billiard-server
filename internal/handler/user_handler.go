@@ -85,6 +85,28 @@ func (h *UserHandler) GetByID(c *gin.Context) {
 	c.JSON(200, res)
 }
 
+func (h *UserHandler) Update(c *gin.Context) {
+	var req user.UserUpdateRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	res, err := h.service.Update(userID, req)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
 func (h *UserHandler) Me(c *gin.Context) {
 	userID, ok := httpx.RequireUserID(c)
 	if !ok {
