@@ -1,4 +1,4 @@
-package user
+package auth_dto
 
 type LoginRequest struct {
 	Email    string `json:"email" binding:"required,email"`

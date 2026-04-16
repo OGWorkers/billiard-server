@@ -3,7 +3,8 @@ package handler
 import (
 	"billiard-server/config"
 	"billiard-server/internal/auth/jwt"
-	"billiard-server/internal/dto/user"
+	auth_dto "billiard-server/internal/dto/auth"
+	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
 	"net/http"
 
@@ -34,7 +35,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 }
 
 func (h *AuthHandler) Register(c *gin.Context) {
-	var req user.RegisterRequest
+	var req auth_dto.RegisterRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -51,7 +52,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 }
 
 func (h *AuthHandler) Login(c *gin.Context) {
-	var req user.LoginRequest
+	var req auth_dto.LoginRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -78,4 +79,26 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		"accessToken": access,
 		"user":        userRes,
 	})
+}
+
+func (h *AuthHandler) ChangePassword(c *gin.Context) {
+	var req auth_dto.ChangePasswordRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	err := h.service.ChangePassword(userID, req)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.Status(http.StatusOK)
 }

@@ -32,7 +32,7 @@ func (r *UserRepository) GetByID(id int64) (*domain.User, error) {
 	return &u, err
 }
 
-func (r *UserRepository) Update(id int64, patch domain_dto.UserUpdatePatch) (domain.User, error) {
+func (r *UserRepository) UpdateProfile(id int64, patch domain_dto.UserUpdatePatch) (domain.User, error) {
 	var u domain.User
 
 	err := r.db.Model(&domain.User{}).Where("id = ?", id).Updates(patch).Error
@@ -43,6 +43,10 @@ func (r *UserRepository) Update(id int64, patch domain_dto.UserUpdatePatch) (dom
 
 	err = r.db.First(&u, id).Error
 	return u, err
+}
+
+func (r *UserRepository) Update(id int64, updates map[string]interface{}) error {
+	return r.db.Model(&domain.User{}).Where("id = ?", id).Updates(updates).Error
 }
 
 // Unduplicatable field checks

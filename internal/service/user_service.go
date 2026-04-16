@@ -41,7 +41,7 @@ func (s *UserService) Update(id int64, req user.UserUpdateRequest) (user.UserPro
 		City:       req.City,
 	}
 
-	u, err := s.repo.Update(id, patch)
+	u, err := s.repo.UpdateProfile(id, patch)
 	if err != nil {
 		return user.UserProfileResponse{}, err
 	}

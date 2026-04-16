@@ -2,12 +2,13 @@ package mapper
 
 import (
 	"billiard-server/internal/domain"
+	auth_dto "billiard-server/internal/dto/auth"
 	"billiard-server/internal/dto/club"
 	"billiard-server/internal/dto/user"
 	"time"
 )
 
-func ToUserModel(req user.RegisterRequest, passwordHash string, createdAt time.Time) *domain.User {
+func ToUserModel(req auth_dto.RegisterRequest, passwordHash string, createdAt time.Time) *domain.User {
 	return &domain.User{
 		FirstName:    req.FirstName,
 		LastName:     req.LastName,
