@@ -12,19 +12,16 @@ func ScopeRatingLeaderboard(categoryID int64) func(db *gorm.DB) *gorm.DB {
 				u.last_name,
 				u.photo_url,
 				u.city,
-
-				COALESCE(ps.rating, 1000) as rating,
-
-				COALESCE(ps.wins, 0) as wins,
-				COALESCE(ps.matches_played, 0) as matches,
-
+				ps.rating,
+				ps.wins,
+				ps.matches_played as matches,
 				CASE 
-					WHEN COALESCE(ps.matches_played, 0) = 0 THEN 0
-					ELSE (COALESCE(ps.wins, 0) * 100 / COALESCE(ps.matches_played, 1))
+					WHEN ps.matches_played = 0 THEN 0
+					ELSE (ps.wins * 100 / ps.matches_played)
 				END as wins_procent
 			`).
 			Joins(`
-				LEFT JOIN player_stats ps 
+				INNER JOIN player_stats ps 
 				ON ps.user_id = u.id
 				AND ps.rating_category_id = ?
 			`, categoryID)
