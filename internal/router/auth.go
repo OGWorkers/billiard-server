@@ -15,7 +15,6 @@ func RegisterAuthRoutes(api *gin.RouterGroup, h *handler.AuthHandler, jwt *jwt.M
 		auth.POST("/register", h.Register)
 		auth.POST("/login", h.Login)
 		auth.POST("/logout", h.Logout)
-		auth.POST("/login", h.Login)
 
 		protected := auth.Group("")
 		protected.Use(middleware.AuthMiddleware(jwt))
