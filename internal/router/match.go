@@ -14,9 +14,9 @@ func RegisterMatchRoutes(api *gin.RouterGroup, h *handler.MatchHandler, jwt *jwt
 	auth := matches.Group("")
 	auth.Use(middleware.AuthMiddleware(jwt))
 	{
-		auth.PATCH("/:id/start", h.StartMatch)
-		auth.PATCH("/:id/pause", h.PauseMatch)
-		auth.PATCH("/:id/resume", h.ResumeMatch)
+		auth.POST("/:id/start", h.StartMatch)
+		auth.POST("/:id/pause", h.PauseMatch)
+		auth.POST("/:id/resume", h.ResumeMatch)
 		auth.PATCH("/:id/score", h.UpdateScores)
 	}
 }
