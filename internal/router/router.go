@@ -55,8 +55,8 @@ func SetupRouter(
 				authClubs.PATCH("/:id", clubHandler.Update)
 				authClubs.DELETE("/:id", clubHandler.Delete)
 
-				authClubs.POST("/:id/managers", clubHandler.AddManager)
-				authClubs.DELETE("/:id/managers", clubHandler.RemoveManager)
+				authClubs.POST("/:id/managers/:userId", clubHandler.AddManager)
+				authClubs.DELETE("/:id/managers/:userId", clubHandler.RemoveManager)
 			}
 		}
 	}

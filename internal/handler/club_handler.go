@@ -122,13 +122,12 @@ func (h *ClubHandler) AddManager(c *gin.Context) {
 		return
 	}
 
-	var req club.ClubManagerRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(400, gin.H{"error": err.Error()})
+	targetUserID, ok := httpx.ParseIDParam(c, "userId")
+	if !ok {
 		return
 	}
 
-	err := h.service.AddManager(id, userID, req.UserID)
+	err := h.service.AddManager(id, userID, targetUserID)
 	if err != nil {
 		httpx.HandleError(c, err)
 		return
@@ -148,13 +147,12 @@ func (h *ClubHandler) RemoveManager(c *gin.Context) {
 		return
 	}
 
-	var req club.ClubManagerRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(400, gin.H{"error": err.Error()})
+	targetUserID, ok := httpx.ParseIDParam(c, "userId")
+	if !ok {
 		return
 	}
 
-	err := h.service.RemoveManager(id, userID, req.UserID)
+	err := h.service.RemoveManager(id, userID, targetUserID)
 	if err != nil {
 		httpx.HandleError(c, err)
 		return
