@@ -51,8 +51,13 @@ func main() {
 
 	tournamentRepo := repository.NewTournamentRepository(db)
 	matchRepo := repository.NewMatchRepository(db)
+
 	bracketBuilder := service.NewBracketBuilder()
-	tournamentService := service.NewTournamentService(tournamentRepo, bracketBuilder, clubRepo, matchRepo)
+	bracketRepo := repository.NewBracketRepository(db)
+	matchService := service.NewMatchService(matchRepo, bracketRepo, tournamentRepo)
+	matchHandler := handler.NewMatchHandler(matchService)
+
+	tournamentService := service.NewTournamentService(tournamentRepo, bracketBuilder, bracketRepo, clubRepo, matchRepo)
 	tournamentHandler := handler.NewTournamentHandler(tournamentService)
 
 	ratingRepo := repository.NewPlayerStatsRepository(db)
@@ -67,7 +72,9 @@ func main() {
 		log.Fatal(err)
 	}
 
-	r := router.SetupRouter(authHandler, userHandler, tournamentHandler, clubHandler, ratingHandler, statsHandler, jwtManager)
+	r := router.SetupRouter(authHandler, userHandler, tournamentHandler,
+		clubHandler, ratingHandler, statsHandler, matchHandler,
+		jwtManager)
 
 	r.Run(":48082")
 }

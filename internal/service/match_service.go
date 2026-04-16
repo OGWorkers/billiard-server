@@ -1,0 +1,99 @@
+package service
+
+import (
+	"billiard-server/internal/domain"
+	"billiard-server/internal/net/httpx"
+	"billiard-server/internal/repository"
+	"errors"
+)
+
+type MatchService struct {
+	matchRepo      *repository.MatchRepository
+	bracketRepo    *repository.BracketRepository
+	tournamentRepo *repository.TournamentRepository
+}
+
+func NewMatchService(
+	matchRepo *repository.MatchRepository,
+	bracketRepo *repository.BracketRepository,
+	tournamentRepo *repository.TournamentRepository,
+) *MatchService {
+	return &MatchService{
+		matchRepo:      matchRepo,
+		bracketRepo:    bracketRepo,
+		tournamentRepo: tournamentRepo,
+	}
+}
+
+func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Score int) error {
+	match, err := s.matchRepo.GetByID(matchID)
+	if err != nil {
+		return err
+	}
+
+	tour, err := s.tournamentRepo.GetByBracketID(match.BracketID)
+	if err != nil {
+		return err
+	}
+
+	if !isTourClubManager(tour, userID) {
+		return httpx.ErrForbidden()
+	}
+
+	if match.Status == domain.MatchStatusFinished {
+		return errors.New("match already finished")
+	}
+
+	if match.Player1ID == nil || match.Player2ID == nil {
+		return errors.New("players not set")
+	}
+
+	bracket, err := s.bracketRepo.GetByID(match.BracketID)
+	if err != nil {
+		return err
+	}
+
+	target := bracket.TargetValue
+
+	updates := map[string]interface{}{
+		"player1_score": p1Score,
+		"player2_score": p2Score,
+	}
+
+	if p1Score >= target {
+		updates["winner_id"] = *match.Player1ID
+		updates["status"] = domain.MatchStatusFinished
+	} else if p2Score >= target {
+		updates["winner_id"] = *match.Player2ID
+		updates["status"] = domain.MatchStatusFinished
+	} else {
+		updates["status"] = domain.MatchStatusOngoing
+	}
+
+	if err := s.matchRepo.UpdateScores(matchID, updates); err != nil {
+		return err
+	}
+
+	if updates["winner_id"] != nil && match.NextMatchID != nil {
+		return s.advanceWinner(match, updates["winner_id"].(int64))
+	}
+
+	return nil
+}
+
+func (s *MatchService) advanceWinner(match *domain.Match, winnerID int64) error {
+	nextMatch, err := s.matchRepo.GetByID(*match.NextMatchID)
+	if err != nil {
+		return err
+	}
+
+	updates := map[string]interface{}{}
+
+	if nextMatch.Player1ID == nil {
+		updates["player1_id"] = winnerID
+	} else {
+		updates["player2_id"] = winnerID
+	}
+
+	return s.matchRepo.UpdateScores(nextMatch.ID, updates)
+}

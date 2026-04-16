@@ -76,6 +76,16 @@ func (r *MatchRepository) ReplaceByBracketID(bracketID int64, newMatches []domai
 	})
 }
 
+func (r *MatchRepository) GetByID(id int64) (*domain.Match, error) {
+	var t domain.Match
+	err := r.db.First(&t, id).Error
+	return &t, err
+}
+
+func (r *MatchRepository) UpdateScores(matchID int64, updates map[string]interface{}) error {
+	return r.db.Model(&domain.Match{}).Where("id = ?", matchID).Updates(updates).Error
+}
+
 func key(round int, order int) string {
 	return fmt.Sprintf("%d-%d", round, order)
 }

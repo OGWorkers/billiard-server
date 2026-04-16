@@ -15,6 +15,7 @@ func SetupRouter(
 	clubHandler *handler.ClubHandler,
 	ratingHandler *handler.PlayerStatsHandler,
 	statsHandler *handler.StatsHandler,
+	matchHandler *handler.MatchHandler,
 	jwtManager *jwt.Manager,
 ) *gin.Engine {
 	r := gin.Default()
@@ -79,6 +80,15 @@ func SetupRouter(
 
 				authTours.POST("/:id/start", tournamentHandler.StartTournament)
 				authTours.POST("/:id/finish", tournamentHandler.FinishTournament)
+			}
+		}
+
+		matches := api.Group("/matches")
+		{
+			authMatches := matches.Group("")
+			authMatches.Use(middleware.AuthMiddleware(jwtManager))
+			{
+				authMatches.PATCH("/:id/score", matchHandler.UpdateScores)
 			}
 		}
 	}

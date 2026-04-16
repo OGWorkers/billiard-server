@@ -9,6 +9,7 @@ import (
 func ParseID(c *gin.Context) (int64, bool) {
 	return ParseIDParam(c, "id")
 }
+
 func ParseIDParam(c *gin.Context, key string) (int64, bool) {
 	idStr := c.Param(key)
 

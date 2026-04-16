@@ -2,6 +2,7 @@ package mapper
 
 import (
 	"billiard-server/internal/domain"
+	"billiard-server/internal/dto/match"
 	"billiard-server/internal/dto/tournament"
 	"time"
 )
@@ -68,8 +69,8 @@ func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
 	}
 }
 
-func ToMatchResponse(m *domain.Match) tournament.MatchResponse {
-	return tournament.MatchResponse{
+func ToMatchResponse(m *domain.Match) match.MatchResponse {
+	return match.MatchResponse{
 		ID:          m.ID,
 		Player1ID:   m.Player1ID,
 		Player2ID:   m.Player2ID,
@@ -82,8 +83,8 @@ func ToMatchResponse(m *domain.Match) tournament.MatchResponse {
 	}
 }
 
-func ToMatchResponses(matches []domain.Match) []tournament.MatchResponse {
-	res := make([]tournament.MatchResponse, len(matches))
+func ToMatchResponses(matches []domain.Match) []match.MatchResponse {
+	res := make([]match.MatchResponse, len(matches))
 
 	for i := range matches {
 		res[i] = ToMatchResponse(&matches[i])
@@ -96,7 +97,7 @@ func ToBracketResponse(bracket domain.Bracket, matches []domain.Match) tournamen
 
 	roundMap := make(map[int][]domain.Match)
 
-	var thirdPlace *tournament.MatchResponse
+	var thirdPlace *match.MatchResponse
 
 	maxRound := 0
 

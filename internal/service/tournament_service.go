@@ -15,6 +15,7 @@ import (
 type TournamentService struct {
 	repo           *repository.TournamentRepository
 	bracketBuilder *BracketBuilder
+	bracketRepo    *repository.BracketRepository
 	clubRepo       *repository.ClubRepository
 	matchRepo      *repository.MatchRepository
 }
@@ -22,12 +23,14 @@ type TournamentService struct {
 func NewTournamentService(
 	r *repository.TournamentRepository,
 	bracketBuilder *BracketBuilder,
+	bracketRepo *repository.BracketRepository,
 	clubRepo *repository.ClubRepository,
 	matchRepo *repository.MatchRepository,
 ) *TournamentService {
 	return &TournamentService{
 		repo:           r,
 		bracketBuilder: bracketBuilder,
+		bracketRepo:    bracketRepo,
 		clubRepo:       clubRepo,
 		matchRepo:      matchRepo,
 	}
@@ -61,7 +64,7 @@ func (s *TournamentService) CreateTournament(
 		IsLocked:     false,
 	}
 
-	bracketID, err := s.repo.CreateBracket(bracket)
+	bracketID, err := s.bracketRepo.CreateBracket(bracket)
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +116,7 @@ func (s *TournamentService) Update(
 		return nil, err
 	}
 
-	if !s.isManager(tour, userID) {
+	if !isTourClubManager(tour, userID) {
 		return nil, httpx.ErrForbidden()
 	}
 
@@ -163,7 +166,7 @@ func (s *TournamentService) Delete(tournamentID int64, userID int64) error {
 		return err
 	}
 
-	if !s.isManager(tour, userID) {
+	if !isTourClubManager(tour, userID) {
 		return httpx.ErrForbidden()
 	}
 
@@ -240,7 +243,7 @@ func (s *TournamentService) StartTournament(tournamentID, userID int64) error {
 		return err
 	}
 
-	if !s.isManager(tour, userID) {
+	if !isTourClubManager(tour, userID) {
 		return httpx.ErrForbidden()
 	}
 
@@ -266,7 +269,7 @@ func (s *TournamentService) FinishTournament(tournamentID, userID int64) error {
 		return err
 	}
 
-	if !s.isManager(tour, userID) {
+	if !isTourClubManager(tour, userID) {
 		return httpx.ErrForbidden()
 	}
 
@@ -285,17 +288,13 @@ func (s *TournamentService) getTournamentByID(tournamentID int64) (*domain.Tourn
 	return tour, nil
 }
 
-func (s *TournamentService) isManager(tour *domain.Tournament, userID int64) bool {
-	return isClubManager(&tour.Club, userID)
-}
-
 func (s *TournamentService) GetBracket(tournamentID int64) (tournament.BracketResponse, error) {
 	tour, err := s.getTournamentByID(tournamentID)
 	if err != nil {
 		return tournament.BracketResponse{}, err
 	}
 
-	bracket, err := s.repo.GetBracketById(tour.BracketID)
+	bracket, err := s.bracketRepo.GetBracketById(tour.BracketID)
 	if err != nil {
 		return tournament.BracketResponse{}, err
 	}
@@ -330,4 +329,8 @@ func (s *TournamentService) RebuildBracket(tournamentID int64) error {
 	}
 
 	return nil
+}
+
+func isTourClubManager(tour *domain.Tournament, userID int64) bool {
+	return isClubManager(&tour.Club, userID)
 }

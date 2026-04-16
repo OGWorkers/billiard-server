@@ -79,25 +79,6 @@ func (r *TournamentRepository) CountParticipant(tournamentID, userID int64, coun
 		Count(count).Error
 }
 
-func (r *TournamentRepository) CreateBracket(b *domain.Bracket) (int64, error) {
-	if err := r.db.Create(b).Error; err != nil {
-		return 0, err
-	}
-	return b.ID, nil
-}
-
-func (r *TournamentRepository) GetBracketById(id int64) (*domain.Bracket, error) {
-	var bracket domain.Bracket
-
-	err := r.db.Where("id = ?", id).First(&bracket).Error
-
-	if err != nil {
-		return nil, err
-	}
-
-	return &bracket, nil
-}
-
 func (r *TournamentRepository) GetMatchesByBracketId(bracketID int64) ([]domain.Match, error) {
 	var matches []domain.Match
 
@@ -156,4 +137,16 @@ func (r *TournamentRepository) Count() (int64, error) {
 	err := r.db.Model(&domain.Tournament{}).Count(&count).Error
 
 	return count, err
+}
+
+func (r *TournamentRepository) GetByBracketID(bracketID int64) (*domain.Tournament, error) {
+	var t domain.Tournament
+
+	err := r.db.Where("bracket_id = ?", bracketID).Preload("Club").Preload("Club.Managers").First(&t).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &t, nil
 }
