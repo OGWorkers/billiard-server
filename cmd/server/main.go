@@ -30,6 +30,7 @@ func main() {
 		&domain.Bracket{},
 		&domain.RatingCategory{},
 		&domain.PlayerStats{},
+		&domain.Stats{},
 	)
 
 	if err := database.SeedDefaults(db); err != nil {
