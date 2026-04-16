@@ -29,16 +29,16 @@ func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
 func (s *UserService) Update(id int64, req user.UserUpdateRequest) (user.UserProfileResponse, error) {
 
 	patch := domain_dto.UserUpdatePatch{
-		FirstName:  &req.FirstName,
-		LastName:   &req.LastName,
-		MiddleName: &req.MiddleName,
+		FirstName:  req.FirstName,
+		LastName:   req.LastName,
+		MiddleName: req.MiddleName,
 		PhotoURL:   req.PhotoURL,
 		BirthDate:  req.BirthDate,
-		Email:      &req.Email,
-		Phone:      &req.Phone,
-		Gender:     &req.Gender,
-		Country:    &req.Country,
-		City:       &req.City,
+		Email:      req.Email,
+		Phone:      req.Phone,
+		Gender:     req.Gender,
+		Country:    req.Country,
+		City:       req.City,
 	}
 
 	u, err := s.repo.Update(id, patch)

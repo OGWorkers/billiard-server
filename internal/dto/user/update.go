@@ -3,18 +3,18 @@ package user
 import "time"
 
 type UserUpdateRequest struct {
-	FirstName  string `json:"firstName"`
-	LastName   string `json:"lastName"`
-	MiddleName string `json:"middleName,omitempty"`
+	FirstName  *string `json:"firstName,omitempty"`
+	LastName   *string `json:"lastName,omitempty"`
+	MiddleName *string `json:"middleName,omitempty"`
 
 	PhotoURL *string `json:"photoUrl,omitempty"`
 
-	BirthDate *time.Time `json:"birthDate"`
+	BirthDate *time.Time `json:"birthDate,omitempty"`
 
-	Email string `json:"email"`
-	Phone string `json:"phone"`
+	Email *string `json:"email,omitempty"`
+	Phone *string `json:"phone,omitempty"`
 
-	Gender  string `json:"gender"`
-	Country string `json:"country"`
-	City    string `json:"city"`
+	Gender  *string `json:"gender,omitempty"`
+	Country *string `json:"country,omitempty"`
+	City    *string `json:"city,omitempty"`
 }
