@@ -110,3 +110,55 @@ func (h *ClubHandler) Delete(c *gin.Context) {
 
 	c.Status(http.StatusNoContent)
 }
+
+func (h *ClubHandler) AddManager(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	var req club.ClubManagerRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
+		return
+	}
+
+	err := h.service.AddManager(id, userID, req.UserID)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.Status(http.StatusOK)
+}
+
+func (h *ClubHandler) RemoveManager(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	var req club.ClubManagerRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
+		return
+	}
+
+	err := h.service.RemoveManager(id, userID, req.UserID)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.Status(http.StatusOK)
+}

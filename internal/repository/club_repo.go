@@ -56,10 +56,28 @@ func (r *ClubRepository) Delete(id int64) error {
 	return r.db.Where("id = ?", id).Delete(&domain.Club{}).Error
 }
 
-// Unduplicatable field checks
+func (r *ClubRepository) AddManager(clubID int64, userID int64) error {
+	var club domain.Club
 
-func (r *ClubRepository) GetByName(name string) (*domain.Club, error) {
-	return dbutil.FirstPtr[domain.Club](r.db, "name = ?", name)
+	if err := r.db.First(&club, clubID).Error; err != nil {
+		return err
+	}
+
+	manager := domain.User{ID: userID}
+
+	return r.db.Model(&club).Association("Managers").Append(&manager)
+}
+
+func (r *ClubRepository) RemoveManager(clubID int64, userID int64) error {
+	var club domain.Club
+
+	if err := r.db.First(&club, clubID).Error; err != nil {
+		return err
+	}
+
+	manager := domain.User{ID: userID}
+
+	return r.db.Model(&club).Association("Managers").Delete(&manager)
 }
 
 func (r *ClubRepository) Count() (int64, error) {
@@ -68,4 +86,10 @@ func (r *ClubRepository) Count() (int64, error) {
 	err := r.db.Model(&domain.Club{}).Count(&count).Error
 
 	return count, err
+}
+
+// Unduplicatable field checks
+
+func (r *ClubRepository) GetByName(name string) (*domain.Club, error) {
+	return dbutil.FirstPtr[domain.Club](r.db, "name = ?", name)
 }
