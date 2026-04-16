@@ -82,6 +82,9 @@ func (r *MatchRepository) GetByID(id int64) (*domain.Match, error) {
 	return &t, err
 }
 
+func (r *MatchRepository) UpdateStatus(matchID int64, status domain.MatchStatus) error {
+	return r.db.Model(&domain.Match{}).Where("id = ?", matchID).Update("status", status).Error
+}
 func (r *MatchRepository) UpdateScores(matchID int64, updates map[string]interface{}) error {
 	return r.db.Model(&domain.Match{}).Where("id = ?", matchID).Updates(updates).Error
 }

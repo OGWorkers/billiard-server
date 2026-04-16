@@ -31,6 +31,7 @@ type MatchStatus string
 const (
 	MatchStatusUpcoming MatchStatus = "upcoming"
 	MatchStatusOngoing  MatchStatus = "ongoing"
+	MatchStatusPaused   MatchStatus = "paused"
 	MatchStatusFinished MatchStatus = "finished"
 )
 

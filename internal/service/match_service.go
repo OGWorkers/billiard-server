@@ -26,18 +26,9 @@ func NewMatchService(
 }
 
 func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Score int) error {
-	match, err := s.matchRepo.GetByID(matchID)
+	match, _, err := s.guardManager(matchID, userID)
 	if err != nil {
 		return err
-	}
-
-	tour, err := s.tournamentRepo.GetByBracketID(match.BracketID)
-	if err != nil {
-		return err
-	}
-
-	if !isTourClubManager(tour, userID) {
-		return httpx.ErrForbidden()
 	}
 
 	if match.Status == domain.MatchStatusFinished {
@@ -96,4 +87,61 @@ func (s *MatchService) advanceWinner(match *domain.Match, winnerID int64) error 
 	}
 
 	return s.matchRepo.UpdateScores(nextMatch.ID, updates)
+}
+
+func (s *MatchService) guardManager(matchID int64, userID int64) (*domain.Match, *domain.Tournament, error) {
+	match, err := s.matchRepo.GetByID(matchID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	tour, err := s.tournamentRepo.GetByID(match.BracketID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if !isTourClubManager(tour, userID) {
+		return nil, nil, httpx.ErrForbidden()
+	}
+
+	return match, tour, nil
+}
+
+func (s *MatchService) StartMatch(matchID int64, userID int64) error {
+	match, _, err := s.guardManager(matchID, userID)
+	if err != nil {
+		return err
+	}
+
+	if match.Status != domain.MatchStatusUpcoming {
+		return errors.New("match already started")
+	}
+
+	return s.matchRepo.UpdateStatus(matchID, domain.MatchStatusOngoing)
+}
+
+func (s *MatchService) PauseMatch(matchID int64, userID int64) error {
+	match, _, err := s.guardManager(matchID, userID)
+	if err != nil {
+		return err
+	}
+
+	if match.Status != domain.MatchStatusOngoing {
+		return errors.New("only ongoing match can be paused")
+	}
+
+	return s.matchRepo.UpdateStatus(matchID, domain.MatchStatusPaused)
+}
+
+func (s *MatchService) ResumeMatch(matchID int64, userID int64) error {
+	match, _, err := s.guardManager(matchID, userID)
+	if err != nil {
+		return err
+	}
+
+	if match.Status != domain.MatchStatusPaused {
+		return errors.New("only paused match can be resumed")
+	}
+
+	return s.matchRepo.UpdateStatus(matchID, domain.MatchStatusOngoing)
 }
