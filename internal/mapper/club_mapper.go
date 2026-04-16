@@ -62,6 +62,7 @@ func ToClubList(c *domain.Club) club.ClubListResponse {
 		Address:      c.Address,
 		Latitude:     c.Latitude,
 		Longitude:    c.Longitude,
+		TablesCount:  c.TablesCount,
 		ContactPhone: c.ContactPhone,
 	}
 }
