@@ -5,6 +5,7 @@ import (
 	auth_dto "billiard-server/internal/dto/auth"
 	"billiard-server/internal/dto/club"
 	"billiard-server/internal/dto/user"
+	"billiard-server/internal/dto/user_settings"
 	"time"
 )
 
@@ -75,11 +76,32 @@ func ToUserProfile(u *domain.User) user.UserProfileResponse {
 	}
 }
 
+func ApplyUserPrivacy(resp *user.UserProfileResponse, settings *domain.UserSettings) {
+	if settings == nil {
+		return
+	}
+
+	if !settings.ShowEmail {
+		resp.Email = ""
+	}
+
+	if !settings.ShowPhoneNumber {
+		resp.Phone = ""
+	}
+}
+
 func ToClubManager(u domain.User) club.ClubManagerDTO {
 	return club.ClubManagerDTO{
 		ID:        u.ID,
 		FirstName: u.FirstName,
 		LastName:  u.LastName,
 		PhotoURL:  u.PhotoURL,
+	}
+}
+
+func ToUserSettingsResponse(u domain.UserSettings) user_settings.UserSettingsRespose {
+	return user_settings.UserSettingsRespose{
+		ShowEmail:       u.ShowEmail,
+		ShowPhoneNumber: u.ShowPhoneNumber,
 	}
 }

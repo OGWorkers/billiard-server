@@ -18,5 +18,6 @@ func RegisterUserRoutes(api *gin.RouterGroup, h *handler.UserHandler, jwt *jwt.M
 	{
 		protected.GET("/me", h.Me)
 		protected.PATCH("/me", h.Update)
+		protected.PATCH("/me/settings", h.UpdateSettings)
 	}
 }

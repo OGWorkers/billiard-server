@@ -3,6 +3,7 @@ package repository
 import (
 	"billiard-server/internal/domain"
 	domain_dto "billiard-server/internal/domain/dto/user"
+	"billiard-server/internal/dto/user_settings"
 	"billiard-server/internal/pkg/dbutil"
 
 	"gorm.io/gorm"
@@ -27,6 +28,7 @@ func (r *UserRepository) GetByID(id int64) (*domain.User, error) {
 		Preload("Clubs").
 		Preload("Stats").
 		Preload("Stats.RatingCategory").
+		Preload("Settings").
 		First(&u, id).Error
 
 	return &u, err
@@ -43,6 +45,36 @@ func (r *UserRepository) UpdateProfile(id int64, patch domain_dto.UserUpdatePatc
 
 	err = r.db.First(&u, id).Error
 	return u, err
+}
+
+func (r *UserRepository) UpdateSettings(
+	userID int64,
+	patch user_settings.UserSettingsUpdateRequest,
+) (domain.UserSettings, error) {
+
+	var settings domain.UserSettings
+
+	if err := r.db.Where("user_id = ?", userID).First(&settings).Error; err != nil {
+		return domain.UserSettings{}, err
+	}
+
+	err := r.db.Model(&domain.UserSettings{}).
+		Where("user_id = ?", userID).
+		Updates(map[string]interface{}{
+			"show_email":        patch.ShowEmail,
+			"show_phone_number": patch.ShowPhoneNumber,
+		}).Error
+
+	if err != nil {
+		return domain.UserSettings{}, err
+	}
+
+	err = r.db.Where("user_id = ?", userID).First(&settings).Error
+	if err != nil {
+		return domain.UserSettings{}, err
+	}
+
+	return settings, nil
 }
 
 func (r *UserRepository) Update(id int64, updates map[string]interface{}) error {

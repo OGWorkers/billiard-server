@@ -3,6 +3,7 @@ package service
 import (
 	domain_dto "billiard-server/internal/domain/dto/user"
 	"billiard-server/internal/dto/user"
+	"billiard-server/internal/dto/user_settings"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/repository"
 )
@@ -23,7 +24,11 @@ func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
 		return user.UserProfileResponse{}, err
 	}
 
-	return mapper.ToUserProfile(u), nil
+	resp := mapper.ToUserProfile(u)
+
+	mapper.ApplyUserPrivacy(&resp, &u.Settings)
+
+	return resp, nil
 }
 
 func (s *UserService) Update(id int64, req user.UserUpdateRequest) (user.UserProfileResponse, error) {
@@ -47,4 +52,14 @@ func (s *UserService) Update(id int64, req user.UserUpdateRequest) (user.UserPro
 	}
 
 	return mapper.ToUserProfile(&u), nil
+}
+
+func (s *UserService) UpdateSettings(id int64, req user_settings.UserSettingsUpdateRequest) (user_settings.UserSettingsRespose, error) {
+
+	settings, err := s.repo.UpdateSettings(id, req)
+	if err != nil {
+		return user_settings.UserSettingsRespose{}, err
+	}
+
+	return mapper.ToUserSettingsResponse(settings), nil
 }

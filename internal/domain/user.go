@@ -35,6 +35,8 @@ type User struct {
 	UpdatedAt time.Time
 
 	Stats []PlayerStats `gorm:"foreignKey:UserID"`
+
+	Settings UserSettings `gorm:"constraint:OnDelete:CASCADE;"`
 }
 
 type Gender string
@@ -64,5 +66,13 @@ func (u *User) AfterCreate(tx *gorm.DB) error {
 		Rating:           1000,
 	}
 
-	return tx.Create(&stats).Error
+	if err := tx.Create(&stats).Error; err != nil {
+		return err
+	}
+
+	settings := UserSettings{
+		UserID: u.ID,
+	}
+
+	return tx.Create(&settings).Error
 }

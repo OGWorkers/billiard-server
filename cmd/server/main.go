@@ -23,6 +23,7 @@ func main() {
 
 	db.AutoMigrate(
 		&domain.User{},
+		&domain.UserSettings{},
 		&domain.Club{},
 		&domain.Tournament{},
 		&domain.Match{},

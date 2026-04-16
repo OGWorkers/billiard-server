@@ -5,6 +5,7 @@ import (
 
 	"billiard-server/config"
 	"billiard-server/internal/dto/user"
+	"billiard-server/internal/dto/user_settings"
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
 
@@ -34,6 +35,28 @@ func (h *UserHandler) GetByID(c *gin.Context) {
 	}
 
 	c.JSON(200, res)
+}
+
+func (h *UserHandler) UpdateSettings(c *gin.Context) {
+	var req user_settings.UserSettingsUpdateRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	res, err := h.service.UpdateSettings(userID, req)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
 }
 
 func (h *UserHandler) Update(c *gin.Context) {
