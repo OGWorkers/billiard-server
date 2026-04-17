@@ -41,11 +41,12 @@ func main() {
 	jwtManager := jwt.NewManager(cfg.JWTSecret)
 
 	userRepo := repository.NewUserRepository(db)
-	authService := service.NewAuthService(userRepo, jwtManager, &cfg)
+	userService := service.NewUserService(userRepo)
+
+	authService := service.NewAuthService(userRepo, userService, jwtManager, &cfg)
 
 	authHandler := handler.NewAuthHandler(authService, jwtManager, &cfg)
 
-	userService := service.NewUserService(userRepo)
 	userHandler := handler.NewUserHandler(userService, &cfg)
 
 	clubRepo := repository.NewClubRepository(db)

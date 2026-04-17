@@ -1,11 +1,16 @@
 package service
 
 import (
+	"billiard-server/internal/domain"
 	domain_dto "billiard-server/internal/domain/dto/user"
+	auth_dto "billiard-server/internal/dto/auth"
 	"billiard-server/internal/dto/user"
 	"billiard-server/internal/dto/user_settings"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/repository"
+	"time"
+
+	"gorm.io/gorm"
 )
 
 type UserService struct {
@@ -18,13 +23,45 @@ func NewUserService(r *repository.UserRepository) *UserService {
 	}
 }
 
+func (s *UserService) CreateUser(req auth_dto.RegisterRequest, passwordHash string) (user.UserProfileResponse, error) {
+
+	var result domain.User
+
+	err := s.repo.WithTx(func(tx *gorm.DB) error {
+
+		userModel := mapper.ToUserModel(req, passwordHash, time.Now())
+
+		created, err := s.repo.Create(tx, userModel)
+		if err != nil {
+			return err
+		}
+
+		if err := s.repo.InitStats(tx, created.ID); err != nil {
+			return err
+		}
+
+		if err := s.repo.InitSettings(tx, created.ID); err != nil {
+			return err
+		}
+
+		result = *created
+		return nil
+	})
+
+	if err != nil {
+		return user.UserProfileResponse{}, err
+	}
+
+	return mapper.ToUserProfile(result), nil
+}
+
 func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
 	u, err := s.repo.GetByID(id)
 	if err != nil {
 		return user.UserProfileResponse{}, err
 	}
 
-	resp := mapper.ToUserProfile(u)
+	resp := mapper.ToUserProfile(*u)
 
 	mapper.ApplyUserPrivacy(&resp, &u.Settings)
 
@@ -51,7 +88,7 @@ func (s *UserService) Update(id int64, req user.UserUpdateRequest) (user.UserPro
 		return user.UserProfileResponse{}, err
 	}
 
-	return mapper.ToUserProfile(&u), nil
+	return mapper.ToUserProfile(u), nil
 }
 
 func (s *UserService) UpdateSettings(id int64, req user_settings.UserSettingsUpdateRequest) (user_settings.UserSettingsRespose, error) {

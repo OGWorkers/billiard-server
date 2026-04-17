@@ -2,8 +2,6 @@ package domain
 
 import (
 	"time"
-
-	"gorm.io/gorm"
 )
 
 type User struct {
@@ -52,27 +50,3 @@ const (
 	RoleUser  UserRole = "user"
 	RoleAdmin UserRole = "admin"
 )
-
-func (u *User) AfterCreate(tx *gorm.DB) error {
-	var category RatingCategory
-
-	if err := tx.Where("code = ?", "general").First(&category).Error; err != nil {
-		return err
-	}
-
-	stats := PlayerStats{
-		UserID:           u.ID,
-		RatingCategoryID: category.ID,
-		Rating:           1000,
-	}
-
-	if err := tx.Create(&stats).Error; err != nil {
-		return err
-	}
-
-	settings := UserSettings{
-		UserID: u.ID,
-	}
-
-	return tx.Create(&settings).Error
-}

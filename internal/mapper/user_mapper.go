@@ -27,7 +27,7 @@ func ToUserModel(req auth_dto.RegisterRequest, passwordHash string, createdAt ti
 	}
 }
 
-func ToUserProfile(u *domain.User) user.UserProfileResponse {
+func ToUserProfile(u domain.User) user.UserProfileResponse {
 
 	clubs := make([]user.UserClubResponse, 0, len(u.Clubs))
 	for _, club := range u.Clubs {

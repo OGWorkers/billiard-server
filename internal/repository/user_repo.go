@@ -17,8 +17,11 @@ func NewUserRepository(db *gorm.DB) *UserRepository {
 	return &UserRepository{db: db}
 }
 
-func (r *UserRepository) Create(t *domain.User) error {
-	return r.db.Create(t).Error
+func (r *UserRepository) Create(tx *gorm.DB, u *domain.User) (*domain.User, error) {
+	if err := tx.Create(u).Error; err != nil {
+		return nil, err
+	}
+	return u, nil
 }
 
 func (r *UserRepository) GetByID(id int64) (*domain.User, error) {
@@ -97,4 +100,22 @@ func (r *UserRepository) Count() (int64, error) {
 	err := r.db.Model(&domain.User{}).Count(&count).Error
 
 	return count, err
+}
+
+func (r *UserRepository) InitStats(tx *gorm.DB, userID int64) error {
+	return tx.FirstOrCreate(&domain.PlayerStats{}, domain.PlayerStats{
+		UserID:           userID,
+		RatingCategoryID: 1,
+		Rating:           1000,
+	}).Error
+}
+
+func (r *UserRepository) InitSettings(tx *gorm.DB, userID int64) error {
+	return tx.FirstOrCreate(&domain.UserSettings{}, domain.UserSettings{
+		UserID: userID,
+	}).Error
+}
+
+func (r *UserRepository) WithTx(fn func(tx *gorm.DB) error) error {
+	return r.db.Transaction(fn)
 }

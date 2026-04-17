@@ -2,7 +2,6 @@ package service
 
 import (
 	"errors"
-	"time"
 
 	"billiard-server/config"
 	"billiard-server/internal/auth"
@@ -14,25 +13,27 @@ import (
 )
 
 type AuthService struct {
-	repo *repository.UserRepository
-	jwt  *jwt.Manager
-	cfg  *config.Config
+	repo        *repository.UserRepository
+	userService *UserService
+	jwt         *jwt.Manager
+	cfg         *config.Config
 }
 
-func NewAuthService(r *repository.UserRepository, jwtManager *jwt.Manager, cfg *config.Config) *AuthService {
+func NewAuthService(r *repository.UserRepository, userService *UserService, jwtManager *jwt.Manager, cfg *config.Config) *AuthService {
 	return &AuthService{
-		repo: r,
-		jwt:  jwtManager,
-		cfg:  cfg,
+		repo:        r,
+		jwt:         jwtManager,
+		userService: userService,
+		cfg:         cfg,
 	}
 }
 
 func (s *AuthService) Register(req auth_dto.RegisterRequest) (user.UserProfileResponse, error) {
-	if u, err := s.repo.GetByEmail(req.Email); err == nil && u != nil {
+	if u, _ := s.repo.GetByEmail(req.Email); u != nil {
 		return user.UserProfileResponse{}, errors.New("email already exists")
 	}
 
-	if u, err := s.repo.GetByPhone(req.Phone); err == nil && u != nil {
+	if u, _ := s.repo.GetByPhone(req.Phone); u != nil {
 		return user.UserProfileResponse{}, errors.New("phone already exists")
 	}
 
@@ -41,13 +42,7 @@ func (s *AuthService) Register(req auth_dto.RegisterRequest) (user.UserProfileRe
 		return user.UserProfileResponse{}, err
 	}
 
-	userModel := mapper.ToUserModel(req, hash, time.Now())
-
-	if err := s.repo.Create(userModel); err != nil {
-		return user.UserProfileResponse{}, err
-	}
-
-	return mapper.ToUserProfile(userModel), nil
+	return s.userService.CreateUser(req, hash)
 }
 
 func (s *AuthService) Login(req auth_dto.LoginRequest) (string, string, user.UserProfileResponse, error) {
@@ -63,7 +58,7 @@ func (s *AuthService) Login(req auth_dto.LoginRequest) (string, string, user.Use
 	access, _ := s.jwt.GenerateAccess(u.ID, s.cfg.AccessTTL)
 	refresh, _ := s.jwt.GenerateRefresh(u.ID, s.cfg.RefreshTTL)
 
-	return access, refresh, mapper.ToUserProfile(u), nil
+	return access, refresh, mapper.ToUserProfile(*u), nil
 }
 
 func (s *AuthService) ChangePassword(userID int64, req auth_dto.ChangePasswordRequest) error {
