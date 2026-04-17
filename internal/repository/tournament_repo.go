@@ -136,11 +136,17 @@ func (r *TournamentRepository) Count() (int64, error) {
 }
 
 func (r *TournamentRepository) GetByBracketID(bracketID int64) (*domain.Tournament, error) {
+	var bracket domain.Bracket
+
+	if err := r.db.First(&bracket, bracketID).Error; err != nil {
+		return nil, err
+	}
+
 	var t domain.Tournament
-
-	err := r.db.Where("bracket_id = ?", bracketID).Preload("Club").Preload("Club.Managers").First(&t).Error
-
-	if err != nil {
+	if err := r.db.
+		Preload("Club").
+		Preload("Club.Managers").
+		First(&t, bracket.TournamentID).Error; err != nil {
 		return nil, err
 	}
 
