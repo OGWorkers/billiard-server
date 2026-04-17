@@ -95,7 +95,7 @@ func (s *MatchService) guardManager(matchID int64, userID int64) (*domain.Match,
 		return nil, nil, err
 	}
 
-	tour, err := s.tournamentRepo.GetByID(match.BracketID)
+	tour, err := s.tournamentRepo.GetByBracketID(match.BracketID)
 	if err != nil {
 		return nil, nil, err
 	}
