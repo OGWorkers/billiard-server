@@ -51,11 +51,18 @@ func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Scor
 		"player2_score": p2Score,
 	}
 
-	if p1Score >= target {
-		updates["winner_id"] = *match.Player1ID
-		updates["status"] = domain.MatchStatusFinished
-	} else if p2Score >= target {
-		updates["winner_id"] = *match.Player2ID
+	p1Reached := p1Score >= target
+	p2Reached := p2Score >= target
+
+	if p1Reached || p2Reached {
+		if p1Score > p2Score {
+			updates["winner_id"] = *match.Player1ID
+		} else if p2Score > p1Score {
+			updates["winner_id"] = *match.Player2ID
+		} else {
+			return errors.New("draw is not allowed")
+		}
+
 		updates["status"] = domain.MatchStatusFinished
 	} else {
 		updates["status"] = domain.MatchStatusOngoing

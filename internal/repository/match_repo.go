@@ -27,8 +27,8 @@ func (r *MatchRepository) ReplaceByBracketID(bracketID int64, newMatches []domai
 
 		existingMap := make(map[string]domain.Match)
 		for _, m := range existing {
-			key := key(m.Round, m.MatchOrder)
-			existingMap[key] = m
+			k := key(m.Round, m.MatchOrder)
+			existingMap[k] = m
 		}
 
 		used := make(map[string]bool)
@@ -46,17 +46,20 @@ func (r *MatchRepository) ReplaceByBracketID(bracketID int64, newMatches []domai
 				if err := tx.Model(&domain.Match{}).
 					Where("id = ?", old.ID).
 					Updates(map[string]interface{}{
-						"player1_id": m.Player1ID,
-						"player2_id": m.Player2ID,
-						"winner_id":  m.WinnerID,
-						"type":       m.Type,
-						"status":     m.Status,
+						"player1_id":    m.Player1ID,
+						"player2_id":    m.Player2ID,
+						"winner_id":     m.WinnerID,
+						"type":          m.Type,
+						"status":        m.Status,
+						"player1_score": m.Player1Score,
+						"player2_score": m.Player2Score,
 					}).Error; err != nil {
 					return err
 				}
 
 			} else {
 				m.ID = 0
+
 				if err := tx.Create(m).Error; err != nil {
 					return err
 				}
@@ -67,6 +70,18 @@ func (r *MatchRepository) ReplaceByBracketID(bracketID int64, newMatches []domai
 			k := key(old.Round, old.MatchOrder)
 			if !used[k] {
 				if err := tx.Delete(&domain.Match{}, old.ID).Error; err != nil {
+					return err
+				}
+			}
+		}
+
+		for i := range newMatches {
+			m := newMatches[i]
+
+			if m.NextMatchID != nil {
+				if err := tx.Model(&domain.Match{}).
+					Where("id = ?", m.ID).
+					Update("next_match_id", *m.NextMatchID).Error; err != nil {
 					return err
 				}
 			}
