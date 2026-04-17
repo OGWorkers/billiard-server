@@ -10,4 +10,5 @@ type MatchResponse struct {
 	Score2      int    `json:"score2"`
 	Type        string `json:"type"`
 	NextMatchID *int64 `json:"nextMatchId"`
+	Status      string `json:"status"`
 }

@@ -80,6 +80,7 @@ func ToMatchResponse(m *domain.Match) match.MatchResponse {
 		Score2:      safeInt(m.Player2Score),
 		Type:        string(m.Type),
 		NextMatchID: m.NextMatchID,
+		Status:      string(m.Status),
 	}
 }
 

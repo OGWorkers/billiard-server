@@ -41,6 +41,7 @@ func (b *BracketBuilder) Build(participants []domain.TournamentParticipant, brac
 			MatchOrder: i / 2,
 			BracketID:  bracket.ID,
 			Type:       domain.MatchTypeNormal,
+			Status:     domain.MatchStatusUpcoming,
 		}
 
 		if i < len(participants) {
