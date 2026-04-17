@@ -11,6 +11,7 @@ type BracketBuilder struct {
 func NewBracketBuilder() *BracketBuilder {
 	return &BracketBuilder{}
 }
+
 func (b *BracketBuilder) Build(
 	participants []domain.TournamentParticipant,
 	bracket domain.Bracket,
@@ -28,11 +29,8 @@ func (b *BracketBuilder) Build(
 		players[i] = &p
 	}
 
-	var (
-		matches  []domain.Match
-		matchMap       = make(map[int64]*domain.Match)
-		matchID  int64 = 1
-	)
+	var matches []domain.Match
+	matchID := int64(1)
 
 	var prevRound []*domain.Match
 
@@ -55,7 +53,6 @@ func (b *BracketBuilder) Build(
 		}
 
 		matches = append(matches, *m)
-		matchMap[m.ID] = m
 		prevRound = append(prevRound, m)
 
 		matchID++
@@ -78,15 +75,7 @@ func (b *BracketBuilder) Build(
 				Status:     domain.MatchStatusUpcoming,
 			}
 
-			if i < len(prevRound) {
-				prevRound[i].NextMatchID = &next.ID
-			}
-			if i+1 < len(prevRound) {
-				prevRound[i+1].NextMatchID = &next.ID
-			}
-
 			matches = append(matches, *next)
-			matchMap[next.ID] = next
 			currentRound = append(currentRound, next)
 
 			matchID++
