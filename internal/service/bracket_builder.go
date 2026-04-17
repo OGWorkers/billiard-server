@@ -36,12 +36,11 @@ func (b *BracketBuilder) Build(participants []domain.TournamentParticipant, brac
 	for i := 0; i < size; i += 2 {
 
 		m := domain.Match{
-			ID:           matchID,
-			Round:        1,
-			MatchOrder:   i / 2,
-			BracketID:    bracket.ID,
-			TournamentID: bracket.TournamentID,
-			Type:         domain.MatchTypeNormal,
+			ID:         matchID,
+			Round:      1,
+			MatchOrder: i / 2,
+			BracketID:  bracket.ID,
+			Type:       domain.MatchTypeNormal,
 		}
 
 		if i < len(participants) {
@@ -65,12 +64,11 @@ func (b *BracketBuilder) Build(participants []domain.TournamentParticipant, brac
 		for i := 0; i < len(prevRound); i += 2 {
 
 			m := domain.Match{
-				ID:           matchID,
-				Round:        round,
-				MatchOrder:   i / 2,
-				BracketID:    bracket.ID,
-				TournamentID: bracket.TournamentID,
-				Type:         domain.MatchTypeNormal,
+				ID:         matchID,
+				Round:      round,
+				MatchOrder: i / 2,
+				BracketID:  bracket.ID,
+				Type:       domain.MatchTypeNormal,
 			}
 
 			prevRound[i].NextMatchID = &m.ID

@@ -11,8 +11,7 @@ type Tournament struct {
 	ClubID int64 `gorm:"index"`
 	Club   Club  `gorm:"foreignKey:ClubID"`
 
-	Status       TournamentStatus `gorm:"index"`
-	BracketID    int64
+	Status       TournamentStatus        `gorm:"index"`
 	Participants []TournamentParticipant `gorm:"foreignKey:TournamentID"`
 
 	StartDate *time.Time
@@ -20,6 +19,8 @@ type Tournament struct {
 
 	CreatedAt time.Time
 	UpdatedAt time.Time
+
+	Bracket Bracket `gorm:"foreignKey:TournamentID;constraint:OnDelete:CASCADE"`
 }
 
 type TournamentStatus string

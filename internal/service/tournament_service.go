@@ -59,23 +59,14 @@ func (s *TournamentService) CreateTournament(
 
 	bracket := &domain.Bracket{
 		TournamentID: created.ID,
-		Rounds:       1,
 		Type:         domain.BracketSingleElimination,
 		IsLocked:     false,
 	}
 
-	bracketID, err := s.bracketRepo.CreateBracket(bracket)
+	_, err = s.bracketRepo.CreateBracket(bracket)
 	if err != nil {
 		return nil, err
 	}
-
-	if err := s.repo.Update(created.ID, map[string]any{
-		"bracket_id": bracketID,
-	}); err != nil {
-		return nil, err
-	}
-
-	created.BracketID = bracketID
 
 	res := mapper.ToTournamentResponse(created)
 	return &res, nil
@@ -294,17 +285,14 @@ func (s *TournamentService) GetBracket(tournamentID int64) (tournament.BracketRe
 		return tournament.BracketResponse{}, err
 	}
 
-	bracket, err := s.bracketRepo.GetBracketById(tour.BracketID)
-	if err != nil {
-		return tournament.BracketResponse{}, err
-	}
+	bracket := tour.Bracket
 
 	matches, err := s.repo.GetMatchesByBracketId(bracket.ID)
 	if err != nil {
 		return tournament.BracketResponse{}, err
 	}
 
-	return mapper.ToBracketResponse(*bracket, matches), nil
+	return mapper.ToBracketResponse(bracket, matches), nil
 }
 
 func (s *TournamentService) RebuildBracket(tournamentID int64) error {

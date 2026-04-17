@@ -3,11 +3,11 @@ package domain
 import "time"
 
 type Bracket struct {
-	ID           int64
+	ID int64
+
 	TournamentID int64 `gorm:"not null;uniqueIndex"`
 
 	Type     BracketType
-	Rounds   int
 	IsLocked bool
 
 	MatchesRule MatchesRule
@@ -15,6 +15,8 @@ type Bracket struct {
 
 	CreatedAt     time.Time
 	HasThirdPlace bool `gorm:"default:false"`
+
+	Matches []Match `gorm:"foreignKey:BracketID;constraint:OnDelete:CASCADE"`
 }
 
 type MatchesRule string

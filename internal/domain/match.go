@@ -3,12 +3,12 @@ package domain
 import "time"
 
 type Match struct {
-	ID           int64 `gorm:"primaryKey"`
-	TournamentID int64 `gorm:"index"`
+	ID int64 `gorm:"primaryKey"`
 
-	BracketID  int64 `gorm:"index"`
-	Round      int   `gorm:"index"`
-	MatchOrder int   `gorm:"index"`
+	BracketID int64 `gorm:"index;not null"`
+
+	Round      int `gorm:"index"`
+	MatchOrder int `gorm:"index"`
 
 	Player1ID *int64
 	Player2ID *int64

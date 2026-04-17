@@ -42,7 +42,11 @@ func (r *TournamentRepository) GetAll(clubID, participantID *int64) ([]domain.To
 
 func (r *TournamentRepository) GetByID(id int64) (*domain.Tournament, error) {
 	var t domain.Tournament
-	err := r.db.Preload("Club").Preload("Club.Managers").Preload("Participants").Preload("Participants.User").First(&t, id).Error
+	err := r.db.
+		Preload("Club").Preload("Club.Managers").
+		Preload("Participants").Preload("Participants.User").
+		Preload("Bracket").First(&t, id).
+		Error
 	return &t, err
 }
 
@@ -108,17 +112,9 @@ func (r *TournamentRepository) GetParticipants(tournamentID int64) ([]domain.Tou
 }
 
 func (r *TournamentRepository) GetBracketByTournamentID(tournamentID int64) (*domain.Bracket, error) {
-	var tournament domain.Tournament
-
-	err := r.db.Select("id, bracket_id").First(&tournament, tournamentID).Error
-
-	if err != nil {
-		return nil, err
-	}
-
 	var bracket domain.Bracket
 
-	err = r.db.Where("id = ?", tournament.BracketID).First(&bracket).Error
+	err := r.db.Where("tournament_id = ?", tournamentID).First(&bracket).Error
 
 	if err != nil {
 		return nil, err
