@@ -26,13 +26,9 @@ func NewMatchService(
 }
 
 func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Score int) error {
-	match, tour, err := s.guardManager(matchID, userID)
+	match, _, err := s.guardManager(matchID, userID)
 	if err != nil {
 		return err
-	}
-
-	if tour.Status != domain.TournamentStatusOngoing {
-		return errors.New("tournament should be ongoing")
 	}
 
 	if match.Player1ID == nil || match.Player2ID == nil {
@@ -111,6 +107,10 @@ func (s *MatchService) guardManager(matchID int64, userID int64) (*domain.Match,
 		return nil, nil, httpx.ErrForbidden()
 	}
 
+	if tour.Status != domain.TournamentStatusOngoing {
+		return nil, nil, errors.New("tournament should be ongoing")
+	}
+
 	return match, tour, nil
 }
 
@@ -118,10 +118,6 @@ func (s *MatchService) StartMatch(matchID int64, userID int64) error {
 	match, _, err := s.guardManager(matchID, userID)
 	if err != nil {
 		return err
-	}
-
-	if match.Status != domain.MatchStatusUpcoming {
-		return errors.New("match already started")
 	}
 
 	if match.Status != domain.MatchStatusUpcoming {
