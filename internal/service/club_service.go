@@ -87,6 +87,10 @@ func (s *ClubService) Update(id int64, userID int64, req club.UpdateClubRequest)
 		updates["description"] = *req.Description
 	}
 
+	if req.PhotoURL != nil {
+		updates["photoUrl"] = *req.PhotoURL
+	}
+
 	if req.Country != nil {
 		updates["country"] = *req.Country
 	}

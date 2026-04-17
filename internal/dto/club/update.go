@@ -3,6 +3,7 @@ package club
 type UpdateClubRequest struct {
 	Name        *string `json:"name" binding:"required,min=3"`
 	Description *string `json:"description"`
+	PhotoURL    *string `json:"photoUrl,omitempty"`
 
 	Country   *string  `json:"country"`
 	City      *string  `json:"city"`
