@@ -40,7 +40,7 @@ func main() {
 	}
 
 	jwtManager := jwt.NewManager(cfg.JWTSecret)
-	geoRepo, err := geo.NewGeoRepo("data/countries.json")
+	geoRepo, err := geo.NewGeoRepo("../../data/countries.json")
 	if err != nil {
 		log.Fatal(err)
 	}
