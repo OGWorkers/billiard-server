@@ -19,7 +19,7 @@ func ToUserModel(req auth_dto.RegisterRequest, passwordHash string, createdAt ti
 		Email:        req.Email,
 		Phone:        req.Phone,
 		Gender:       domain.Gender(req.Gender),
-		Country:      req.Country,
+		CountryCode:  req.CountryCode,
 		City:         req.City,
 		PasswordHash: passwordHash,
 		CreatedAt:    createdAt,
@@ -27,7 +27,7 @@ func ToUserModel(req auth_dto.RegisterRequest, passwordHash string, createdAt ti
 	}
 }
 
-func ToUserProfile(u domain.User) user.UserProfileResponse {
+func ToUserProfile(u domain.User, countryName string) user.UserProfileResponse {
 
 	clubs := make([]user.UserClubResponse, 0, len(u.Clubs))
 	for _, club := range u.Clubs {
@@ -69,7 +69,7 @@ func ToUserProfile(u domain.User) user.UserProfileResponse {
 		Email:      u.Email,
 		Phone:      u.Phone,
 		Gender:     string(u.Gender),
-		Country:    u.Country,
+		Country:    countryName,
 		City:       u.City,
 		Clubs:      clubs,
 		Ratings:    ratings,

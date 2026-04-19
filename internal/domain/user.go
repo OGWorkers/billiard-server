@@ -8,7 +8,7 @@ type User struct {
 	ID int64 `gorm:"primaryKey"`
 
 	Type UserType `gorm:"type:varchar(20);not null"`
-	
+
 	FirstName  string `gorm:"size:100;not null"`
 	LastName   string `gorm:"size:100;not null"`
 	MiddleName string `gorm:"size:100"`
@@ -24,8 +24,8 @@ type User struct {
 
 	Gender Gender `gorm:"type:varchar(10);not null"`
 
-	Country string `gorm:"size:100;default:'Казахстан';not null"`
-	City    string `gorm:"size:100;not null"`
+	CountryCode string `gorm:"size:100;not null"`
+	City        string `gorm:"size:100;not null"`
 
 	PasswordHash string `gorm:"size:255;not null"`
 
@@ -52,6 +52,6 @@ type UserType string
 const (
 	UserTypeIndividual UserType = "individual"
 	UserTypeLegal      UserType = "legal"
-	RoleUser  UserRole = "user"
-	RoleAdmin UserRole = "admin"
+	RoleUser           UserRole = "user"
+	RoleAdmin          UserRole = "admin"
 )

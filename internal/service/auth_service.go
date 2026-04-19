@@ -8,6 +8,7 @@ import (
 	"billiard-server/internal/auth/jwt"
 	auth_dto "billiard-server/internal/dto/auth"
 	"billiard-server/internal/dto/user"
+	"billiard-server/internal/geo"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/repository"
 )
@@ -15,20 +16,29 @@ import (
 type AuthService struct {
 	repo        *repository.UserRepository
 	userService *UserService
+	geo         *geo.GeoService
 	jwt         *jwt.Manager
 	cfg         *config.Config
 }
 
-func NewAuthService(r *repository.UserRepository, userService *UserService, jwtManager *jwt.Manager, cfg *config.Config) *AuthService {
+func NewAuthService(r *repository.UserRepository, userService *UserService, geo *geo.GeoService, jwtManager *jwt.Manager, cfg *config.Config) *AuthService {
 	return &AuthService{
 		repo:        r,
 		jwt:         jwtManager,
 		userService: userService,
+		geo:         geo,
 		cfg:         cfg,
 	}
 }
 
 func (s *AuthService) Register(req auth_dto.RegisterRequest) (user.UserProfileResponse, error) {
+
+	var locationIsValid = s.geo.IsValid(req.CountryCode, req.City)
+
+	if !locationIsValid {
+		return user.UserProfileResponse{}, errors.New("location is not valid")
+	}
+
 	if u, _ := s.repo.GetByEmail(req.Email); u != nil {
 		return user.UserProfileResponse{}, errors.New("email already exists")
 	}
@@ -58,7 +68,9 @@ func (s *AuthService) Login(req auth_dto.LoginRequest) (string, string, user.Use
 	access, _ := s.jwt.GenerateAccess(u.ID, s.cfg.AccessTTL)
 	refresh, _ := s.jwt.GenerateRefresh(u.ID, s.cfg.RefreshTTL)
 
-	return access, refresh, mapper.ToUserProfile(*u), nil
+	var countryName = s.geo.GetCountryName(u.CountryCode)
+
+	return access, refresh, mapper.ToUserProfile(*u, countryName), nil
 }
 
 func (s *AuthService) ChangePassword(userID int64, req auth_dto.ChangePasswordRequest) error {

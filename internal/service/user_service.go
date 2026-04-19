@@ -6,6 +6,7 @@ import (
 	auth_dto "billiard-server/internal/dto/auth"
 	"billiard-server/internal/dto/user"
 	"billiard-server/internal/dto/user_settings"
+	"billiard-server/internal/geo"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/repository"
 	"time"
@@ -14,12 +15,14 @@ import (
 )
 
 type UserService struct {
-	repo *repository.UserRepository
+	repo       *repository.UserRepository
+	geoService *geo.GeoService
 }
 
-func NewUserService(r *repository.UserRepository) *UserService {
+func NewUserService(r *repository.UserRepository, geo *geo.GeoService) *UserService {
 	return &UserService{
-		repo: r,
+		repo:       r,
+		geoService: geo,
 	}
 }
 
@@ -52,7 +55,9 @@ func (s *UserService) CreateUser(req auth_dto.RegisterRequest, passwordHash stri
 		return user.UserProfileResponse{}, err
 	}
 
-	return mapper.ToUserProfile(result), nil
+	var countryName = s.geoService.GetCountryName(result.CountryCode)
+
+	return mapper.ToUserProfile(result, countryName), nil
 }
 
 func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
@@ -61,7 +66,9 @@ func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
 		return user.UserProfileResponse{}, err
 	}
 
-	resp := mapper.ToUserProfile(*u)
+	var countryName = s.geoService.GetCountryName(u.CountryCode)
+
+	resp := mapper.ToUserProfile(*u, countryName)
 
 	mapper.ApplyUserPrivacy(&resp, &u.Settings)
 
@@ -88,7 +95,9 @@ func (s *UserService) Update(id int64, req user.UserUpdateRequest) (user.UserPro
 		return user.UserProfileResponse{}, err
 	}
 
-	return mapper.ToUserProfile(u), nil
+	var countryName = s.geoService.GetCountryName(u.CountryCode)
+
+	return mapper.ToUserProfile(u, countryName), nil
 }
 
 func (s *UserService) UpdateSettings(id int64, req user_settings.UserSettingsUpdateRequest) (user_settings.UserSettingsRespose, error) {
