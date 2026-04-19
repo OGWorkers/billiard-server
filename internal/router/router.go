@@ -2,6 +2,7 @@ package router
 
 import (
 	"billiard-server/internal/auth/jwt"
+	"billiard-server/internal/geo"
 	"billiard-server/internal/handler"
 
 	"github.com/gin-gonic/gin"
@@ -10,6 +11,7 @@ import (
 func SetupRouter(
 	auth *handler.AuthHandler,
 	user *handler.UserHandler,
+	geo *geo.GeoHandler,
 	tour *handler.TournamentHandler,
 	club *handler.ClubHandler,
 	rating *handler.PlayerStatsHandler,
@@ -28,6 +30,8 @@ func SetupRouter(
 	RegisterMatchRoutes(api, match, jwt)
 	RegisterStatsRoutes(api, stats)
 	RegisterRatingRoutes(api, rating)
+
+	RegisterGeoRoutes(api, geo)
 
 	return r
 }

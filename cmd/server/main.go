@@ -5,6 +5,7 @@ import (
 	"billiard-server/internal/auth/jwt"
 	"billiard-server/internal/database"
 	"billiard-server/internal/domain"
+	"billiard-server/internal/geo"
 	"billiard-server/internal/handler"
 	"billiard-server/internal/repository"
 	"billiard-server/internal/router"
@@ -39,11 +40,18 @@ func main() {
 	}
 
 	jwtManager := jwt.NewManager(cfg.JWTSecret)
+	geoRepo, err := geo.NewGeoRepo("data/countries.json")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	geoService := geo.NewGeoService(geoRepo)
+	geoHandler := geo.NewGeoHandler(geoService)
 
 	userRepo := repository.NewUserRepository(db)
-	userService := service.NewUserService(userRepo)
+	userService := service.NewUserService(userRepo, geoService)
 
-	authService := service.NewAuthService(userRepo, userService, jwtManager, &cfg)
+	authService := service.NewAuthService(userRepo, userService, geoService, jwtManager, &cfg)
 
 	authHandler := handler.NewAuthHandler(authService, jwtManager, &cfg)
 
@@ -76,7 +84,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	r := router.SetupRouter(authHandler, userHandler, tournamentHandler,
+	r := router.SetupRouter(authHandler, userHandler, geoHandler, tournamentHandler,
 		clubHandler, ratingHandler, statsHandler, matchHandler,
 		jwtManager)
 

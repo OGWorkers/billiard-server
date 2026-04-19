@@ -10,7 +10,7 @@ type GeoHandler struct {
 	service *GeoService
 }
 
-func NewHandler(service *GeoService) *GeoHandler {
+func NewGeoHandler(service *GeoService) *GeoHandler {
 	return &GeoHandler{service: service}
 }
 
