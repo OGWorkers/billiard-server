@@ -15,9 +15,7 @@ func NewGeoHandler(service *GeoService) *GeoHandler {
 }
 
 func (h *GeoHandler) GetCountries(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{
-		"data": h.service.GetCountries(),
-	})
+	c.JSON(http.StatusOK, h.service.GetCountries())
 }
 
 func (h *GeoHandler) GetCities(c *gin.Context) {
@@ -30,7 +28,5 @@ func (h *GeoHandler) GetCities(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"data": h.service.GetCities(country),
-	})
+	c.JSON(http.StatusOK, h.service.GetCities(country))
 }
