@@ -5,6 +5,7 @@ import "time"
 type UserProfileResponse struct {
 	ID int64 `json:"id"`
 
+	Type       string `json:"type"`
 	FirstName  string `json:"firstName"`
 	LastName   string `json:"lastName"`
 	MiddleName string `json:"middleName,omitempty"`

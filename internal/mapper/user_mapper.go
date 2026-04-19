@@ -11,6 +11,7 @@ import (
 
 func ToUserModel(req auth_dto.RegisterRequest, passwordHash string, createdAt time.Time) *domain.User {
 	return &domain.User{
+		Type:         domain.UserType(req.UserType),
 		FirstName:    req.FirstName,
 		LastName:     req.LastName,
 		MiddleName:   req.MiddleName,
@@ -61,6 +62,7 @@ func ToUserProfile(u domain.User, countryName string) user.UserProfileResponse {
 
 	return user.UserProfileResponse{
 		ID:         u.ID,
+		Type:       string(u.Type),
 		FirstName:  u.FirstName,
 		LastName:   u.LastName,
 		MiddleName: u.MiddleName,

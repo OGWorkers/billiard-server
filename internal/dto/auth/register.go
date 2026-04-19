@@ -3,6 +3,8 @@ package auth_dto
 import "time"
 
 type RegisterRequest struct {
+	UserType string `json:"userType" binding:"required"`
+
 	FirstName  string `json:"firstName" binding:"required"`
 	LastName   string `json:"lastName" binding:"required"`
 	MiddleName string `json:"middleName"`
