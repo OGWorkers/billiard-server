@@ -11,9 +11,22 @@ import (
 	"billiard-server/internal/router"
 	"billiard-server/internal/service"
 	"log"
+	"os"
+	"path/filepath"
 
 	"github.com/joho/godotenv"
 )
+
+func getCountriesPath() string {
+	exe, err := os.Executable()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	root := filepath.Join(filepath.Dir(exe), "..")
+
+	return filepath.Join(root, "data", "countries.json")
+}
 
 func main() {
 	godotenv.Load()
@@ -40,7 +53,8 @@ func main() {
 	}
 
 	jwtManager := jwt.NewManager(cfg.JWTSecret)
-	geoRepo, err := geo.NewGeoRepo("../../data/countries.json")
+
+	geoRepo, err := geo.NewGeoRepo(getCountriesPath())
 	if err != nil {
 		log.Fatal(err)
 	}
