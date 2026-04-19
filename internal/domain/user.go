@@ -7,7 +7,7 @@ import (
 type User struct {
 	ID int64 `gorm:"primaryKey"`
 
-	Type UserType `gorm:"type:varchar(20);default:'individual';not null"`
+	Type UserType `gorm:"type:varchar(20);not null"`
 
 	FirstName  string `gorm:"size:100;not null"`
 	LastName   string `gorm:"size:100;not null"`
@@ -24,7 +24,7 @@ type User struct {
 
 	Gender Gender `gorm:"type:varchar(10);not null"`
 
-	CountryCode string `gorm:"size:100;default:'KZ';not null"`
+	CountryCode string `gorm:"size:100;not null"`
 	City        string `gorm:"size:100;not null"`
 
 	PasswordHash string `gorm:"size:255;not null"`
