@@ -217,7 +217,12 @@ func (h *TournamentHandler) GetBracket(c *gin.Context) {
 }
 
 func parseTournamentStatus(c *gin.Context) (*domain.TournamentStatus, bool) {
-	rawStatus := strings.TrimSpace(strings.ToLower(*httpx.OptionalString(c, "status")))
+	rawStatusPtr := httpx.OptionalString(c, "status")
+	if rawStatusPtr == nil {
+		return nil, true
+	}
+
+	rawStatus := strings.TrimSpace(strings.ToLower(*rawStatusPtr))
 	if rawStatus == "" {
 		return nil, true
 	}
