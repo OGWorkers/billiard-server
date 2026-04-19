@@ -2,7 +2,9 @@ package handler
 
 import (
 	"net/http"
+	"strings"
 
+	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/tournament"
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
@@ -60,8 +62,12 @@ func (h *TournamentHandler) GetByID(c *gin.Context) {
 func (h *TournamentHandler) GetAll(c *gin.Context) {
 	clubID, _ := httpx.ParseOptionalID(c, "clubId")
 	participantID, _ := httpx.ParseOptionalID(c, "participantId")
+	status, ok := parseTournamentStatus(c)
+	if !ok {
+		return
+	}
 
-	tournaments, err := h.service.GetAll(clubID, participantID)
+	tournaments, err := h.service.GetAll(clubID, participantID, status)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -208,4 +214,19 @@ func (h *TournamentHandler) GetBracket(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, bracket)
+}
+
+func parseTournamentStatus(c *gin.Context) (*domain.TournamentStatus, bool) {
+	rawStatus := strings.TrimSpace(strings.ToLower(*httpx.OptionalString(c, "status")))
+	if rawStatus == "" {
+		return nil, true
+	}
+
+	status := domain.TournamentStatus(rawStatus)
+	if !domain.IsValidTournamentStatus(status) {
+		httpx.HandleError(c, httpx.ErrBadRequest("status must be one of: upcoming, ongoing, finished"))
+		return nil, false
+	}
+
+	return &status, true
 }

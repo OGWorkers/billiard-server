@@ -23,7 +23,7 @@ func (r *ClubRepository) Create(t *domain.Club) (*domain.Club, error) {
 	return t, nil
 }
 
-func (r *ClubRepository) GetAll(managerID *int64) ([]domain.Club, error) {
+func (r *ClubRepository) GetAll(managerID *int64, country, city *string) ([]domain.Club, error) {
 	var clubs []domain.Club
 
 	db := r.db.
@@ -31,6 +31,14 @@ func (r *ClubRepository) GetAll(managerID *int64) ([]domain.Club, error) {
 
 	if managerID != nil {
 		db = db.Scopes(scopes.ByManager(*managerID))
+	}
+
+	if country != nil {
+		db = db.Where("LOWER(country) = LOWER(?)", *country)
+	}
+
+	if city != nil {
+		db = db.Where("LOWER(city) = LOWER(?)", *city)
 	}
 
 	db = db.Preload("Managers")

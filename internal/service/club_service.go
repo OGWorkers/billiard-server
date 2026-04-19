@@ -42,9 +42,9 @@ func (s *ClubService) CreateClub(club *club.CreateClubRequest, creatorId int64) 
 	return &response, nil
 }
 
-func (s *ClubService) GetAll(clubID *int64) ([]club.ClubListResponse, error) {
+func (s *ClubService) GetAll(managerID *int64, country, city *string) ([]club.ClubListResponse, error) {
 
-	clubs, err := s.repo.GetAll(clubID)
+	clubs, err := s.repo.GetAll(managerID, country, city)
 	if err != nil {
 		return nil, err
 	}

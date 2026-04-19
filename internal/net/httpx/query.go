@@ -20,3 +20,12 @@ func ParseOptionalID(c *gin.Context, key string) (*int64, bool) {
 
 	return &id, true
 }
+
+func OptionalString(c *gin.Context, key string) *string {
+	value := c.Query(key)
+	if value == "" {
+		return nil
+	}
+
+	return &value
+}

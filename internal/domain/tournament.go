@@ -30,3 +30,12 @@ const (
 	TournamentStatusOngoing  TournamentStatus = "ongoing"
 	TournamentStatusFinished TournamentStatus = "finished"
 )
+
+func IsValidTournamentStatus(status TournamentStatus) bool {
+	switch status {
+	case TournamentStatusUpcoming, TournamentStatusOngoing, TournamentStatusFinished:
+		return true
+	default:
+		return false
+	}
+}

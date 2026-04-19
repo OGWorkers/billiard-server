@@ -23,7 +23,10 @@ func (r *TournamentRepository) Create(t *domain.Tournament) (*domain.Tournament,
 	return t, nil
 }
 
-func (r *TournamentRepository) GetAll(clubID, participantID *int64) ([]domain.Tournament, error) {
+func (r *TournamentRepository) GetAll(
+	clubID, participantID *int64,
+	status *domain.TournamentStatus,
+) ([]domain.Tournament, error) {
 	var tournaments []domain.Tournament
 
 	query := r.db.Preload("Club").Preload("Participants").Order("created_at DESC")
@@ -34,6 +37,10 @@ func (r *TournamentRepository) GetAll(clubID, participantID *int64) ([]domain.To
 
 	if participantID != nil {
 		query = query.Scopes(scopes.ByParticipant(*participantID))
+	}
+
+	if status != nil {
+		query = query.Where("status = ?", *status)
 	}
 
 	err := query.Find(&tournaments).Error

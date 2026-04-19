@@ -72,9 +72,12 @@ func (s *TournamentService) CreateTournament(
 	return &res, nil
 }
 
-func (s *TournamentService) GetAll(clubID, participantId *int64) ([]tournament.TournamentListResponse, error) {
+func (s *TournamentService) GetAll(
+	clubID, participantId *int64,
+	status *domain.TournamentStatus,
+) ([]tournament.TournamentListResponse, error) {
 
-	tours, err := s.repo.GetAll(clubID, participantId)
+	tours, err := s.repo.GetAll(clubID, participantId, status)
 	if err != nil {
 		return nil, err
 	}
