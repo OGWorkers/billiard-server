@@ -7,6 +7,8 @@ import (
 type User struct {
 	ID int64 `gorm:"primaryKey"`
 
+	Type UserType `gorm:"type:varchar(20);not null"`
+	
 	FirstName  string `gorm:"size:100;not null"`
 	LastName   string `gorm:"size:100;not null"`
 	MiddleName string `gorm:"size:100"`
@@ -45,8 +47,11 @@ const (
 )
 
 type UserRole string
+type UserType string
 
 const (
+	UserTypeIndividual UserType = "individual"
+	UserTypeLegal      UserType = "legal"
 	RoleUser  UserRole = "user"
 	RoleAdmin UserRole = "admin"
 )

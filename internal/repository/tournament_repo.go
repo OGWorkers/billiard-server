@@ -59,18 +59,60 @@ func (r *TournamentRepository) Delete(id int64) error {
 }
 
 func (r *TournamentRepository) AddPlayer(tournamentID, userID int64) error {
-	participant := domain.TournamentParticipant{
-		TournamentID: tournamentID,
-		UserID:       userID,
-		Status:       domain.PlayerRegistered,
-		RegisteredAt: time.Now(),
-	}
+	return r.db.Transaction(func(tx *gorm.DB) error {
 
-	return r.db.Create(&participant).Error
+		var maxSeed int
+		err := tx.Model(&domain.TournamentParticipant{}).
+			Where("tournament_id = ?", tournamentID).
+			Select("COALESCE(MAX(seed), 0)").
+			Scan(&maxSeed).Error
+		if err != nil {
+			return err
+		}
+
+		participant := domain.TournamentParticipant{
+			TournamentID: tournamentID,
+			UserID:       userID,
+			Seed:         maxSeed + 1,
+			Status:       domain.PlayerRegistered,
+			RegisteredAt: time.Now(),
+		}
+
+		return tx.Create(&participant).Error
+	})
 }
 
 func (r *TournamentRepository) RemovePlayer(tournamentID, userID int64) error {
-	return r.db.Where("tournament_id = ? AND user_id = ?", tournamentID, userID).Delete(&domain.TournamentParticipant{}).Error
+	return r.db.Transaction(func(tx *gorm.DB) error {
+
+		if err := tx.
+			Where("tournament_id = ? AND user_id = ?", tournamentID, userID).
+			Delete(&domain.TournamentParticipant{}).Error; err != nil {
+			return err
+		}
+
+		var participants []domain.TournamentParticipant
+
+		if err := tx.
+			Where("tournament_id = ?", tournamentID).
+			Order("seed ASC").
+			Find(&participants).Error; err != nil {
+			return err
+		}
+
+		for i := range participants {
+			newSeed := i + 1
+			if participants[i].Seed != newSeed {
+				if err := tx.Model(&domain.TournamentParticipant{}).
+					Where("id = ?", participants[i].ID).
+					Update("seed", newSeed).Error; err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	})
 }
 
 func (r *TournamentRepository) UpdateStatus(id int64, status string) error {
