@@ -11,21 +11,13 @@ import (
 	"billiard-server/internal/router"
 	"billiard-server/internal/service"
 	"log"
-	"os"
 	"path/filepath"
 
 	"github.com/joho/godotenv"
 )
 
 func getCountriesPath() string {
-	exe, err := os.Executable()
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	root := filepath.Join(filepath.Dir(exe), "..")
-
-	return filepath.Join(root, "data", "countries.json")
+	return filepath.Join("data", "countries.json")
 }
 
 func main() {
