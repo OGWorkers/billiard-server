@@ -130,8 +130,11 @@ func ToBracketResponse(bracket domain.Bracket, matches []domain.Match) tournamen
 	}
 
 	return tournament.BracketResponse{
-		Rounds:     rounds,
-		ThirdPlace: thirdPlace,
+		MatchesRule: string(bracket.MatchesRule),
+		TargetValue: bracket.TargetValue,
+		Type:        string(bracket.Type),
+		Rounds:      rounds,
+		ThirdPlace:  thirdPlace,
 	}
 }
 
