@@ -50,8 +50,8 @@ type UserRole string
 type UserType string
 
 const (
-	UserTypeIndividual UserType = "individual"
-	UserTypeLegal      UserType = "legal"
-	RoleUser           UserRole = "user"
-	RoleAdmin          UserRole = "admin"
+	UserTypePhysical  UserType = "physical"
+	UserTypeJuridical UserType = "juridical"
+	RoleUser          UserRole = "user"
+	RoleAdmin         UserRole = "admin"
 )
