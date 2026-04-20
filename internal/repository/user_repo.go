@@ -26,17 +26,22 @@ func (r *UserRepository) Create(tx *gorm.DB, u *domain.User) (*domain.User, erro
 
 func (r *UserRepository) GetByID(id int64) (*domain.User, error) {
 	var u domain.User
+	rankedStats := r.db.
+		Table("player_stats").
+		Select(`
+			player_stats.*,
+			RANK() OVER (
+				PARTITION BY player_stats.rating_category_id
+				ORDER BY player_stats.rating DESC, player_stats.user_id ASC
+			) AS rank
+		`)
 
 	err := r.db.
 		Preload("Clubs").
 		Preload("Stats", func(db *gorm.DB) *gorm.DB {
-			return db.Select(`
-				player_stats.*,
-				RANK() OVER (
-					PARTITION BY player_stats.rating_category_id
-					ORDER BY player_stats.rating DESC, player_stats.user_id ASC
-				) AS rank
-			`)
+			return db.
+				Table("(?) AS player_stats", rankedStats).
+				Select("player_stats.*")
 		}).
 		Preload("Stats.RatingCategory").
 		Preload("Settings").
