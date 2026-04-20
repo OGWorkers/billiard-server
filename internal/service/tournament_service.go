@@ -138,21 +138,25 @@ func (s *TournamentService) Update(
 
 	updates["updated_at"] = gorm.Expr("NOW()")
 
-	bracket := req.Bracket
+	var bracketUpdates = map[string]interface{}{}
 
-	bracketUpdates := map[string]interface{}{}
+	if req.Bracket != nil {
+		bracket := req.Bracket
 
-	if bracket.MatchesRule != nil {
-		bracketUpdates["matches_rule"] = *bracket.MatchesRule
-	}
-	if bracket.TargetValue != nil {
-		bracketUpdates["target_value"] = *bracket.TargetValue
-	}
-	if bracket.HasThirdPlace != nil {
-		bracketUpdates["has_third_place"] = *bracket.HasThirdPlace
-	}
-	if bracket.Type != nil {
-		bracketUpdates["type"] = *bracket.Type
+		if bracket.MatchesRule != nil {
+			bracketUpdates["matches_rule"] = *bracket.MatchesRule
+		}
+		if bracket.TargetValue != nil {
+			bracketUpdates["target_value"] = *bracket.TargetValue
+		}
+		if bracket.HasThirdPlace != nil {
+			bracketUpdates["has_third_place"] = *bracket.HasThirdPlace
+		}
+		if bracket.Type != nil {
+			bracketUpdates["type"] = *bracket.Type
+		}
+
+		bracketUpdates["updated_at"] = gorm.Expr("NOW()")
 	}
 
 	if (len(updates) + len(bracketUpdates)) == 0 {
