@@ -46,6 +46,7 @@ func ToUserProfile(u domain.User, countryName string) user.UserProfileResponse {
 
 		ratings = append(ratings, user.UserRatingResponse{
 			Category: s.RatingCategory.Name,
+			Rank:     s.Rank,
 
 			Rating: s.Rating,
 

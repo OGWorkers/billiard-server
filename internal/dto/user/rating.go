@@ -1,10 +1,13 @@
 package user
 
 type UserRatingResponse struct {
-	Category     string `json:"category"`
-	FirstPlaces  int64  `json:"firstPlaces"`
-	SecondPlaces int64  `json:"secondPlaces"`
-	ThirdPlaces  int64  `json:"thirdPlaces"`
+	Category string `json:"category"`
+
+	Rank int `json:"rank"`
+
+	FirstPlaces  int64 `json:"firstPlaces"`
+	SecondPlaces int64 `json:"secondPlaces"`
+	ThirdPlaces  int64 `json:"thirdPlaces"`
 
 	Rating int64 `json:"rating"`
 

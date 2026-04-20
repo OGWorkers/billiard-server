@@ -29,7 +29,15 @@ func (r *UserRepository) GetByID(id int64) (*domain.User, error) {
 
 	err := r.db.
 		Preload("Clubs").
-		Preload("Stats").
+		Preload("Stats", func(db *gorm.DB) *gorm.DB {
+			return db.Select(`
+				player_stats.*,
+				RANK() OVER (
+					PARTITION BY player_stats.rating_category_id
+					ORDER BY player_stats.rating DESC, player_stats.user_id ASC
+				) AS rank
+			`)
+		}).
 		Preload("Stats.RatingCategory").
 		Preload("Settings").
 		First(&u, id).Error

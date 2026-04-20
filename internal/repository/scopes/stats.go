@@ -2,6 +2,7 @@ package scopes
 
 import "gorm.io/gorm"
 
+// TODO: rework RANK() OVER (ORDER BY ps.rating DESC, u.id ASC) as rank
 func ScopeRatingLeaderboard(categoryID int64) func(db *gorm.DB) *gorm.DB {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.
