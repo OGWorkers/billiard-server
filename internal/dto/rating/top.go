@@ -6,7 +6,7 @@ type RatingTopResponse struct {
 	FirstName string `json:"firstName"`
 	LastName  string `json:"lastName"`
 
-	Rank string `json:"rank"`
+	Rank int `json:"rank"`
 
 	PhotoURL *string `json:"photoUrl,omitempty"`
 
