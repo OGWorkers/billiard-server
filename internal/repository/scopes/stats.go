@@ -12,11 +12,12 @@ func ScopeRatingLeaderboard(categoryID int64) func(db *gorm.DB) *gorm.DB {
 				u.first_name,
 				u.last_name,
 				u.photo_url,
-				u.country_code,
-				u.city,
+				ps.first_places,
+				ps.second_places,
+				ps.third_places,
 				ps.rating,
 				ps.wins,
-				ps.matches_played as matches,
+				ps.matches_played,
 				CASE 
 					WHEN ps.matches_played = 0 THEN 0
 					ELSE (ps.wins * 100 / ps.matches_played)
