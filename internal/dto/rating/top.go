@@ -8,9 +8,6 @@ type RatingTopResponse struct {
 
 	PhotoURL *string `json:"photoUrl,omitempty"`
 
-	Country string `json:"country"`
-	City    string `json:"city"`
-
 	FirstPlaces  int64 `json:"firstPlaces"`
 	SecondPlaces int64 `json:"secondPlaces"`
 	ThirdPlaces  int64 `json:"thirdPlaces"`
