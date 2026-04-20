@@ -138,20 +138,49 @@ func (s *TournamentService) Update(
 
 	updates["updated_at"] = gorm.Expr("NOW()")
 
-	if len(updates) == 0 {
+	bracket := req.Bracket
+
+	bracketUpdates := map[string]interface{}{}
+
+	if bracket.MatchesRule != nil {
+		bracketUpdates["matches_rule"] = *bracket.MatchesRule
+	}
+	if bracket.TargetValue != nil {
+		bracketUpdates["target_value"] = *bracket.TargetValue
+	}
+	if bracket.HasThirdPlace != nil {
+		bracketUpdates["has_third_place"] = *bracket.HasThirdPlace
+	}
+	if bracket.Type != nil {
+		bracketUpdates["type"] = *bracket.Type
+	}
+
+	if (len(updates) + len(bracketUpdates)) == 0 {
 		return nil, errors.New("nothing to update")
 	}
 
-	if err := s.repo.Update(id, updates); err != nil {
-		return nil, err
+	if len(updates) != 0 {
+		if err := s.repo.Update(id, updates); err != nil {
+			return nil, err
+		}
 	}
 
-	updatedTour, err := s.GetByID(id)
+	updatedTour, err := s.getTournamentByID(id)
 	if err != nil {
 		return nil, err
 	}
 
-	return &updatedTour, nil
+	var bracketID = updatedTour.Bracket.ID
+
+	if len(bracketUpdates) != 0 {
+		if err := s.bracketRepo.Update(bracketID, bracketUpdates); err != nil {
+			return nil, err
+		}
+	}
+
+	tResponse := mapper.ToTournamentResponse(updatedTour)
+
+	return &tResponse, nil
 }
 
 func (s *TournamentService) Delete(tournamentID int64, userID int64) error {

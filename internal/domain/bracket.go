@@ -13,8 +13,10 @@ type Bracket struct {
 	MatchesRule MatchesRule
 	TargetValue int
 
-	CreatedAt     time.Time
 	HasThirdPlace bool `gorm:"default:false"`
+
+	CreatedAt time.Time
+	UpdatedAt time.Time
 
 	Matches []Match `gorm:"foreignKey:BracketID;constraint:OnDelete:CASCADE"`
 }
