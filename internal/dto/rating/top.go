@@ -6,6 +6,8 @@ type RatingTopResponse struct {
 	FirstName string `json:"firstName"`
 	LastName  string `json:"lastName"`
 
+	Rank string `json:"rank"`
+
 	PhotoURL *string `json:"photoUrl,omitempty"`
 
 	Country string `json:"country"`

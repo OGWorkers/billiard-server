@@ -19,7 +19,8 @@ func ScopeRatingLeaderboard(categoryID int64) func(db *gorm.DB) *gorm.DB {
 				CASE 
 					WHEN ps.matches_played = 0 THEN 0
 					ELSE (ps.wins * 100 / ps.matches_played)
-				END as wins_procent
+				END as wins_procent,
+				RANK() OVER (ORDER BY ps.rating DESC, u.id ASC) as rank
 			`).
 			Joins(`
 				INNER JOIN player_stats ps 
