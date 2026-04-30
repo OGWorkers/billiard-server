@@ -138,6 +138,44 @@ func ToBracketResponse(bracket domain.Bracket, matches []domain.Match) tournamen
 	}
 }
 
+func ToApplicationModel(req *tournament.CreateApplicationRequest, userID int64) *domain.TournamentApplication {
+	return &domain.TournamentApplication{
+		TournamentID: req.TournamentID,
+		UserID:       userID,
+		FirstName:    req.FirstName,
+		LastName:     req.LastName,
+		MiddleName:   req.MiddleName,
+		BirthDate:    req.BirthDate,
+		Email:        req.Email,
+		Phone:        req.Phone,
+		Gender:       req.Gender,
+		CountryCode:  req.CountryCode,
+		City:         req.City,
+		Bio:          req.Bio,
+		Status:       domain.ApplicationStatusPending,
+	}
+}
+
+func ToApplicationResponse(app *domain.TournamentApplication) tournament.ApplicationResponse {
+	return tournament.ApplicationResponse{
+		ID:           app.ID,
+		TournamentID: app.TournamentID,
+		UserID:       app.UserID,
+		FirstName:    app.FirstName,
+		LastName:     app.LastName,
+		MiddleName:   app.MiddleName,
+		BirthDate:    app.BirthDate,
+		Email:        app.Email,
+		Phone:        app.Phone,
+		Gender:       app.Gender,
+		CountryCode:  app.CountryCode,
+		City:         app.City,
+		Bio:          app.Bio,
+		Status:       string(app.Status),
+		CreatedAt:    app.CreatedAt,
+	}
+}
+
 func safeInt(v *int) int {
 	if v == nil {
 		return 0

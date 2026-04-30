@@ -17,6 +17,10 @@ func (b *BracketBuilder) Build(
 	participants []domain.TournamentParticipant,
 	bracket domain.Bracket,
 ) []domain.Match {
+	if len(participants) < 2 {
+		return nil
+	}
+
 	sort.Slice(participants, func(i, j int) bool {
 		return participants[i].Seed < participants[j].Seed
 	})

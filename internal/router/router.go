@@ -13,6 +13,7 @@ func SetupRouter(
 	user *handler.UserHandler,
 	geo *geo.GeoHandler,
 	tour *handler.TournamentHandler,
+	tourApp *handler.TournamentApplicationHandler,
 	club *handler.ClubHandler,
 	rating *handler.PlayerStatsHandler,
 	stats *handler.StatsHandler,
@@ -27,6 +28,7 @@ func SetupRouter(
 	RegisterUserRoutes(api, user, jwt)
 	RegisterClubRoutes(api, club, jwt)
 	RegisterTournamentRoutes(api, tour, jwt)
+	RegisterTournamentApplicationRoutes(api, tourApp, jwt)
 	RegisterMatchRoutes(api, match, jwt)
 	RegisterStatsRoutes(api, stats)
 	RegisterRatingRoutes(api, rating)
