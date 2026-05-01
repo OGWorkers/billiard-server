@@ -119,7 +119,7 @@ func (s *AuthService) Register(req auth_dto.RegisterRequest) (user.UserProfileRe
 
 func (s *AuthService) Login(req auth_dto.LoginRequest) (string, string, user.UserProfileResponse, error) {
 	u, err := s.repo.GetByPhone(req.Phone)
-	if err != nil {
+	if err != nil || u == nil {
 		return "", "", user.UserProfileResponse{}, errors.New("invalid credentials")
 	}
 
