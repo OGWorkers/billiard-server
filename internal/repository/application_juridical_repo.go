@@ -24,12 +24,67 @@ func (r *ApplicationRepository) GetByID(id int64) (*domain.ApplicationJuridical,
 	return &app, err
 }
 
-func (r *ApplicationRepository) UpdateStatus(id int64, status domain.AppStatus) error {
-	return r.db.Model(&domain.ApplicationJuridical{}).Where("id = ?", id).Update("status", status).Error
+func (r *ApplicationRepository) UpdateStatusTx(tx *gorm.DB, id int64, status domain.AppStatus) error {
+	return tx.Model(&domain.ApplicationJuridical{}).Where("id = ?", id).Update("status", status).Error
 }
 
-func (r *ApplicationRepository) ListPending() ([]domain.ApplicationJuridical, error) {
+func (r *ApplicationRepository) List(status string, page, limit int) ([]domain.ApplicationJuridical, int64, error) {
+	q := r.db.Model(&domain.ApplicationJuridical{})
+	if status != "" {
+		q = q.Where("status = ?", status)
+	}
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 {
+		limit = 10
+	}
+	offset := (page - 1) * limit
+
+	find := r.db.Preload("User")
+	if status != "" {
+		find = find.Where("status = ?", status)
+	}
 	var apps []domain.ApplicationJuridical
-	err := r.db.Preload("User").Where("status = ?", domain.AppStatusPending).Find(&apps).Error
-	return apps, err
+	err := find.Order("id DESC").Offset(offset).Limit(limit).Find(&apps).Error
+	return apps, total, err
+}
+
+func (r *ApplicationRepository) CountApplications(status string) (int64, error) {
+	q := r.db.Model(&domain.ApplicationJuridical{})
+	if status != "" {
+		q = q.Where("status = ?", status)
+	}
+	var n int64
+	err := q.Count(&n).Error
+	return n, err
+}
+
+func (r *ApplicationRepository) HasPendingByUser(userID int64) (bool, error) {
+	var count int64
+	err := r.db.Model(&domain.ApplicationJuridical{}).
+		Where("user_id = ? AND status = ?", userID, domain.AppStatusPending).
+		Count(&count).Error
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
+func (r *ApplicationRepository) UpdateStatusWithComment(id int64, status domain.AppStatus, comment string) error {
+	return r.UpdateStatusWithCommentTx(r.db, id, status, comment)
+}
+
+func (r *ApplicationRepository) UpdateStatusWithCommentTx(tx *gorm.DB, id int64, status domain.AppStatus, comment string) error {
+	return tx.Model(&domain.ApplicationJuridical{}).
+		Where("id = ?", id).
+		Updates(map[string]interface{}{
+			"status":        status,
+			"admin_comment": comment,
+		}).Error
 }

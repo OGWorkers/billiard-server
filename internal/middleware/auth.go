@@ -1,9 +1,11 @@
 package middleware
 
 import (
-	"billiard-server/internal/auth/jwt"
 	"net/http"
 	"strings"
+
+	"billiard-server/internal/auth/jwt"
+	"billiard-server/internal/domain"
 
 	"github.com/gin-gonic/gin"
 )
@@ -26,7 +28,19 @@ func AuthMiddleware(jwtManager *jwt.Manager) gin.HandlerFunc {
 		}
 
 		c.Set("userID", claims.UserID)
+		c.Set("role", claims.Role)
 
+		c.Next()
+	}
+}
+
+func AdminOnly() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		role, _ := c.Get("role")
+		if role != string(domain.RoleAdmin) {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			return
+		}
 		c.Next()
 	}
 }

@@ -30,6 +30,7 @@ func main() {
 	db.AutoMigrate(
 		&domain.User{},
 		&domain.UserSettings{},
+		&domain.Notification{},
 		&domain.Club{},
 		&domain.Tournament{},
 		&domain.Match{},
@@ -57,13 +58,17 @@ func main() {
 	geoHandler := geo.NewGeoHandler(geoService)
 
 	userRepo := repository.NewUserRepository(db)
-	userService := service.NewUserService(userRepo, geoService)
+	notificationRepo := repository.NewNotificationRepository(db)
+	juridicalAppRepo := repository.NewApplicationRepository(db)
+	userService := service.NewUserService(userRepo, juridicalAppRepo, geoService)
+	notificationService := service.NewNotificationService(notificationRepo)
 
 	authService := service.NewAuthService(userRepo, userService, geoService, jwtManager, &cfg)
 
 	authHandler := handler.NewAuthHandler(authService, jwtManager, &cfg)
 
 	userHandler := handler.NewUserHandler(userService, &cfg)
+	notificationHandler := handler.NewNotificationHandler(notificationService)
 
 	clubRepo := repository.NewClubRepository(db)
 	clubService := service.NewClubService(clubRepo)
@@ -92,13 +97,16 @@ func main() {
 	statsService := service.NewStatsService(statsRepo, userRepo, clubRepo, tournamentRepo)
 	statsHandler := handler.NewStatsHandler(statsService)
 
+	adminService := service.NewAdminService(userRepo, juridicalAppRepo, notificationRepo, authService)
+	adminHandler := handler.NewAdminHandler(adminService)
+
 	if err := statsService.Refresh(); err != nil {
 		log.Fatal(err)
 	}
 
-	r := router.SetupRouter(authHandler, userHandler, geoHandler, tournamentHandler, appHandler,
-		clubHandler, ratingHandler, statsHandler, matchHandler,
-		jwtManager)
+	r := router.SetupRouter(authHandler, userHandler, notificationHandler, geoHandler, tournamentHandler, appHandler,
+		clubHandler, ratingHandler, statsHandler, matchHandler, jwtManager,
+		adminHandler)
 
 	r.Run(":8080")
 }

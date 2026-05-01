@@ -1,0 +1,31 @@
+package service
+
+import (
+	"errors"
+
+	"billiard-server/internal/domain"
+	"billiard-server/internal/repository"
+)
+
+type NotificationService struct {
+	repo *repository.NotificationRepository
+}
+
+func NewNotificationService(repo *repository.NotificationRepository) *NotificationService {
+	return &NotificationService{repo: repo}
+}
+
+func (s *NotificationService) ListByUser(userID int64) ([]domain.Notification, error) {
+	return s.repo.ListByUser(userID)
+}
+
+func (s *NotificationService) MarkAsRead(userID, id int64) error {
+	item, err := s.repo.GetByID(id)
+	if err != nil {
+		return err
+	}
+	if item.UserID != userID {
+		return errors.New("forbidden")
+	}
+	return s.repo.MarkAsRead(id)
+}

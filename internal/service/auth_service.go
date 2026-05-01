@@ -127,8 +127,8 @@ func (s *AuthService) Login(req auth_dto.LoginRequest) (string, string, user.Use
 		return "", "", user.UserProfileResponse{}, errors.New("invalid credentials")
 	}
 
-	access, _ := s.jwt.GenerateAccess(u.ID, s.cfg.AccessTTL)
-	refresh, _ := s.jwt.GenerateRefresh(u.ID, s.cfg.RefreshTTL)
+	access, _ := s.jwt.GenerateAccess(u.ID, string(u.Role), s.cfg.AccessTTL)
+	refresh, _ := s.jwt.GenerateRefresh(u.ID, string(u.Role), s.cfg.RefreshTTL)
 
 	var countryName = s.geo.GetCountryName(u.CountryCode)
 
@@ -153,4 +153,18 @@ func (s *AuthService) ChangePassword(userID int64, req auth_dto.ChangePasswordRe
 	return s.repo.Update(userID, map[string]interface{}{
 		"password_hash": hash,
 	})
+}
+
+func (s *AuthService) AdminLogin(email, password string) (string, error) {
+	user, err := s.repo.GetByEmail(email)
+	if err != nil || user == nil {
+		return "", errors.New("invalid credentials")
+	}
+	if user.Role != domain.RoleAdmin {
+		return "", errors.New("forbidden")
+	}
+	if !auth.CheckPassword(user.PasswordHash, password) {
+		return "", errors.New("invalid credentials")
+	}
+	return s.jwt.Generate(user.ID, string(user.Role), s.cfg.AccessTTL)
 }

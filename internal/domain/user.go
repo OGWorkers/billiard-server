@@ -31,7 +31,7 @@ type User struct {
 	OrganizationType string `gorm:"size:10""`
 	OrganizationCode string `gorm:"size:20"`
 
-	PasswordHash string `gorm:"size:255;not null"`
+	PasswordHash string `gorm:"size:255;not null" json:"-"`
 
 	Clubs []Club `gorm:"many2many:club_managers;"`
 

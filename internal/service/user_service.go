@@ -9,6 +9,7 @@ import (
 	"billiard-server/internal/geo"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/repository"
+	"errors"
 	"time"
 
 	"gorm.io/gorm"
@@ -16,12 +17,18 @@ import (
 
 type UserService struct {
 	repo       *repository.UserRepository
+	appRepo    *repository.ApplicationRepository
 	geoService *geo.GeoService
 }
 
-func NewUserService(r *repository.UserRepository, geo *geo.GeoService) *UserService {
+func NewUserService(
+	r *repository.UserRepository,
+	appRepo *repository.ApplicationRepository,
+	geo *geo.GeoService,
+) *UserService {
 	return &UserService{
 		repo:       r,
+		appRepo:    appRepo,
 		geoService: geo,
 	}
 }
@@ -70,7 +77,7 @@ func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
 
 	resp := mapper.ToUserProfile(*u, countryName)
 
-	mapper.ApplyUserPrivacy(&resp, &u.Settings)
+	// mapper.ApplyUserPrivacy(&resp, &u.Settings)
 
 	return resp, nil
 }
@@ -108,4 +115,38 @@ func (s *UserService) UpdateSettings(id int64, req user_settings.UserSettingsUpd
 	}
 
 	return mapper.ToUserSettingsResponse(settings), err
+}
+
+func (s *UserService) SubmitApplication(userID int64, req user.ApplicationRequest) (*domain.ApplicationJuridical, error) {
+	u, err := s.repo.GetByID(userID)
+	if err != nil {
+		return nil, err
+	}
+
+	if u.Type != domain.UserTypePhysical {
+		return nil, errors.New("only physical users can apply")
+	}
+
+	hasPending, err := s.appRepo.HasPendingByUser(userID)
+	if err != nil {
+		return nil, err
+	}
+	if hasPending {
+		return nil, errors.New("pending application already exists")
+	}
+
+	app := &domain.ApplicationJuridical{
+		UserID:           userID,
+		OrganizationName: req.OrganizationName,
+		OrganizationCode: req.OrganizationCode,
+		OrganizationType: req.OrganizationType,
+		ClubID:           req.ClubID,
+		Status:           domain.AppStatusPending,
+	}
+
+	if err := s.appRepo.Create(app); err != nil {
+		return nil, err
+	}
+
+	return app, nil
 }

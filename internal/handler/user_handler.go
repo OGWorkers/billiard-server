@@ -95,3 +95,30 @@ func (h *UserHandler) Me(c *gin.Context) {
 
 	c.JSON(200, res)
 }
+
+func (h *UserHandler) SubmitApplication(c *gin.Context) {
+	var req user.ApplicationRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	app, err := h.service.SubmitApplication(userID, req)
+	if err != nil {
+		switch err.Error() {
+		case "only physical users can apply", "pending application already exists":
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		}
+		return
+	}
+
+	c.JSON(http.StatusCreated, app)
+}
