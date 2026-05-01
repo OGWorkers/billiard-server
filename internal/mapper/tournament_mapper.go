@@ -71,16 +71,17 @@ func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
 
 func ToMatchResponse(m *domain.Match) match.MatchResponse {
 	return match.MatchResponse{
-		ID:          m.ID,
-		Player1ID:   m.Player1ID,
-		Player2ID:   m.Player2ID,
-		WinnerID:    m.WinnerID,
-		MatchOrder:  m.MatchOrder,
-		Score1:      safeInt(m.Player1Score),
-		Score2:      safeInt(m.Player2Score),
-		Type:        string(m.Type),
-		NextMatchID: m.NextMatchID,
-		Status:      string(m.Status),
+		ID:               m.ID,
+		Player1ID:        m.Player1ID,
+		Player2ID:        m.Player2ID,
+		WinnerID:         m.WinnerID,
+		MatchOrder:       m.MatchOrder,
+		Score1:           safeInt(m.Player1Score),
+		Score2:           safeInt(m.Player2Score),
+		Type:             string(m.Type),
+		NextMatchID:      m.NextMatchID,
+		NextLoserMatchID: m.NextLoserMatchID,
+		Status:           string(m.Status),
 	}
 }
 
@@ -95,37 +96,34 @@ func ToMatchResponses(matches []domain.Match) []match.MatchResponse {
 }
 
 func ToBracketResponse(bracket domain.Bracket, matches []domain.Match) tournament.BracketResponse {
+	if bracket.Type == domain.BracketDoubleElimination {
+		return toDoubleEliminationResponse(bracket, matches)
+	}
+	return toSingleEliminationResponse(bracket, matches)
+}
 
+func toSingleEliminationResponse(bracket domain.Bracket, matches []domain.Match) tournament.BracketResponse {
 	roundMap := make(map[int][]domain.Match)
-
 	var thirdPlace *match.MatchResponse
-
 	maxRound := 0
 
 	for _, m := range matches {
-
 		if m.Type == domain.MatchTypeThirdPlace {
 			tmp := ToMatchResponse(&m)
 			thirdPlace = &tmp
 			continue
 		}
-
 		roundMap[m.Round] = append(roundMap[m.Round], m)
-
 		if m.Round > maxRound {
 			maxRound = m.Round
 		}
 	}
 
 	rounds := make([]tournament.RoundResponse, 0, maxRound)
-
 	for r := 1; r <= maxRound; r++ {
-
-		matchesInRound := roundMap[r]
-
 		rounds = append(rounds, tournament.RoundResponse{
 			Round:   r,
-			Matches: ToMatchResponses(matchesInRound),
+			Matches: ToMatchResponses(roundMap[r]),
 		})
 	}
 
@@ -135,6 +133,57 @@ func ToBracketResponse(bracket domain.Bracket, matches []domain.Match) tournamen
 		Type:        string(bracket.Type),
 		Rounds:      rounds,
 		ThirdPlace:  thirdPlace,
+	}
+}
+
+func toDoubleEliminationResponse(bracket domain.Bracket, matches []domain.Match) tournament.BracketResponse {
+	wbRoundMap := make(map[int][]domain.Match)
+	lbRoundMap := make(map[int][]domain.Match)
+	var grandFinal *match.MatchResponse
+	maxWBRound := 0
+	maxLBRound := 0
+
+	for _, m := range matches {
+		switch m.Type {
+		case domain.MatchTypeWinners:
+			wbRoundMap[m.Round] = append(wbRoundMap[m.Round], m)
+			if m.Round > maxWBRound {
+				maxWBRound = m.Round
+			}
+		case domain.MatchTypeLosers:
+			lbRoundMap[m.Round] = append(lbRoundMap[m.Round], m)
+			if m.Round > maxLBRound {
+				maxLBRound = m.Round
+			}
+		case domain.MatchTypeFinal:
+			tmp := ToMatchResponse(&m)
+			grandFinal = &tmp
+		}
+	}
+
+	winnersRounds := make([]tournament.RoundResponse, 0, maxWBRound)
+	for r := 1; r <= maxWBRound; r++ {
+		winnersRounds = append(winnersRounds, tournament.RoundResponse{
+			Round:   r,
+			Matches: ToMatchResponses(wbRoundMap[r]),
+		})
+	}
+
+	losersRounds := make([]tournament.RoundResponse, 0, maxLBRound)
+	for r := 1; r <= maxLBRound; r++ {
+		losersRounds = append(losersRounds, tournament.RoundResponse{
+			Round:   r,
+			Matches: ToMatchResponses(lbRoundMap[r]),
+		})
+	}
+
+	return tournament.BracketResponse{
+		MatchesRule:   string(bracket.MatchesRule),
+		TargetValue:   bracket.TargetValue,
+		Type:          string(bracket.Type),
+		WinnersRounds: winnersRounds,
+		LosersRounds:  losersRounds,
+		Final:    grandFinal,
 	}
 }
 

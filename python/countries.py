@@ -4,7 +4,7 @@ import time
 
 USERNAME = "petya"
 
-COUNTRIES = ["KZ", "RU"]
+COUNTRIES = ["KZ"]
 
 ALLOWED_TYPES = {"PPLC", "PPLA", "PPLA2"}
 MIN_POPULATION = 100000

@@ -8,7 +8,8 @@ type MatchResponse struct {
 	WinnerID    *int64 `json:"winnerId"`
 	Score1      int    `json:"score1"`
 	Score2      int    `json:"score2"`
-	Type        string `json:"type"`
-	NextMatchID *int64 `json:"nextMatchId"`
-	Status      string `json:"status"`
+	Type             string `json:"type"`
+	NextMatchID      *int64 `json:"nextMatchId"`
+	NextLoserMatchID *int64 `json:"nextLoserMatchId"`
+	Status           string `json:"status"`
 }

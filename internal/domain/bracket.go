@@ -32,4 +32,5 @@ type BracketType string
 
 const (
 	BracketSingleElimination BracketType = "single_elimination"
+	BracketDoubleElimination BracketType = "double_elimination"
 )

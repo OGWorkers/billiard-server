@@ -6,8 +6,15 @@ type BracketResponse struct {
 	Type        string               `json:"type"`
 	MatchesRule string               `json:"matchesRule"`
 	TargetValue int                  `json:"targetValue"`
-	Rounds      []RoundResponse      `json:"rounds"`
-	ThirdPlace  *match.MatchResponse `json:"thirdPlace,omitempty"`
+
+	// single elimination
+	Rounds     []RoundResponse      `json:"rounds,omitempty"`
+	ThirdPlace *match.MatchResponse `json:"thirdPlace,omitempty"`
+
+	// double elimination
+	WinnersRounds []RoundResponse      `json:"winnersRounds,omitempty"`
+	LosersRounds  []RoundResponse      `json:"losersRounds,omitempty"`
+	Final    *match.MatchResponse `json:"final,omitempty"`
 }
 
 type RoundResponse struct {

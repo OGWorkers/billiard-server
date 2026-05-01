@@ -63,6 +63,22 @@ func (s *TournamentService) CreateTournament(
 		IsLocked:     false,
 	}
 
+	if req.Bracket != nil {
+		b := req.Bracket
+		if b.MatchesRule != nil {
+			bracket.MatchesRule = domain.MatchesRule(*b.MatchesRule)
+		}
+		if b.TargetValue != nil {
+			bracket.TargetValue = *b.TargetValue
+		}
+		if b.HasThirdPlace != nil {
+			bracket.HasThirdPlace = *b.HasThirdPlace
+		}
+		if b.Type != nil {
+			bracket.Type = domain.BracketType(*b.Type)
+		}
+	}
+
 	_, err = s.bracketRepo.CreateBracket(bracket)
 	if err != nil {
 		return nil, err
@@ -348,8 +364,14 @@ func (s *TournamentService) RebuildBracket(tournamentID int64) error {
 
 	matches := s.bracketBuilder.Build(participants, *bracket)
 
-	if err := s.matchRepo.ReplaceByBracketID(bracket.ID, matches); err != nil {
-		return err
+	if bracket.Type == domain.BracketDoubleElimination {
+		if err := s.matchRepo.ReplaceDoubleEliminationMatches(bracket.ID, matches); err != nil {
+			return err
+		}
+	} else {
+		if err := s.matchRepo.ReplaceByBracketID(bracket.ID, matches); err != nil {
+			return err
+		}
 	}
 
 	return nil

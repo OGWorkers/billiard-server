@@ -162,5 +162,9 @@ func (s *TournamentApplicationService) addApprovedPlayer(tournamentID, userID in
 	}
 
 	matches := s.bracketBuilder.Build(participants, *bracket)
+
+	if bracket.Type == domain.BracketDoubleElimination {
+		return s.matchRepo.ReplaceDoubleEliminationMatches(bracket.ID, matches)
+	}
 	return s.matchRepo.ReplaceByBracketID(bracket.ID, matches)
 }

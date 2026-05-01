@@ -68,8 +68,22 @@ func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Scor
 		return err
 	}
 
-	if updates["winner_id"] != nil && match.NextMatchID != nil {
-		return s.advanceWinner(match, updates["winner_id"].(int64))
+	if updates["winner_id"] != nil {
+		winnerID := updates["winner_id"].(int64)
+
+		if match.NextMatchID != nil {
+			if err := s.advanceWinner(match, winnerID); err != nil {
+				return err
+			}
+		}
+
+		if match.NextLoserMatchID != nil {
+			if loserID := loserOf(match, winnerID); loserID != nil {
+				if err := s.advanceLoser(match, *loserID); err != nil {
+					return err
+				}
+			}
+		}
 	}
 
 	return nil
@@ -82,7 +96,6 @@ func (s *MatchService) advanceWinner(match *domain.Match, winnerID int64) error 
 	}
 
 	updates := map[string]interface{}{}
-
 	if nextMatch.Player1ID == nil {
 		updates["player1_id"] = winnerID
 	} else {
@@ -90,6 +103,32 @@ func (s *MatchService) advanceWinner(match *domain.Match, winnerID int64) error 
 	}
 
 	return s.matchRepo.UpdateScores(nextMatch.ID, updates)
+}
+
+func (s *MatchService) advanceLoser(match *domain.Match, loserID int64) error {
+	lbMatch, err := s.matchRepo.GetByID(*match.NextLoserMatchID)
+	if err != nil {
+		return err
+	}
+
+	updates := map[string]interface{}{}
+	if lbMatch.Player1ID == nil {
+		updates["player1_id"] = loserID
+	} else {
+		updates["player2_id"] = loserID
+	}
+
+	return s.matchRepo.UpdateScores(lbMatch.ID, updates)
+}
+
+func loserOf(match *domain.Match, winnerID int64) *int64 {
+	if match.Player1ID != nil && *match.Player1ID != winnerID {
+		return match.Player1ID
+	}
+	if match.Player2ID != nil && *match.Player2ID != winnerID {
+		return match.Player2ID
+	}
+	return nil
 }
 
 func (s *MatchService) guardManager(matchID int64, userID int64) (*domain.Match, *domain.Tournament, error) {

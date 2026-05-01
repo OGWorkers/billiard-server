@@ -17,8 +17,9 @@ type Match struct {
 	Player1Score *int `gorm:"default:0"`
 	Player2Score *int `gorm:"default:0"`
 
-	Type        MatchType
-	NextMatchID *int64
+	Type             MatchType
+	NextMatchID      *int64
+	NextLoserMatchID *int64
 
 	Status MatchStatus `gorm:"type:varchar(20);index;default:upcoming"`
 
@@ -40,6 +41,9 @@ type MatchType string
 const (
 	MatchTypeNormal     MatchType = "normal"
 	MatchTypeThirdPlace MatchType = "third_place"
+	MatchTypeWinners MatchType = "winners"
+	MatchTypeLosers  MatchType = "losers"
+	MatchTypeFinal   MatchType = "final"
 )
 
 func (m *Match) DetermineWinnerByScore() {
