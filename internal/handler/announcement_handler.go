@@ -1,0 +1,216 @@
+package handler
+
+import (
+	"net/http"
+	"strconv"
+
+	"billiard-server/internal/dto/announcement"
+	"billiard-server/internal/net/httpx"
+	"billiard-server/internal/service"
+
+	"github.com/gin-gonic/gin"
+)
+
+type AnnouncementHandler struct {
+	service *service.AnnouncementService
+}
+
+func NewAnnouncementHandler(s *service.AnnouncementService) *AnnouncementHandler {
+	return &AnnouncementHandler{service: s}
+}
+
+func (h *AnnouncementHandler) Create(c *gin.Context) {
+	var req announcement.CreateAnnouncementRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	created, err := h.service.Create(&req, userID)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusCreated, created)
+}
+
+func (h *AnnouncementHandler) GetAll(c *gin.Context) {
+	q, ok := parseAnnouncementListQuery(c)
+	if !ok {
+		return
+	}
+
+	res, err := h.service.List(q)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *AnnouncementHandler) GetMy(c *gin.Context) {
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	q, ok := parseAnnouncementListQuery(c)
+	if !ok {
+		return
+	}
+
+	q.SellerID = &userID
+
+	res, err := h.service.List(q)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *AnnouncementHandler) GetByID(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	res, err := h.service.GetByID(id)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *AnnouncementHandler) Update(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	var req announcement.UpdateAnnouncementRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	updated, err := h.service.Update(id, userID, req)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, updated)
+}
+
+func (h *AnnouncementHandler) UpdateStatus(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	var req announcement.UpdateStatusRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.service.UpdateStatus(id, userID, req.Status); err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.Status(http.StatusOK)
+}
+
+func (h *AnnouncementHandler) Delete(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	if err := h.service.Delete(id, userID); err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}
+
+func parseAnnouncementListQuery(c *gin.Context) (announcement.ListQuery, bool) {
+	q := announcement.ListQuery{}
+
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	q.Page = page
+	q.Limit = limit
+
+	sellerID, ok := httpx.ParseOptionalID(c, "sellerId")
+	if !ok {
+		return q, false
+	}
+	q.SellerID = sellerID
+
+	q.Category = httpx.OptionalString(c, "category")
+	q.Subcategory = httpx.OptionalString(c, "subcategory")
+	q.Status = httpx.OptionalString(c, "status")
+	q.Condition = httpx.OptionalString(c, "condition")
+	q.CountryCode = httpx.OptionalString(c, "countryCode")
+	q.City = httpx.OptionalString(c, "city")
+	q.Search = httpx.OptionalString(c, "search")
+
+	priceMin, ok := parseOptionalFloat(c, "priceMin")
+	if !ok {
+		return q, false
+	}
+	q.PriceMin = priceMin
+
+	priceMax, ok := parseOptionalFloat(c, "priceMax")
+	if !ok {
+		return q, false
+	}
+	q.PriceMax = priceMax
+
+	return q, true
+}
+
+func parseOptionalFloat(c *gin.Context, key string) (*float64, bool) {
+	val := c.Query(key)
+	if val == "" {
+		return nil, true
+	}
+
+	f, err := strconv.ParseFloat(val, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": key + " must be a number"})
+		return nil, false
+	}
+
+	return &f, true
+}

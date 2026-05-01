@@ -19,10 +19,19 @@ func SetupRouter(
 	rating *handler.PlayerStatsHandler,
 	stats *handler.StatsHandler,
 	match *handler.MatchHandler,
+	announcement *handler.AnnouncementHandler,
+	upload *handler.UploadHandler,
 	jwt *jwt.Manager,
 	adminHandler *handler.AdminHandler,
+	uploadsDir string,
+	uploadsURLPrefix string,
+	maxUploadSize int64,
 ) *gin.Engine {
 	r := gin.Default()
+
+	r.MaxMultipartMemory = maxUploadSize
+
+	r.Static(uploadsURLPrefix, uploadsDir)
 
 	api := r.Group("/api")
 
@@ -35,6 +44,8 @@ func SetupRouter(
 	RegisterMatchRoutes(api, match, jwt)
 	RegisterStatsRoutes(api, stats)
 	RegisterRatingRoutes(api, rating)
+	RegisterAnnouncementRoutes(api, announcement, jwt)
+	RegisterUploadRoutes(api, upload, jwt)
 
 	RegisterAdminRoutes(api, adminHandler, jwt)
 
