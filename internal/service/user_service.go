@@ -32,7 +32,7 @@ func (s *UserService) CreateUser(req auth_dto.RegisterRequest, passwordHash stri
 
 	err := s.repo.WithTx(func(tx *gorm.DB) error {
 
-		userModel := mapper.ToUserModel(req, passwordHash, time.Now())
+		userModel := mapper.ToUserModel(req, passwordHash, time.Now(), domain.UserType(req.UserType))
 
 		created, err := s.repo.Create(tx, userModel)
 		if err != nil {
@@ -107,5 +107,5 @@ func (s *UserService) UpdateSettings(id int64, req user_settings.UserSettingsUpd
 		return user_settings.UserSettingsRespose{}, err
 	}
 
-	return mapper.ToUserSettingsResponse(settings), nil
+	return mapper.ToUserSettingsResponse(settings), err
 }

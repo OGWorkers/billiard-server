@@ -9,9 +9,9 @@ import (
 	"time"
 )
 
-func ToUserModel(req auth_dto.RegisterRequest, passwordHash string, createdAt time.Time) *domain.User {
+func ToUserModel(req auth_dto.RegisterRequest, passwordHash string, createdAt time.Time, userType domain.UserType) *domain.User {
 	return &domain.User{
-		Type:         domain.UserType(req.UserType),
+        Type:         userType,
 		FirstName:    req.FirstName,
 		LastName:     req.LastName,
 		MiddleName:   req.MiddleName,
@@ -25,6 +25,10 @@ func ToUserModel(req auth_dto.RegisterRequest, passwordHash string, createdAt ti
 		PasswordHash: passwordHash,
 		CreatedAt:    createdAt,
 		UpdatedAt:    createdAt,
+
+		OrganizationName:  req.OrganizationName,
+		OrganizationType:  req.OrganizationType,
+		OrganizationCode:  req.OrganizationCode,
 	}
 }
 

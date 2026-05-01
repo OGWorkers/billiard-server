@@ -132,3 +132,22 @@ func (r *UserRepository) InitSettings(tx *gorm.DB, userID int64) error {
 func (r *UserRepository) WithTx(fn func(tx *gorm.DB) error) error {
 	return r.db.Transaction(fn)
 }
+
+func (r *UserRepository) Transaction(fn func(txRepo *UserRepository) error) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		txRepo := &UserRepository{db: tx}
+		return fn(txRepo)
+	})
+}
+
+func (r *UserRepository) CreateApplication(app *domain.ApplicationJuridical) error {
+	return r.db.Create(app).Error
+}
+
+func (r *UserRepository) AddUserToClub(userID int64, clubID int64) error {
+	return r.db.Exec("INSERT INTO user_clubs (user_id, club_id) VALUES (?, ?)", userID, clubID).Error
+}
+
+func (r *UserRepository) GetDB() *gorm.DB {
+	return r.db
+}

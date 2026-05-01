@@ -19,13 +19,17 @@ type User struct {
 
 	Role UserRole `gorm:"type:varchar(20);default:'user';not null"`
 
-	Email string `gorm:"size:255;uniqueIndex;not null"`
+	Email string `gorm:"size:255;uniqueIndex"`
 	Phone string `gorm:"size:20;uniqueIndex;not null"`
 
 	Gender Gender `gorm:"type:varchar(10);not null"`
 
 	CountryCode string `gorm:"size:100;not null"`
 	City        string `gorm:"size:100;not null"`
+
+	OrganizationName string `gorm:"size:100"`
+	OrganizationType string `gorm:"size:10""`
+	OrganizationCode string `gorm:"size:20"`
 
 	PasswordHash string `gorm:"size:255;not null"`
 
@@ -37,6 +41,8 @@ type User struct {
 	Stats []PlayerStats `gorm:"foreignKey:UserID"`
 
 	Settings UserSettings `gorm:"constraint:OnDelete:CASCADE;"`
+
+
 }
 
 type Gender string

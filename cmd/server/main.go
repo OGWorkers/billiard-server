@@ -39,6 +39,7 @@ func main() {
 		&domain.RatingCategory{},
 		&domain.PlayerStats{},
 		&domain.Stats{},
+		&domain.ApplicationJuridical{},
 	)
 
 	if err := database.SeedDefaults(db); err != nil {
