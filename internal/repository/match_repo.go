@@ -99,6 +99,10 @@ func (r *MatchRepository) ReplaceByBracketID(bracketID int64, newMatches []domai
 	})
 }
 
+func (r *MatchRepository) DeleteByBracketID(bracketID int64) error {
+	return r.db.Where("bracket_id = ?", bracketID).Delete(&domain.Match{}).Error
+}
+
 func (r *MatchRepository) GetByID(id int64) (*domain.Match, error) {
 	var t domain.Match
 	err := r.db.First(&t, id).Error

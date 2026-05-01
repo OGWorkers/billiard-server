@@ -196,6 +196,9 @@ func (s *TournamentService) Update(
 		if err := s.bracketRepo.Update(bracketID, bracketUpdates); err != nil {
 			return nil, err
 		}
+		if err := s.RebuildBracket(id); err != nil {
+			return nil, err
+		}
 	}
 
 	tResponse := mapper.ToTournamentResponse(updatedTour)
@@ -363,6 +366,14 @@ func (s *TournamentService) RebuildBracket(tournamentID int64) error {
 	}
 
 	matches := s.bracketBuilder.Build(participants, *bracket)
+
+	if err := s.matchRepo.DeleteByBracketID(bracket.ID); err != nil {
+		return err
+	}
+
+	if len(matches) == 0 {
+		return nil
+	}
 
 	if bracket.Type == domain.BracketDoubleElimination {
 		if err := s.matchRepo.ReplaceDoubleEliminationMatches(bracket.ID, matches); err != nil {
