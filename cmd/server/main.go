@@ -6,6 +6,7 @@ import (
 	"billiard-server/internal/database"
 	"billiard-server/internal/domain"
 	"billiard-server/internal/geo"
+	"billiard-server/internal/geocoding"
 	"billiard-server/internal/handler"
 	"billiard-server/internal/repository"
 	"billiard-server/internal/router"
@@ -24,6 +25,8 @@ func main() {
 	godotenv.Load()
 
 	cfg := config.Load()
+
+	geoClient := geocoding.NewClient(cfg.GeocodingUserAgent)
 
 	db := database.NewPostgres()
 
@@ -77,8 +80,9 @@ func main() {
 	notificationHandler := handler.NewNotificationHandler(notificationService)
 
 	clubRepo := repository.NewClubRepository(db)
-	clubService := service.NewClubService(clubRepo)
+	clubService := service.NewClubService(clubRepo, geoClient)
 	clubHandler := handler.NewClubHandler(clubService)
+	geocodeHandler := handler.NewGeocodeHandler(geoClient)
 
 	clubInvRepo := repository.NewClubManagerInvitationRepository(db)
 	clubManagerInvitationService := service.NewClubManagerInvitationService(
@@ -142,7 +146,7 @@ func main() {
 	}
 
 	r := router.SetupRouter(authHandler, userHandler, notificationHandler, geoHandler, tournamentHandler, appHandler,
-		clubHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, jwtManager,
+		clubHandler, geocodeHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, jwtManager,
 		adminHandler, cfg.UploadsDir, cfg.UploadsURLPrefix, cfg.MaxUploadSize)
 
 	r.Run(":8080")

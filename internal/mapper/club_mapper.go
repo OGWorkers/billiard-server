@@ -5,21 +5,22 @@ import (
 	"billiard-server/internal/dto/club"
 	"billiard-server/internal/dto/tournament"
 	"billiard-server/internal/dto/user"
+	"strings"
 	"time"
 )
 
-func ToClubModel(c club.CreateClubRequest, userId int64, createdAt time.Time) *domain.Club {
+func ToClubModel(c club.CreateClubRequest, userId int64, createdAt time.Time, lat, lng *float64) *domain.Club {
 	return &domain.Club{
-		Name:        c.Name,
+		Name:        strings.TrimSpace(c.Name),
 		Description: c.Description,
 		Managers: []domain.User{
 			{ID: userId},
 		},
-		Country:      c.Country,
-		City:         c.City,
-		Address:      c.Address,
-		Latitude:     c.Latitude,
-		Longitude:    c.Longitude,
+		Country:      strings.TrimSpace(c.Country),
+		City:         strings.TrimSpace(c.City),
+		Address:      strings.TrimSpace(c.Address),
+		Latitude:     lat,
+		Longitude:    lng,
 		TablesCount:  c.TablesCount,
 		ContactPhone: c.ContactPhone,
 		CreatedAt:    createdAt,

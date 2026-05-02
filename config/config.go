@@ -15,6 +15,9 @@ type Config struct {
 	UploadsDir       string
 	UploadsURLPrefix string
 	MaxUploadSize    int64
+
+	// User-Agent для Nominatim (обязателен по правилам использования OSM).
+	GeocodingUserAgent string
 }
 
 func Load() Config {
@@ -26,6 +29,8 @@ func Load() Config {
 		UploadsDir:       envOr("UPLOADS_DIR", "data/uploads"),
 		UploadsURLPrefix: envOr("UPLOADS_URL_PREFIX", "/static/uploads"),
 		MaxUploadSize:    parseInt64("MAX_UPLOAD_SIZE", 10*1024*1024),
+
+		GeocodingUserAgent: envOr("GEOCODING_USER_AGENT", ""),
 	}
 }
 

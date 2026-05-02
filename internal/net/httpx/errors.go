@@ -62,3 +62,19 @@ func ErrUnAuth() *AppError {
 		Status:  http.StatusUnauthorized,
 	}
 }
+
+func ErrGeocodeAddressNotFound() *AppError {
+	return &AppError{
+		Code:    "geocode_not_found",
+		Message: "адрес не найден",
+		Status:  http.StatusBadRequest,
+	}
+}
+
+func ErrGeocodeUnavailable() *AppError {
+	return &AppError{
+		Code:    "geocode_unavailable",
+		Message: "геокодирование временно недоступно",
+		Status:  http.StatusServiceUnavailable,
+	}
+}

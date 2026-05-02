@@ -32,11 +32,20 @@ func (h *ClubHandler) Create(c *gin.Context) {
 
 	created, err := h.service.CreateClub(&t, userID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httpx.HandleError(c, err)
 		return
 	}
 
 	c.JSON(http.StatusCreated, created)
+}
+
+func (h *ClubHandler) GetMap(c *gin.Context) {
+	list, err := h.service.GetMapMarkers()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, list)
 }
 
 func (h *ClubHandler) GetAll(c *gin.Context) {

@@ -12,6 +12,7 @@ func RegisterClubRoutes(api *gin.RouterGroup, h *handler.ClubHandler, inv *handl
 	clubs := api.Group("/clubs")
 
 	clubs.GET("", h.GetAll)
+	clubs.GET("/map", h.GetMap)
 	clubs.GET("/:id", h.GetByID)
 
 	auth := clubs.Group("")

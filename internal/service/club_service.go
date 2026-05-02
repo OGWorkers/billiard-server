@@ -3,10 +3,13 @@ package service
 import (
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/club"
+	"billiard-server/internal/geocoding"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/repository"
+	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -14,23 +17,60 @@ import (
 
 type ClubService struct {
 	repo *repository.ClubRepository
+	geo  *geocoding.Client
 }
 
-func NewClubService(r *repository.ClubRepository) *ClubService {
-	return &ClubService{repo: r}
+func NewClubService(r *repository.ClubRepository, geo *geocoding.Client) *ClubService {
+	return &ClubService{repo: r, geo: geo}
 }
 
-func (s *ClubService) CreateClub(club *club.CreateClubRequest, creatorId int64) (*club.ClubResponse, error) {
-	existing, err := s.repo.GetByName(club.Name)
+func locationPartsEqual(country, city, address, mergedCountry, mergedCity, mergedAddress string) bool {
+	return strings.EqualFold(strings.TrimSpace(country), strings.TrimSpace(mergedCountry)) &&
+		strings.EqualFold(strings.TrimSpace(city), strings.TrimSpace(mergedCity)) &&
+		strings.EqualFold(strings.TrimSpace(address), strings.TrimSpace(mergedAddress))
+}
+
+func (s *ClubService) CreateClub(req *club.CreateClubRequest, creatorID int64) (*club.ClubResponse, error) {
+	ctx := context.Background()
+
+	name := strings.TrimSpace(req.Name)
+	address := strings.TrimSpace(req.Address)
+
+	dup, err := s.repo.ExistsSameNormalizedNameAndAddress(name, address)
 	if err != nil {
 		return nil, err
 	}
-
-	if existing != nil && existing.ID != 0 {
-		return nil, errors.New("club already exists")
+	if dup {
+		return nil, httpx.ErrBadRequest("клуб с таким названием и адресом уже существует")
 	}
 
-	clubModel := mapper.ToClubModel(*club, creatorId, time.Now())
+	country := strings.TrimSpace(req.Country)
+	city := strings.TrimSpace(req.City)
+
+	var latPtr, lngPtr *float64
+
+	if req.Latitude != nil && req.Longitude != nil {
+		if err := geocoding.ValidatePair(*req.Latitude, *req.Longitude); err != nil {
+			return nil, httpx.ErrBadRequest("некорректные координаты")
+		}
+		la := *req.Latitude
+		lo := *req.Longitude
+		latPtr = &la
+		lngPtr = &lo
+	} else if req.Latitude != nil || req.Longitude != nil {
+		return nil, httpx.ErrBadRequest("укажите и широту, и долготу, либо не задавайте координаты вручную")
+	} else {
+		q := geocoding.ComposeQuery(country, city, address)
+		lat, lng, err := s.geo.Geocode(ctx, q)
+		if err != nil {
+			return nil, geocoding.MapToAppError(err)
+		}
+		latPtr = &lat
+		lngPtr = &lng
+	}
+
+	now := time.Now()
+	clubModel := mapper.ToClubModel(*req, creatorID, now, latPtr, lngPtr)
 
 	created, err := s.repo.Create(clubModel)
 	if err != nil {
@@ -38,8 +78,28 @@ func (s *ClubService) CreateClub(club *club.CreateClubRequest, creatorId int64) 
 	}
 
 	response := mapper.ToClubResponse(created)
-
 	return &response, nil
+}
+
+func (s *ClubService) GetMapMarkers() ([]club.MapMarker, error) {
+	clubs, err := s.repo.ListWithCoordinates()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]club.MapMarker, 0, len(clubs))
+	for i := range clubs {
+		c := &clubs[i]
+		if c.Latitude == nil || c.Longitude == nil {
+			continue
+		}
+		out = append(out, club.MapMarker{
+			ID:        c.ID,
+			Name:      c.Name,
+			Latitude:  *c.Latitude,
+			Longitude: *c.Longitude,
+		})
+	}
+	return out, nil
 }
 
 func (s *ClubService) GetAll(managerID *int64, country, city *string) ([]club.ClubListResponse, error) {
@@ -61,6 +121,9 @@ func (s *ClubService) GetAll(managerID *int64, country, city *string) ([]club.Cl
 func (s *ClubService) GetByID(id int64) (club.ClubResponse, error) {
 	t, err := s.repo.GetByID(id)
 	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return club.ClubResponse{}, httpx.ErrNotFound("club")
+		}
 		return club.ClubResponse{}, err
 	}
 
@@ -68,19 +131,74 @@ func (s *ClubService) GetByID(id int64) (club.ClubResponse, error) {
 }
 
 func (s *ClubService) Update(id int64, userID int64, req club.UpdateClubRequest) (*club.ClubResponse, error) {
-	club, err := s.repo.GetByID(id)
+	ctx := context.Background()
+
+	row, err := s.repo.GetByID(id)
 	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, httpx.ErrNotFound("club")
+		}
 		return nil, err
 	}
 
-	if !isClubManager(club, userID) {
+	if !isClubManager(row, userID) {
 		return nil, httpx.ErrForbidden()
+	}
+
+	mergedCountry := row.Country
+	if req.Country != nil {
+		mergedCountry = strings.TrimSpace(*req.Country)
+	}
+	mergedCity := row.City
+	if req.City != nil {
+		mergedCity = strings.TrimSpace(*req.City)
+	}
+	mergedAddress := row.Address
+	if req.Address != nil {
+		mergedAddress = strings.TrimSpace(*req.Address)
+	}
+
+	locChanged := !locationPartsEqual(row.Country, row.City, row.Address, mergedCountry, mergedCity, mergedAddress)
+
+	manualBoth := req.Latitude != nil && req.Longitude != nil
+	if (req.Latitude != nil) != (req.Longitude != nil) {
+		return nil, httpx.ErrBadRequest("укажите и широту, и долготу")
 	}
 
 	updates := map[string]interface{}{}
 
+	if locChanged {
+		q := geocoding.ComposeQuery(mergedCountry, mergedCity, mergedAddress)
+		lat, lng, err := s.geo.Geocode(ctx, q)
+		if err != nil {
+			return nil, geocoding.MapToAppError(err)
+		}
+		updates["latitude"] = lat
+		updates["longitude"] = lng
+		updates["country"] = mergedCountry
+		updates["city"] = mergedCity
+		updates["address"] = mergedAddress
+	} else {
+		if req.Country != nil {
+			updates["country"] = mergedCountry
+		}
+		if req.City != nil {
+			updates["city"] = mergedCity
+		}
+		if req.Address != nil {
+			updates["address"] = mergedAddress
+		}
+		if manualBoth {
+			if err := geocoding.ValidatePair(*req.Latitude, *req.Longitude); err != nil {
+				return nil, httpx.ErrBadRequest("некорректные координаты")
+			}
+			updates["latitude"] = *req.Latitude
+			updates["longitude"] = *req.Longitude
+		}
+	}
+
 	if req.Name != nil {
-		updates["name"] = *req.Name
+		updates["name"] = strings.TrimSpace(*req.Name)
 	}
 
 	if req.Description != nil {
@@ -91,25 +209,6 @@ func (s *ClubService) Update(id int64, userID int64, req club.UpdateClubRequest)
 		updates["photoUrl"] = *req.PhotoURL
 	}
 
-	if req.Country != nil {
-		updates["country"] = *req.Country
-	}
-
-	if req.City != nil {
-		updates["city"] = *req.City
-	}
-
-	if req.Address != nil {
-		updates["address"] = *req.Address
-	}
-
-	if req.Latitude != nil {
-		updates["latitude"] = *req.Latitude
-	}
-	if req.Longitude != nil {
-		updates["longitude"] = *req.Longitude
-	}
-
 	if req.TablesCount != nil {
 		updates["tables_count"] = *req.TablesCount
 	}
@@ -118,11 +217,11 @@ func (s *ClubService) Update(id int64, userID int64, req club.UpdateClubRequest)
 		updates["contact_phone"] = *req.ContactPhone
 	}
 
-	updates["updated_at"] = gorm.Expr("NOW()")
-
 	if len(updates) == 0 {
-		return nil, errors.New("nothing to update")
+		return nil, httpx.ErrBadRequest("nothing to update")
 	}
+
+	updates["updated_at"] = gorm.Expr("NOW()")
 
 	if err := s.repo.Update(id, updates); err != nil {
 		return nil, err
@@ -137,12 +236,15 @@ func (s *ClubService) Update(id int64, userID int64, req club.UpdateClubRequest)
 }
 
 func (s *ClubService) Delete(id int64, userID int64) error {
-	club, err := s.repo.GetByID(id)
+	clubRow, err := s.repo.GetByID(id)
 	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return httpx.ErrNotFound("club")
+		}
 		return err
 	}
 
-	if !isClubManager(club, userID) {
+	if !isClubManager(clubRow, userID) {
 		return httpx.ErrForbidden()
 	}
 
@@ -150,12 +252,12 @@ func (s *ClubService) Delete(id int64, userID int64) error {
 }
 
 func (s *ClubService) RemoveManager(id int64, userID int64, addManagerUserId int64) error {
-	club, err := s.repo.GetByID(id)
+	clubRow, err := s.repo.GetByID(id)
 	if err != nil {
 		return err
 	}
 
-	if !isClubManager(club, userID) {
+	if !isClubManager(clubRow, userID) {
 		return httpx.ErrForbidden()
 	}
 

@@ -8,11 +8,11 @@ type ClubResponse struct {
 
 	Managers []ClubManagerDTO `json:"managers,omitempty"`
 
-	Country   string  `json:"country"`
-	City      string  `json:"city"`
-	Address   string  `json:"address"`
-	Latitude  float64 `json:"latitude"`
-	Longitude float64 `json:"longitude"`
+	Country   string   `json:"country"`
+	City      string   `json:"city"`
+	Address   string   `json:"address"`
+	Latitude  *float64 `json:"latitude,omitempty"`
+	Longitude *float64 `json:"longitude,omitempty"`
 
 	TablesCount int `json:"tablesCount"`
 

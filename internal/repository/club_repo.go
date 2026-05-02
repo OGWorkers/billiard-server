@@ -101,3 +101,26 @@ func (r *ClubRepository) Count() (int64, error) {
 func (r *ClubRepository) GetByName(name string) (*domain.Club, error) {
 	return dbutil.FirstPtr[domain.Club](r.db, "name = ?", name)
 }
+
+// ExistsSameNormalizedNameAndAddress — дубликат по названию и адресу (без учёта регистра и краевых пробелов).
+func (r *ClubRepository) ExistsSameNormalizedNameAndAddress(name, address string) (bool, error) {
+	var n int64
+	err := r.db.Model(&domain.Club{}).
+		Where("LOWER(TRIM(name)) = LOWER(TRIM(?)) AND LOWER(TRIM(address)) = LOWER(TRIM(?))", name, address).
+		Count(&n).Error
+	if err != nil {
+		return false, err
+	}
+	return n > 0, nil
+}
+
+// ListWithCoordinates — клубы с заданными координатами (для карты).
+func (r *ClubRepository) ListWithCoordinates() ([]domain.Club, error) {
+	var clubs []domain.Club
+	err := r.db.Model(&domain.Club{}).
+		Select("id", "name", "latitude", "longitude").
+		Where("latitude IS NOT NULL AND longitude IS NOT NULL").
+		Order("id ASC").
+		Find(&clubs).Error
+	return clubs, err
+}
