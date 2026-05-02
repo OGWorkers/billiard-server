@@ -38,6 +38,7 @@ func ToClubResponse(c *domain.Club) club.ClubResponse {
 
 	return club.ClubResponse{
 		ID:           c.ID,
+		Slug:         c.Slug,
 		Name:         c.Name,
 		Description:  c.Description,
 		PhotoURL:     c.PhotoURL,
@@ -55,6 +56,7 @@ func ToClubResponse(c *domain.Club) club.ClubResponse {
 func ToClubList(c *domain.Club) club.ClubListResponse {
 	return club.ClubListResponse{
 		ID:           c.ID,
+		Slug:         c.Slug,
 		Name:         c.Name,
 		Description:  c.Description,
 		PhotoURL:     c.PhotoURL,

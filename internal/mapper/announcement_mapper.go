@@ -41,6 +41,7 @@ func ToAnnouncementResponse(a *domain.Announcement) announcement.AnnouncementRes
 
 	return announcement.AnnouncementResponse{
 		ID:              a.ID,
+		Slug:            a.Slug,
 		Title:           a.Title,
 		Description:     a.Description,
 		Price:           a.Price,
@@ -71,6 +72,7 @@ func ToAnnouncementListItem(a *domain.Announcement) announcement.AnnouncementLis
 
 	return announcement.AnnouncementListItem{
 		ID:              a.ID,
+		Slug:            a.Slug,
 		Title:           a.Title,
 		Description:     a.Description,
 		Price:           a.Price,

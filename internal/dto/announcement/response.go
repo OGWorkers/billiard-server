@@ -10,7 +10,8 @@ type AnnouncementSellerDTO struct {
 }
 
 type AnnouncementResponse struct {
-	ID int64 `json:"id"`
+	ID   int64  `json:"id"`
+	Slug string `json:"slug"`
 
 	Title       string `json:"title"`
 	Description string `json:"description"`

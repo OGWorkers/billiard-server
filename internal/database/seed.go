@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"billiard-server/internal/domain"
+	"billiard-server/internal/pkg/slug"
 
 	"gorm.io/gorm"
 )
@@ -17,6 +18,101 @@ func SeedDefaults(db *gorm.DB) error {
 		return err
 	}
 
+	if err := backfillSlugs(db); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// backfillSlugs — однократно заполняет пустые slug у уже существующих записей
+// после добавления колонки. Уникальный индекс в БД защищает от коллизий
+// внутри одного прогона и при гонках.
+func backfillSlugs(db *gorm.DB) error {
+	if err := backfillTournamentSlugs(db); err != nil {
+		return err
+	}
+	if err := backfillClubSlugs(db); err != nil {
+		return err
+	}
+	if err := backfillAnnouncementSlugs(db); err != nil {
+		return err
+	}
+	return nil
+}
+
+func backfillTournamentSlugs(db *gorm.DB) error {
+	var rows []domain.Tournament
+	if err := db.
+		Select("id", "title", "slug").
+		Where("slug IS NULL OR slug = ''").
+		Find(&rows).Error; err != nil {
+		return err
+	}
+
+	for _, row := range rows {
+		s, err := slug.EnsureUnique(row.Title, func(c string) (bool, error) {
+			var n int64
+			err := db.Model(&domain.Tournament{}).Where("slug = ?", c).Count(&n).Error
+			return n > 0, err
+		})
+		if err != nil {
+			return err
+		}
+		if err := db.Model(&domain.Tournament{}).Where("id = ?", row.ID).Update("slug", s).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func backfillClubSlugs(db *gorm.DB) error {
+	var rows []domain.Club
+	if err := db.
+		Select("id", "name", "slug").
+		Where("slug IS NULL OR slug = ''").
+		Find(&rows).Error; err != nil {
+		return err
+	}
+
+	for _, row := range rows {
+		s, err := slug.EnsureUnique(row.Name, func(c string) (bool, error) {
+			var n int64
+			err := db.Model(&domain.Club{}).Where("slug = ?", c).Count(&n).Error
+			return n > 0, err
+		})
+		if err != nil {
+			return err
+		}
+		if err := db.Model(&domain.Club{}).Where("id = ?", row.ID).Update("slug", s).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func backfillAnnouncementSlugs(db *gorm.DB) error {
+	var rows []domain.Announcement
+	if err := db.
+		Select("id", "title", "slug").
+		Where("slug IS NULL OR slug = ''").
+		Find(&rows).Error; err != nil {
+		return err
+	}
+
+	for _, row := range rows {
+		s, err := slug.EnsureUnique(row.Title, func(c string) (bool, error) {
+			var n int64
+			err := db.Model(&domain.Announcement{}).Where("slug = ?", c).Count(&n).Error
+			return n > 0, err
+		})
+		if err != nil {
+			return err
+		}
+		if err := db.Model(&domain.Announcement{}).Where("id = ?", row.ID).Update("slug", s).Error; err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

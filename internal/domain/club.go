@@ -4,6 +4,7 @@ import "time"
 
 type Club struct {
 	ID          int64  `gorm:"primaryKey"`
+	Slug        string `gorm:"size:255;uniqueIndex"`
 	Name        string `gorm:"size:255;not null"`
 	Description string `gorm:"type:text"`
 	PhotoURL    *string

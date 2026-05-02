@@ -6,6 +6,7 @@ import (
 	"billiard-server/internal/geocoding"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/net/httpx"
+	"billiard-server/internal/pkg/slug"
 	"billiard-server/internal/repository"
 	"context"
 	"errors"
@@ -72,6 +73,11 @@ func (s *ClubService) CreateClub(req *club.CreateClubRequest, creatorID int64) (
 	now := time.Now()
 	clubModel := mapper.ToClubModel(*req, creatorID, now, latPtr, lngPtr)
 
+	clubModel.Slug, err = slug.EnsureUnique(clubModel.Name, s.repo.IsSlugTaken)
+	if err != nil {
+		return nil, err
+	}
+
 	created, err := s.repo.Create(clubModel)
 	if err != nil {
 		return nil, err
@@ -120,6 +126,18 @@ func (s *ClubService) GetAll(managerID *int64, country, city *string, limit *int
 
 func (s *ClubService) GetByID(id int64) (club.ClubResponse, error) {
 	t, err := s.repo.GetByID(id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return club.ClubResponse{}, httpx.ErrNotFound("club")
+		}
+		return club.ClubResponse{}, err
+	}
+
+	return mapper.ToClubResponse(t), nil
+}
+
+func (s *ClubService) GetBySlug(slug string) (club.ClubResponse, error) {
+	t, err := s.repo.GetBySlug(slug)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return club.ClubResponse{}, httpx.ErrNotFound("club")

@@ -79,12 +79,15 @@ func (h *AnnouncementHandler) GetMy(c *gin.Context) {
 }
 
 func (h *AnnouncementHandler) GetByID(c *gin.Context) {
-	id, ok := httpx.ParseID(c)
-	if !ok {
-		return
-	}
+	id, slug := httpx.IDOrSlug(c)
 
-	res, err := h.service.GetByID(id)
+	var res *announcement.AnnouncementResponse
+	var err error
+	if slug != "" {
+		res, err = h.service.GetBySlug(slug)
+	} else {
+		res, err = h.service.GetByID(id)
+	}
 	if err != nil {
 		httpx.HandleError(c, err)
 		return

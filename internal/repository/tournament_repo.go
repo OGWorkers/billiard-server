@@ -112,6 +112,23 @@ func (r *TournamentRepository) GetByID(id int64) (*domain.Tournament, error) {
 	return &t, err
 }
 
+func (r *TournamentRepository) GetBySlug(slug string) (*domain.Tournament, error) {
+	var t domain.Tournament
+	err := r.db.
+		Preload("Club").Preload("Club.Managers").
+		Preload("Participants").Preload("Participants.User").
+		Preload("Bracket").
+		Where("slug = ?", slug).First(&t).
+		Error
+	return &t, err
+}
+
+func (r *TournamentRepository) IsSlugTaken(slug string) (bool, error) {
+	var n int64
+	err := r.db.Model(&domain.Tournament{}).Where("slug = ?", slug).Count(&n).Error
+	return n > 0, err
+}
+
 func (r *TournamentRepository) Update(id int64, updates map[string]interface{}) error {
 	return r.db.Model(&domain.Tournament{}).Where("id = ?", id).Updates(updates).Error
 }

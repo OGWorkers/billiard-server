@@ -55,6 +55,23 @@ func (r *AnnouncementRepository) GetByID(id int64) (*domain.Announcement, error)
 	return &a, err
 }
 
+func (r *AnnouncementRepository) GetBySlug(slug string) (*domain.Announcement, error) {
+	var a domain.Announcement
+	err := r.db.
+		Preload("Seller").
+		Preload("Images", func(db *gorm.DB) *gorm.DB {
+			return db.Order("position ASC")
+		}).
+		Where("slug = ?", slug).First(&a).Error
+	return &a, err
+}
+
+func (r *AnnouncementRepository) IsSlugTaken(slug string) (bool, error) {
+	var n int64
+	err := r.db.Model(&domain.Announcement{}).Where("slug = ?", slug).Count(&n).Error
+	return n > 0, err
+}
+
 func (r *AnnouncementRepository) List(q announcement.ListQuery) ([]domain.Announcement, int64, error) {
 	base := r.db.Model(&domain.Announcement{})
 

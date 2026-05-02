@@ -70,6 +70,18 @@ func (r *ClubRepository) GetByID(id int64) (*domain.Club, error) {
 	return &t, err
 }
 
+func (r *ClubRepository) GetBySlug(slug string) (*domain.Club, error) {
+	var t domain.Club
+	err := r.db.Preload("Managers").Where("slug = ?", slug).First(&t).Error
+	return &t, err
+}
+
+func (r *ClubRepository) IsSlugTaken(slug string) (bool, error) {
+	var n int64
+	err := r.db.Model(&domain.Club{}).Where("slug = ?", slug).Count(&n).Error
+	return n > 0, err
+}
+
 func (r *ClubRepository) Update(id int64, updates map[string]interface{}) error {
 	return r.db.Model(&domain.Club{}).Where("id = ?", id).Updates(updates).Error
 }

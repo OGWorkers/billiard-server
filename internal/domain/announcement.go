@@ -5,6 +5,8 @@ import "time"
 type Announcement struct {
 	ID int64 `gorm:"primaryKey"`
 
+	Slug string `gorm:"size:255;uniqueIndex"`
+
 	Title       string `gorm:"size:255;not null"`
 	Description string `gorm:"type:text"`
 

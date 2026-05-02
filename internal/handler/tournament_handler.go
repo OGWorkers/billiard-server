@@ -47,12 +47,15 @@ func (h *TournamentHandler) Create(c *gin.Context) {
 }
 
 func (h *TournamentHandler) GetByID(c *gin.Context) {
-	id, ok := httpx.ParseID(c)
-	if !ok {
-		return
-	}
+	id, slug := httpx.IDOrSlug(c)
 
-	tour, err := h.service.GetByID(id)
+	var tour tournament.TournamentResponse
+	var err error
+	if slug != "" {
+		tour, err = h.service.GetBySlug(slug)
+	} else {
+		tour, err = h.service.GetByID(id)
+	}
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "tournament not found"})
 		return

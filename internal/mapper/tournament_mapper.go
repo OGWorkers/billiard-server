@@ -45,6 +45,7 @@ func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 
 	return tournament.TournamentResponse{
 		ID:                t.ID,
+		Slug:              t.Slug,
 		Title:             t.Title,
 		Description:       t.Description,
 		CoverURL:          t.CoverURL,
@@ -74,6 +75,7 @@ func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
 
 	return tournament.TournamentListResponse{
 		ID:                t.ID,
+		Slug:              t.Slug,
 		Title:             t.Title,
 		Description:       t.Description,
 		CoverURL:          t.CoverURL,

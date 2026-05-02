@@ -5,6 +5,7 @@ import (
 	"billiard-server/internal/dto/tournament"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/net/httpx"
+	"billiard-server/internal/pkg/slug"
 	"billiard-server/internal/repository"
 	"errors"
 	"strings"
@@ -61,6 +62,11 @@ func (s *TournamentService) CreateTournament(
 	}
 
 	model := mapper.ToTournamentModel(req, time.Now())
+
+	model.Slug, err = slug.EnsureUnique(model.Title, s.repo.IsSlugTaken)
+	if err != nil {
+		return nil, err
+	}
 
 	created, err := s.repo.Create(model)
 	if err != nil {
@@ -145,6 +151,15 @@ func (s *TournamentService) GetByID(id int64) (tournament.TournamentResponse, er
 	t, err := s.getTournamentByID(id)
 	if err != nil {
 		return tournament.TournamentResponse{}, err
+	}
+
+	return mapper.ToTournamentResponse(t), nil
+}
+
+func (s *TournamentService) GetBySlug(slug string) (tournament.TournamentResponse, error) {
+	t, err := s.repo.GetBySlug(slug)
+	if err != nil {
+		return tournament.TournamentResponse{}, httpx.ErrNotFound("tournament")
 	}
 
 	return mapper.ToTournamentResponse(t), nil

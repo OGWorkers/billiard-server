@@ -5,6 +5,7 @@ import (
 	"billiard-server/internal/dto/announcement"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/net/httpx"
+	"billiard-server/internal/pkg/slug"
 	"billiard-server/internal/repository"
 	"time"
 
@@ -26,6 +27,12 @@ func (s *AnnouncementService) Create(req *announcement.CreateAnnouncementRequest
 
 	model := mapper.ToAnnouncementModel(*req, sellerID, time.Now())
 
+	var err error
+	model.Slug, err = slug.EnsureUnique(model.Title, s.repo.IsSlugTaken)
+	if err != nil {
+		return nil, err
+	}
+
 	created, err := s.repo.Create(model)
 	if err != nil {
 		return nil, err
@@ -42,6 +49,16 @@ func (s *AnnouncementService) Create(req *announcement.CreateAnnouncementRequest
 
 func (s *AnnouncementService) GetByID(id int64) (*announcement.AnnouncementResponse, error) {
 	a, err := s.repo.GetByID(id)
+	if err != nil {
+		return nil, httpx.ErrNotFound("announcement")
+	}
+
+	res := mapper.ToAnnouncementResponse(a)
+	return &res, nil
+}
+
+func (s *AnnouncementService) GetBySlug(slug string) (*announcement.AnnouncementResponse, error) {
+	a, err := s.repo.GetBySlug(slug)
 	if err != nil {
 		return nil, httpx.ErrNotFound("announcement")
 	}
