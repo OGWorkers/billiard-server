@@ -2,11 +2,63 @@ package repository
 
 import (
 	"billiard-server/internal/domain"
+	"billiard-server/internal/dto/tournament"
 	"billiard-server/internal/repository/scopes"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
 )
+
+var tournamentSortColumns = map[string]string{
+	"createdAt": "tournaments.created_at",
+	"startDate": "tournaments.start_date",
+}
+
+func buildTournamentOrder(q tournament.ListQuery) string {
+	column := "tournaments.created_at"
+	if q.Sort != nil {
+		if c, ok := tournamentSortColumns[*q.Sort]; ok {
+			column = c
+		}
+	}
+
+	direction := "DESC"
+	if q.Order != nil && strings.EqualFold(*q.Order, "asc") {
+		direction = "ASC"
+	}
+
+	return column + " " + direction + ", tournaments.id DESC"
+}
+
+func applyTournamentFilters(db *gorm.DB, q tournament.ListQuery) *gorm.DB {
+	if q.ClubID != nil {
+		db = db.Where("tournaments.club_id = ?", *q.ClubID)
+	}
+
+	if q.ParticipantID != nil {
+		db = db.Scopes(scopes.ByParticipant(*q.ParticipantID))
+	}
+
+	if q.Status != nil {
+		db = db.Where("tournaments.status = ?", *q.Status)
+	}
+
+	if q.Search != nil {
+		like := "%" + *q.Search + "%"
+		db = db.Where("tournaments.title ILIKE ? OR tournaments.description ILIKE ?", like, like)
+	}
+
+	if q.DateFrom != nil {
+		db = db.Where("tournaments.start_date >= ?", *q.DateFrom)
+	}
+
+	if q.DateTo != nil {
+		db = db.Where("tournaments.start_date < ?", q.DateTo.AddDate(0, 0, 1))
+	}
+
+	return db
+}
 
 type TournamentRepository struct {
 	db *gorm.DB
@@ -23,28 +75,31 @@ func (r *TournamentRepository) Create(t *domain.Tournament) (*domain.Tournament,
 	return t, nil
 }
 
-func (r *TournamentRepository) GetAll(
-	clubID, participantID *int64,
-	status *domain.TournamentStatus,
-) ([]domain.Tournament, error) {
+func (r *TournamentRepository) GetAll(q tournament.ListQuery) ([]domain.Tournament, int64, error) {
+	base := applyTournamentFilters(r.db.Model(&domain.Tournament{}), q)
+
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	offset := (q.Page - 1) * q.Limit
+
 	var tournaments []domain.Tournament
 
-	query := r.db.Preload("Club").Preload("Participants").Order("created_at DESC")
+	err := applyTournamentFilters(r.db, q).
+		Preload("Club").
+		Preload("Participants").
+		Order(buildTournamentOrder(q)).
+		Offset(offset).
+		Limit(q.Limit).
+		Find(&tournaments).Error
 
-	if clubID != nil {
-		query = query.Where("club_id = ?", *clubID)
+	if err != nil {
+		return nil, 0, err
 	}
 
-	if participantID != nil {
-		query = query.Scopes(scopes.ByParticipant(*participantID))
-	}
-
-	if status != nil {
-		query = query.Where("status = ?", *status)
-	}
-
-	err := query.Find(&tournaments).Error
-	return tournaments, err
+	return tournaments, total, nil
 }
 
 func (r *TournamentRepository) GetByID(id int64) (*domain.Tournament, error) {

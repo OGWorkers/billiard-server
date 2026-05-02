@@ -2,12 +2,14 @@ package handler
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/tournament"
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
+	"billiard-server/internal/timeutil"
 
 	"github.com/gin-gonic/gin"
 )
@@ -60,20 +62,55 @@ func (h *TournamentHandler) GetByID(c *gin.Context) {
 }
 
 func (h *TournamentHandler) GetAll(c *gin.Context) {
-	clubID, _ := httpx.ParseOptionalID(c, "clubId")
-	participantID, _ := httpx.ParseOptionalID(c, "participantId")
-	status, ok := parseTournamentStatus(c)
+	q, ok := parseTournamentListQuery(c)
 	if !ok {
 		return
 	}
 
-	tournaments, err := h.service.GetAll(clubID, participantID, status)
+	tournaments, err := h.service.GetAll(q)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	c.JSON(http.StatusOK, tournaments)
+}
+
+func parseTournamentListQuery(c *gin.Context) (tournament.ListQuery, bool) {
+	q := tournament.ListQuery{}
+
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	q.Page = page
+	q.Limit = limit
+
+	clubID, ok := httpx.ParseOptionalID(c, "clubId")
+	if !ok {
+		return q, false
+	}
+	q.ClubID = clubID
+
+	participantID, ok := httpx.ParseOptionalID(c, "participantId")
+	if !ok {
+		return q, false
+	}
+	q.ParticipantID = participantID
+
+	status, ok := parseTournamentStatus(c)
+	if !ok {
+		return q, false
+	}
+	q.Status = status
+
+	q.Search = httpx.OptionalString(c, "search")
+
+	q.DateFrom = timeutil.ParseDate(httpx.OptionalString(c, "dateFrom"))
+	q.DateTo = timeutil.ParseDate(httpx.OptionalString(c, "dateTo"))
+
+	q.Sort = httpx.OptionalString(c, "sort")
+	q.Order = httpx.OptionalString(c, "order")
+
+	return q, true
 }
 
 func (h *TournamentHandler) Update(c *gin.Context) {

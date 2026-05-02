@@ -30,6 +30,7 @@ var allowedUploadCategories = map[string]struct{}{
 	"announcements": {},
 	"users":         {},
 	"clubs":         {},
+	"tournaments":   {},
 }
 
 var allowedImageMimes = map[string]string{

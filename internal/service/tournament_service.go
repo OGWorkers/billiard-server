@@ -98,23 +98,47 @@ func (s *TournamentService) CreateTournament(
 	return &res, nil
 }
 
-func (s *TournamentService) GetAll(
-	clubID, participantId *int64,
-	status *domain.TournamentStatus,
-) ([]tournament.TournamentListResponse, error) {
+func (s *TournamentService) GetAll(q tournament.ListQuery) (*tournament.PaginatedTournaments, error) {
+	normalizeTournamentPagination(&q)
 
-	tours, err := s.repo.GetAll(clubID, participantId, status)
+	tours, total, err := s.repo.GetAll(q)
 	if err != nil {
 		return nil, err
 	}
 
-	result := make([]tournament.TournamentListResponse, 0, len(tours))
-
+	data := make([]tournament.TournamentListResponse, 0, len(tours))
 	for i := range tours {
-		result = append(result, mapper.ToTournamentList(&tours[i]))
+		data = append(data, mapper.ToTournamentList(&tours[i]))
 	}
 
-	return result, nil
+	totalPages := int(total) / q.Limit
+	if int(total)%q.Limit != 0 {
+		totalPages++
+	}
+
+	return &tournament.PaginatedTournaments{
+		Data: data,
+		Meta: tournament.PaginationMeta{
+			Total:       total,
+			Page:        q.Page,
+			Limit:       q.Limit,
+			TotalPages:  totalPages,
+			HasNextPage: q.Page < totalPages,
+			HasPrevPage: q.Page > 1,
+		},
+	}, nil
+}
+
+func normalizeTournamentPagination(q *tournament.ListQuery) {
+	if q.Page < 1 {
+		q.Page = 1
+	}
+	if q.Limit < 1 {
+		q.Limit = 20
+	}
+	if q.Limit > 100 {
+		q.Limit = 100
+	}
 }
 
 func (s *TournamentService) GetByID(id int64) (tournament.TournamentResponse, error) {

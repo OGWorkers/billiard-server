@@ -82,5 +82,6 @@ func ToTournamentClub(c domain.Club) tournament.TournamentClubDTO {
 		Name:    c.Name,
 		Country: c.Country,
 		City:    c.City,
+		Address: c.Address,
 	}
 }
