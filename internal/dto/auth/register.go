@@ -1,6 +1,10 @@
 package auth_dto
 
-import "time"
+import (
+	"time"
+
+	"billiard-server/internal/pkg/jsontypes"
+)
 
 type RegisterRequest struct {
 	UserType string `json:"userType" binding:"required"`
@@ -22,7 +26,9 @@ type RegisterRequest struct {
 	OrganizationName string `json:"organizationName"`
 	OrganizationCode string `json:"organizationCode"`
 	OrganizationType string `json:"organizationType"`
-	ClubID           *int64 `json:"clubId"`
+	// clubId или club — число или строка; при регистрации как юрлицо; если заданы оба, приоритет у clubId.
+	ClubID jsontypes.OptionalClubID `json:"clubId"`
+	Club   jsontypes.OptionalClubID `json:"club"`
 
 	Password string `json:"password" binding:"required,min=6"`
 }

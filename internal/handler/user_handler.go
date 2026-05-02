@@ -131,7 +131,7 @@ func (h *UserHandler) SubmitApplication(c *gin.Context) {
 		case "only physical users can apply", "pending application already exists":
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		default:
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			httpx.HandleError(c, err)
 		}
 		return
 	}

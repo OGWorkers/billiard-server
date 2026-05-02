@@ -155,7 +155,14 @@ func (r *UserRepository) CreateApplication(app *domain.ApplicationJuridical) err
 }
 
 func (r *UserRepository) AddUserToClub(userID int64, clubID int64) error {
-	return r.db.Exec("INSERT INTO user_clubs (user_id, club_id) VALUES (?, ?)", userID, clubID).Error
+	// Та же связь, что у GORM many2many club_managers (см. domain.User.Clubs / domain.Club.Managers).
+	return r.db.Exec(`
+		INSERT INTO club_managers (user_id, club_id)
+		SELECT ?, ?
+		WHERE NOT EXISTS (
+			SELECT 1 FROM club_managers WHERE user_id = ? AND club_id = ?
+		)`, userID, clubID, userID, clubID,
+	).Error
 }
 
 func (r *UserRepository) GetDB() *gorm.DB {

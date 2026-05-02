@@ -20,7 +20,7 @@ func (r *ApplicationRepository) Create(app *domain.ApplicationJuridical) error {
 
 func (r *ApplicationRepository) GetByID(id int64) (*domain.ApplicationJuridical, error) {
 	var app domain.ApplicationJuridical
-	err := r.db.Preload("User").First(&app, id).Error
+	err := r.db.Preload("User").Preload("Club").First(&app, id).Error
 	return &app, err
 }
 
@@ -46,7 +46,7 @@ func (r *ApplicationRepository) List(status string, page, limit int) ([]domain.A
 	}
 	offset := (page - 1) * limit
 
-	find := r.db.Preload("User")
+	find := r.db.Preload("User").Preload("Club")
 	if status != "" {
 		find = find.Where("status = ?", status)
 	}

@@ -9,8 +9,10 @@ import (
 	"billiard-server/internal/dto/user_settings"
 	"billiard-server/internal/geo"
 	"billiard-server/internal/mapper"
+	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/repository"
 	"errors"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -19,6 +21,7 @@ import (
 type UserService struct {
 	repo            *repository.UserRepository
 	appRepo         *repository.ApplicationRepository
+	clubRepo        *repository.ClubRepository
 	geoService      *geo.GeoService
 	playerStatsRepo *repository.PlayerStatsRepository
 }
@@ -26,12 +29,14 @@ type UserService struct {
 func NewUserService(
 	r *repository.UserRepository,
 	appRepo *repository.ApplicationRepository,
+	clubRepo *repository.ClubRepository,
 	geo *geo.GeoService,
 	playerStats *repository.PlayerStatsRepository,
 ) *UserService {
 	return &UserService{
 		repo:            r,
 		appRepo:         appRepo,
+		clubRepo:        clubRepo,
 		geoService:      geo,
 		playerStatsRepo: playerStats,
 	}
@@ -172,20 +177,86 @@ func (s *UserService) SubmitApplication(userID int64, req user.ApplicationReques
 		return nil, errors.New("pending application already exists")
 	}
 
+	emailTrim := strings.TrimSpace(req.Email)
+	if emailTrim != "" {
+		existing, _ := s.repo.GetByEmail(emailTrim)
+		if existing != nil && existing.ID != userID {
+			return nil, httpx.ErrBadRequest("email уже занят")
+		}
+	}
+
+	nextCC := u.CountryCode
+	nextCity := u.City
+	if strings.TrimSpace(req.CountryCode) != "" {
+		nextCC = strings.TrimSpace(req.CountryCode)
+	}
+	if strings.TrimSpace(req.City) != "" {
+		nextCity = strings.TrimSpace(req.City)
+	}
+	if strings.TrimSpace(req.CountryCode) != "" || strings.TrimSpace(req.City) != "" {
+		if !s.geoService.IsValid(nextCC, nextCity) {
+			return nil, httpx.ErrBadRequest("недопустимая пара страна/город")
+		}
+	}
+
+	updates := map[string]interface{}{}
+	if strings.TrimSpace(req.MiddleName) != "" {
+		updates["middle_name"] = strings.TrimSpace(req.MiddleName)
+	}
+	if emailTrim != "" {
+		updates["email"] = emailTrim
+	}
+	if strings.TrimSpace(req.City) != "" {
+		updates["city"] = strings.TrimSpace(req.City)
+	}
+	if strings.TrimSpace(req.CountryCode) != "" {
+		updates["country_code"] = strings.TrimSpace(req.CountryCode)
+	}
+	if strings.TrimSpace(req.Gender) != "" {
+		updates["gender"] = domain.Gender(strings.TrimSpace(req.Gender))
+	}
+	if len(updates) > 0 {
+		updates["updated_at"] = gorm.Expr("NOW()")
+	}
+
+	clubID := req.ClubID.Ptr()
+	if clubID == nil {
+		clubID = req.Club.Ptr()
+	}
+	if clubID != nil {
+		if *clubID <= 0 {
+			return nil, httpx.ErrBadRequest("укажите корректный клуб")
+		}
+		if _, err := s.clubRepo.GetByID(*clubID); err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, httpx.ErrBadRequest("клуб не найден")
+			}
+			return nil, err
+		}
+	}
+
 	app := &domain.ApplicationJuridical{
 		UserID:           userID,
 		OrganizationName: req.OrganizationName,
 		OrganizationCode: req.OrganizationCode,
 		OrganizationType: req.OrganizationType,
-		ClubID:           req.ClubID,
+		ClubID:           clubID,
 		Status:           domain.AppStatusPending,
 	}
 
-	if err := s.appRepo.Create(app); err != nil {
+	err = s.repo.WithTx(func(tx *gorm.DB) error {
+		if len(updates) > 0 {
+			if err := tx.Model(&domain.User{}).Where("id = ?", userID).Updates(updates).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Create(app).Error
+	})
+	if err != nil {
 		return nil, err
 	}
 
-	return app, nil
+	return s.appRepo.GetByID(app.ID)
 }
 
 func (s *UserService) SearchJuridicalUsers(query string) ([]club.JuridicalUserSearchItem, error) {

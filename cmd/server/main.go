@@ -67,9 +67,10 @@ func main() {
 	userRepo := repository.NewUserRepository(db)
 	notificationRepo := repository.NewNotificationRepository(db)
 	juridicalAppRepo := repository.NewApplicationRepository(db)
+	clubRepo := repository.NewClubRepository(db)
 	ratingRepo := repository.NewPlayerStatsRepository(db)
 	ratingService := service.NewPlayerStatsService(ratingRepo)
-	userService := service.NewUserService(userRepo, juridicalAppRepo, geoService, ratingRepo)
+	userService := service.NewUserService(userRepo, juridicalAppRepo, clubRepo, geoService, ratingRepo)
 	notificationService := service.NewNotificationService(notificationRepo)
 
 	authService := service.NewAuthService(userRepo, userService, geoService, jwtManager, &cfg)
@@ -79,7 +80,6 @@ func main() {
 	userHandler := handler.NewUserHandler(userService, &cfg)
 	notificationHandler := handler.NewNotificationHandler(notificationService)
 
-	clubRepo := repository.NewClubRepository(db)
 	clubService := service.NewClubService(clubRepo, geoClient)
 	clubHandler := handler.NewClubHandler(clubService)
 	geocodeHandler := handler.NewGeocodeHandler(geoClient)

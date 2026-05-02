@@ -20,6 +20,7 @@ type ApplicationJuridical struct {
 	OrganizationCode string `gorm:"size:20"`
 
 	ClubID *int64 `gorm:"default:null"`
+	Club   *Club  `gorm:"foreignKey:ClubID"`
 
 	Status AppStatus `gorm:"type:varchar(20);default:'pending'"`
 

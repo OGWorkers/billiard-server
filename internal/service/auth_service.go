@@ -64,6 +64,23 @@ func (s *AuthService) Register(req auth_dto.RegisterRequest) (user.UserProfileRe
 		return user.UserProfileResponse{}, errors.New("phone already exists")
 	}
 
+	clubIDPtr := req.ClubID.Ptr()
+	if clubIDPtr == nil {
+		clubIDPtr = req.Club.Ptr()
+	}
+	if clubIDPtr != nil {
+		if *clubIDPtr <= 0 {
+			return user.UserProfileResponse{}, errors.New("invalid club id")
+		}
+		var cnt int64
+		if err := s.repo.GetDB().Model(&domain.Club{}).Where("id = ?", *clubIDPtr).Count(&cnt).Error; err != nil {
+			return user.UserProfileResponse{}, err
+		}
+		if cnt == 0 {
+			return user.UserProfileResponse{}, errors.New("club not found")
+		}
+	}
+
 	hash, err := auth.HashPassword(req.Password)
 	if err != nil {
 		return user.UserProfileResponse{}, err
@@ -106,7 +123,7 @@ func (s *AuthService) Register(req auth_dto.RegisterRequest) (user.UserProfileRe
 				OrganizationName: req.OrganizationName,
 				OrganizationType: req.OrganizationType,
 				OrganizationCode: req.OrganizationCode,
-				ClubID:           req.ClubID,
+				ClubID:           clubIDPtr,
 				Status:           domain.AppStatusPending,
 			}
 			if err := txRepo.CreateApplication(application); err != nil {

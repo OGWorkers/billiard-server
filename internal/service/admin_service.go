@@ -1,7 +1,11 @@
 package service
 
 import (
+	"fmt"
+
 	"billiard-server/internal/domain"
+	"billiard-server/internal/dto/admin"
+	"billiard-server/internal/mapper"
 	"billiard-server/internal/repository"
 )
 
@@ -26,8 +30,16 @@ func NewAdminService(
 	}
 }
 
-func (s *AdminService) GetApplications(status string, page, limit int) ([]domain.ApplicationJuridical, int64, error) {
-	return s.appRepo.List(status, page, limit)
+func (s *AdminService) GetApplications(status string, page, limit int) ([]admin.JuridicalApplicationItem, int64, error) {
+	apps, total, err := s.appRepo.List(status, page, limit)
+	if err != nil {
+		return nil, 0, err
+	}
+	items := make([]admin.JuridicalApplicationItem, 0, len(apps))
+	for i := range apps {
+		items = append(items, mapper.ToJuridicalApplicationItem(&apps[i]))
+	}
+	return items, total, nil
 }
 
 func (s *AdminService) GetAdminStats() (map[string]int64, error) {
@@ -60,6 +72,8 @@ func (s *AdminService) ApproveApplication(appID int64) error {
 		return err
 	}
 
+	var notifyBody string
+
 	return s.repo.Transaction(func(txRepo *repository.UserRepository) error {
 		if err := txRepo.Update(app.UserID, map[string]interface{}{
 			"type":              domain.UserTypeJuridical,
@@ -82,11 +96,29 @@ func (s *AdminService) ApproveApplication(appID int64) error {
 			return err
 		}
 
+		notifyBody = "Ваш аккаунт переведён в статус юридического лица."
+		if app.ClubID != nil {
+			clubName := ""
+			if app.Club != nil && app.Club.Name != "" {
+				clubName = app.Club.Name
+			} else {
+				var c domain.Club
+				if err := txRepo.GetDB().First(&c, *app.ClubID).Error; err == nil {
+					clubName = c.Name
+				}
+			}
+			if clubName != "" {
+				notifyBody += fmt.Sprintf(" Вы добавлены в клуб «%s».", clubName)
+			} else {
+				notifyBody += " Вы прикреплены к клубу, указанному в заявке."
+			}
+		}
+
 		return s.notificationRepo.CreateTx(
 			tx,
 			app.UserID,
 			"Заявка одобрена",
-			"Ваш аккаунт переведён в статус юридического лица",
+			notifyBody,
 		)
 	})
 }
