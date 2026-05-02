@@ -74,12 +74,21 @@ func (r *UserRepository) UpdateSettings(
 		return domain.UserSettings{}, err
 	}
 
+	updates := map[string]interface{}{}
+	if patch.ShowEmail != nil {
+		updates["show_email"] = *patch.ShowEmail
+	}
+	if patch.ShowPhoneNumber != nil {
+		updates["show_phone_number"] = *patch.ShowPhoneNumber
+	}
+	if len(updates) == 0 {
+		return settings, nil
+	}
+	updates["updated_at"] = gorm.Expr("NOW()")
+
 	err := r.db.Model(&domain.UserSettings{}).
 		Where("user_id = ?", userID).
-		Updates(map[string]interface{}{
-			"show_email":        patch.ShowEmail,
-			"show_phone_number": patch.ShowPhoneNumber,
-		}).Error
+		Updates(updates).Error
 
 	if err != nil {
 		return domain.UserSettings{}, err

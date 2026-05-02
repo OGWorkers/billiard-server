@@ -85,9 +85,20 @@ func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
 
 	resp := mapper.ToUserProfile(*u, countryName, recent)
 
-	// mapper.ApplyUserPrivacy(&resp, &u.Settings)
-
 	return resp, nil
+}
+
+func (s *UserService) GetMySettings(userID int64) (user_settings.UserMeSettingsResponse, error) {
+	u, err := s.repo.GetByID(userID)
+	if err != nil {
+		return user_settings.UserMeSettingsResponse{}, err
+	}
+	return user_settings.UserMeSettingsResponse{
+		Email:           u.Email,
+		Phone:           u.Phone,
+		ShowEmail:       u.Settings.ShowEmail,
+		ShowPhoneNumber: u.Settings.ShowPhoneNumber,
+	}, nil
 }
 
 func (s *UserService) loadRecentRatingByCategory(userID int64, u *domain.User) (map[int64]repository.RatingRecentAggregate, error) {
@@ -135,14 +146,11 @@ func (s *UserService) Update(id int64, req user.UserUpdateRequest) (user.UserPro
 	return mapper.ToUserProfile(*u, countryName, recent), nil
 }
 
-func (s *UserService) UpdateSettings(id int64, req user_settings.UserSettingsUpdateRequest) (user_settings.UserSettingsRespose, error) {
-
-	settings, err := s.repo.UpdateSettings(id, req)
-	if err != nil {
-		return user_settings.UserSettingsRespose{}, err
+func (s *UserService) UpdateSettings(userID int64, req user_settings.UserSettingsUpdateRequest) (user_settings.UserMeSettingsResponse, error) {
+	if _, err := s.repo.UpdateSettings(userID, req); err != nil {
+		return user_settings.UserMeSettingsResponse{}, err
 	}
-
-	return mapper.ToUserSettingsResponse(settings), err
+	return s.GetMySettings(userID)
 }
 
 func (s *UserService) SubmitApplication(userID int64, req user.ApplicationRequest) (*domain.ApplicationJuridical, error) {

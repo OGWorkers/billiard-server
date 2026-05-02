@@ -7,7 +7,6 @@ import (
 	auth_dto "billiard-server/internal/dto/auth"
 	"billiard-server/internal/dto/club"
 	"billiard-server/internal/dto/user"
-	"billiard-server/internal/dto/user_settings"
 	"billiard-server/internal/repository"
 	"time"
 )
@@ -93,6 +92,8 @@ func ToUserProfile(u domain.User, countryName string, recentByCategory map[int64
 		ratings = append(ratings, row)
 	}
 
+	emailPub, phonePub := publicContacts(&u)
+
 	return user.UserProfileResponse{
 		ID:         u.ID,
 		Type:       string(u.Type),
@@ -101,8 +102,8 @@ func ToUserProfile(u domain.User, countryName string, recentByCategory map[int64
 		MiddleName: u.MiddleName,
 		PhotoURL:   u.PhotoURL,
 		BirthDate:  u.BirthDate,
-		Email:      derefString(u.Email),
-		Phone:      u.Phone,
+		Email:      emailPub,
+		Phone:      phonePub,
 		Gender:     string(u.Gender),
 		Country:    countryName,
 		City:       u.City,
@@ -111,18 +112,18 @@ func ToUserProfile(u domain.User, countryName string, recentByCategory map[int64
 	}
 }
 
-func ApplyUserPrivacy(resp *user.UserProfileResponse, settings *domain.UserSettings) {
-	if settings == nil {
-		return
+func publicContacts(u *domain.User) (email *string, phone *string) {
+	if u.Settings.ShowEmail && u.Email != nil {
+		e := derefString(u.Email)
+		if e != "" {
+			email = &e
+		}
 	}
-
-	if !settings.ShowEmail {
-		resp.Email = ""
+	if u.Settings.ShowPhoneNumber && u.Phone != "" {
+		p := u.Phone
+		phone = &p
 	}
-
-	if !settings.ShowPhoneNumber {
-		resp.Phone = ""
-	}
+	return
 }
 
 func ToClubManager(u domain.User) club.ClubManagerDTO {
@@ -131,12 +132,5 @@ func ToClubManager(u domain.User) club.ClubManagerDTO {
 		FirstName: u.FirstName,
 		LastName:  u.LastName,
 		PhotoURL:  u.PhotoURL,
-	}
-}
-
-func ToUserSettingsResponse(u domain.UserSettings) user_settings.UserSettingsRespose {
-	return user_settings.UserSettingsRespose{
-		ShowEmail:       u.ShowEmail,
-		ShowPhoneNumber: u.ShowPhoneNumber,
 	}
 }

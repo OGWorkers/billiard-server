@@ -37,6 +37,21 @@ func (h *UserHandler) GetByID(c *gin.Context) {
 	c.JSON(200, res)
 }
 
+func (h *UserHandler) GetMySettings(c *gin.Context) {
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	res, err := h.service.GetMySettings(userID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
 func (h *UserHandler) UpdateSettings(c *gin.Context) {
 	var req user_settings.UserSettingsUpdateRequest
 

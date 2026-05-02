@@ -14,8 +14,9 @@ type UserProfileResponse struct {
 
 	BirthDate *time.Time `json:"birthDate"`
 
-	Email string `json:"email"`
-	Phone string `json:"phone"`
+	// Только если владелец включил показ в настройках; иначе поля отсутствуют в JSON.
+	Email *string `json:"email,omitempty"`
+	Phone *string `json:"phone,omitempty"`
 
 	Gender  string `json:"gender"`
 	Country string `json:"country"`
