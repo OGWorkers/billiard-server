@@ -181,9 +181,33 @@ func parseAnnouncementListQuery(c *gin.Context) (announcement.ListQuery, bool) {
 	q.Subcategory = httpx.OptionalString(c, "subcategory")
 	q.Status = httpx.OptionalString(c, "status")
 	q.Condition = httpx.OptionalString(c, "condition")
+	q.PriceType = httpx.OptionalString(c, "priceType")
 	q.CountryCode = httpx.OptionalString(c, "countryCode")
 	q.City = httpx.OptionalString(c, "city")
 	q.Search = httpx.OptionalString(c, "search")
+
+	q.Sort = httpx.OptionalString(c, "sort")
+	q.Order = httpx.OptionalString(c, "order")
+
+	q.Experience = httpx.OptionalString(c, "experience")
+	q.Qualification = httpx.OptionalString(c, "qualification")
+	q.ActionType = httpx.OptionalString(c, "actionType")
+
+	q.BallDiameter = httpx.OptionalString(c, "ballDiameter")
+	q.BallMaterial = httpx.OptionalString(c, "ballMaterial")
+	q.BallNumbering = httpx.OptionalString(c, "ballNumbering")
+	q.CueBallColor = httpx.OptionalString(c, "cueBallColor")
+
+	q.TableManufacturer = httpx.OptionalString(c, "tableManufacturer")
+	q.TableSize = httpx.OptionalString(c, "tableSize")
+	q.TableMaterial = httpx.OptionalString(c, "tableMaterial")
+	q.TableSlabThickness = httpx.OptionalString(c, "tableSlabThickness")
+
+	q.CueView = httpx.OptionalString(c, "cueView")
+	q.CueTrimming = httpx.OptionalString(c, "cueTrimming")
+	q.CueMaterial = httpx.OptionalString(c, "cueMaterial")
+	q.CueComposition = httpx.OptionalString(c, "cueComposition")
+	q.CueManufacturer = httpx.OptionalString(c, "cueManufacturer")
 
 	priceMin, ok := parseOptionalFloat(c, "priceMin")
 	if !ok {

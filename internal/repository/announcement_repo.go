@@ -3,9 +3,31 @@ package repository
 import (
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/announcement"
+	"strings"
 
 	"gorm.io/gorm"
 )
+
+var sortColumns = map[string]string{
+	"createdAt": "created_at",
+	"price":     "price",
+}
+
+func buildOrder(q announcement.ListQuery) string {
+	column := "created_at"
+	if q.Sort != nil {
+		if c, ok := sortColumns[*q.Sort]; ok {
+			column = c
+		}
+	}
+
+	direction := "DESC"
+	if q.Order != nil && strings.EqualFold(*q.Order, "asc") {
+		direction = "ASC"
+	}
+
+	return column + " " + direction + ", id DESC"
+}
 
 type AnnouncementRepository struct {
 	db *gorm.DB
@@ -52,7 +74,7 @@ func (r *AnnouncementRepository) List(q announcement.ListQuery) ([]domain.Announ
 		Preload("Images", func(db *gorm.DB) *gorm.DB {
 			return db.Order("position ASC")
 		}).
-		Order("created_at DESC, id DESC").
+		Order(buildOrder(q)).
 		Offset(offset).
 		Limit(q.Limit).
 		Find(&items).Error
@@ -122,6 +144,10 @@ func applyFilters(db *gorm.DB, q announcement.ListQuery) *gorm.DB {
 		db = db.Where("condition = ?", *q.Condition)
 	}
 
+	if q.PriceType != nil {
+		db = db.Where("price_type = ?", *q.PriceType)
+	}
+
 	if q.CountryCode != nil {
 		db = db.Where("LOWER(country_code) = LOWER(?)", *q.CountryCode)
 	}
@@ -141,6 +167,58 @@ func applyFilters(db *gorm.DB, q announcement.ListQuery) *gorm.DB {
 	if q.Search != nil {
 		like := "%" + *q.Search + "%"
 		db = db.Where("title ILIKE ? OR description ILIKE ?", like, like)
+	}
+
+	if q.Experience != nil {
+		db = db.Where("experience = ?", *q.Experience)
+	}
+	if q.Qualification != nil {
+		db = db.Where("qualification = ?", *q.Qualification)
+	}
+	if q.ActionType != nil {
+		db = db.Where("action_type = ?", *q.ActionType)
+	}
+
+	if q.BallDiameter != nil {
+		db = db.Where("ball_diameter = ?", *q.BallDiameter)
+	}
+	if q.BallMaterial != nil {
+		db = db.Where("ball_material = ?", *q.BallMaterial)
+	}
+	if q.BallNumbering != nil {
+		db = db.Where("ball_numbering = ?", *q.BallNumbering)
+	}
+	if q.CueBallColor != nil {
+		db = db.Where("cue_ball_color = ?", *q.CueBallColor)
+	}
+
+	if q.TableManufacturer != nil {
+		db = db.Where("table_manufacturer = ?", *q.TableManufacturer)
+	}
+	if q.TableSize != nil {
+		db = db.Where("table_size = ?", *q.TableSize)
+	}
+	if q.TableMaterial != nil {
+		db = db.Where("table_material = ?", *q.TableMaterial)
+	}
+	if q.TableSlabThickness != nil {
+		db = db.Where("table_slab_thickness = ?", *q.TableSlabThickness)
+	}
+
+	if q.CueView != nil {
+		db = db.Where("cue_view = ?", *q.CueView)
+	}
+	if q.CueTrimming != nil {
+		db = db.Where("cue_trimming = ?", *q.CueTrimming)
+	}
+	if q.CueMaterial != nil {
+		db = db.Where("cue_material = ?", *q.CueMaterial)
+	}
+	if q.CueComposition != nil {
+		db = db.Where("cue_composition = ?", *q.CueComposition)
+	}
+	if q.CueManufacturer != nil {
+		db = db.Where("cue_manufacturer = ?", *q.CueManufacturer)
 	}
 
 	return db
