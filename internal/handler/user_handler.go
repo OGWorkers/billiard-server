@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"billiard-server/config"
+	"billiard-server/internal/dto/club"
 	"billiard-server/internal/dto/user"
 	"billiard-server/internal/dto/user_settings"
 	"billiard-server/internal/net/httpx"
@@ -136,4 +137,21 @@ func (h *UserHandler) SubmitApplication(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusCreated, app)
+}
+
+func (h *UserHandler) SearchJuridical(c *gin.Context) {
+	if _, ok := httpx.RequireUserID(c); !ok {
+		return
+	}
+	q := c.Query("q")
+	if q == "" {
+		c.JSON(http.StatusOK, []club.JuridicalUserSearchItem{})
+		return
+	}
+	list, err := h.service.SearchJuridicalUsers(q)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, list)
 }

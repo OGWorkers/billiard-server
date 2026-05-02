@@ -5,6 +5,7 @@ import (
 	domain_dto "billiard-server/internal/domain/dto/user"
 	"billiard-server/internal/dto/user_settings"
 	"billiard-server/internal/pkg/dbutil"
+	"strings"
 
 	"gorm.io/gorm"
 )
@@ -159,4 +160,34 @@ func (r *UserRepository) AddUserToClub(userID int64, clubID int64) error {
 
 func (r *UserRepository) GetDB() *gorm.DB {
 	return r.db
+}
+
+// SearchJuridicalUsers ищет пользователей со статусом юрлица по имени и/или фамилии.
+func (r *UserRepository) SearchJuridicalUsers(query string, limit int) ([]domain.User, error) {
+	q := strings.TrimSpace(query)
+	if q == "" {
+		return nil, nil
+	}
+	if limit < 1 {
+		limit = 20
+	}
+	if limit > 50 {
+		limit = 50
+	}
+
+	like := "%" + strings.ToLower(q) + "%"
+
+	var users []domain.User
+	err := r.db.Model(&domain.User{}).
+		Select("id", "first_name", "last_name", "photo_url").
+		Where("type = ?", domain.UserTypeJuridical).
+		Where(`(
+			LOWER(first_name) LIKE ? OR LOWER(last_name) LIKE ? OR
+			LOWER(TRIM(last_name || ' ' || first_name)) LIKE ? OR
+			LOWER(TRIM(first_name || ' ' || last_name)) LIKE ?
+		)`, like, like, like, like).
+		Order("last_name ASC, first_name ASC").
+		Limit(limit).
+		Find(&users).Error
+	return users, err
 }

@@ -8,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RegisterClubRoutes(api *gin.RouterGroup, h *handler.ClubHandler, jwt *jwt.Manager) {
+func RegisterClubRoutes(api *gin.RouterGroup, h *handler.ClubHandler, inv *handler.ClubManagerInvitationHandler, jwt *jwt.Manager) {
 	clubs := api.Group("/clubs")
 
 	clubs.GET("", h.GetAll)
@@ -21,7 +21,7 @@ func RegisterClubRoutes(api *gin.RouterGroup, h *handler.ClubHandler, jwt *jwt.M
 		auth.PATCH("/:id", h.Update)
 		auth.DELETE("/:id", h.Delete)
 
-		auth.POST("/:id/managers/:userId", h.AddManager)
+		auth.POST("/:id/manager-invitations", inv.Create)
 		auth.DELETE("/:id/managers/:userId", h.RemoveManager)
 	}
 }

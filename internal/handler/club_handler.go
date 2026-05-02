@@ -113,31 +113,6 @@ func (h *ClubHandler) Delete(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-func (h *ClubHandler) AddManager(c *gin.Context) {
-	id, ok := httpx.ParseID(c)
-	if !ok {
-		return
-	}
-
-	userID, ok := httpx.RequireUserID(c)
-	if !ok {
-		return
-	}
-
-	targetUserID, ok := httpx.ParseIDParam(c, "userId")
-	if !ok {
-		return
-	}
-
-	err := h.service.AddManager(id, userID, targetUserID)
-	if err != nil {
-		httpx.HandleError(c, err)
-		return
-	}
-
-	c.Status(http.StatusOK)
-}
-
 func (h *ClubHandler) RemoveManager(c *gin.Context) {
 	id, ok := httpx.ParseID(c)
 	if !ok {

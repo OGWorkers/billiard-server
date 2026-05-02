@@ -149,19 +149,6 @@ func (s *ClubService) Delete(id int64, userID int64) error {
 	return s.repo.Delete(id)
 }
 
-func (s *ClubService) AddManager(id int64, userID int64, addManagerUserId int64) error {
-	club, err := s.repo.GetByID(id)
-	if err != nil {
-		return err
-	}
-
-	if !isClubManager(club, userID) {
-		return httpx.ErrForbidden()
-	}
-
-	return s.repo.AddManager(id, addManagerUserId)
-}
-
 func (s *ClubService) RemoveManager(id int64, userID int64, addManagerUserId int64) error {
 	club, err := s.repo.GetByID(id)
 	if err != nil {

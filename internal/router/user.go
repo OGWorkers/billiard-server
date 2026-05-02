@@ -8,18 +8,21 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RegisterUserRoutes(api *gin.RouterGroup, h *handler.UserHandler, jwt *jwt.Manager) {
+func RegisterUserRoutes(api *gin.RouterGroup, h *handler.UserHandler, inv *handler.ClubManagerInvitationHandler, jwt *jwt.Manager) {
 	users := api.Group("/users")
-
-	users.GET("/:id", h.GetByID)
 
 	protected := users.Group("")
 	protected.Use(middleware.AuthMiddleware(jwt))
 	{
+		protected.GET("/search/juridical", h.SearchJuridical)
 		protected.GET("/me", h.Me)
+		protected.GET("/me/manager-invitations/incoming", inv.ListIncoming)
+		protected.GET("/me/manager-invitations/outgoing", inv.ListOutgoing)
 		protected.GET("/me/settings", h.GetMySettings)
 		protected.PATCH("/me", h.Update)
 		protected.PATCH("/me/settings", h.UpdateSettings)
 		protected.POST("/me/application", h.SubmitApplication)
 	}
+
+	users.GET("/:id", h.GetByID)
 }

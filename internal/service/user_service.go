@@ -4,6 +4,7 @@ import (
 	"billiard-server/internal/domain"
 	domain_dto "billiard-server/internal/domain/dto/user"
 	auth_dto "billiard-server/internal/dto/auth"
+	"billiard-server/internal/dto/club"
 	"billiard-server/internal/dto/user"
 	"billiard-server/internal/dto/user_settings"
 	"billiard-server/internal/geo"
@@ -185,4 +186,12 @@ func (s *UserService) SubmitApplication(userID int64, req user.ApplicationReques
 	}
 
 	return app, nil
+}
+
+func (s *UserService) SearchJuridicalUsers(query string) ([]club.JuridicalUserSearchItem, error) {
+	users, err := s.repo.SearchJuridicalUsers(query, 20)
+	if err != nil {
+		return nil, err
+	}
+	return mapper.ToJuridicalSearchItems(users), nil
 }
