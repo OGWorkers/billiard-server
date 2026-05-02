@@ -23,6 +23,7 @@ func SetupRouter(
 	match *handler.MatchHandler,
 	announcement *handler.AnnouncementHandler,
 	upload *handler.UploadHandler,
+	sponsor *handler.SponsorHandler,
 	jwt *jwt.Manager,
 	adminHandler *handler.AdminHandler,
 	uploadsDir string,
@@ -50,8 +51,9 @@ func SetupRouter(
 	RegisterRatingRoutes(api, rating)
 	RegisterAnnouncementRoutes(api, announcement, jwt)
 	RegisterUploadRoutes(api, upload, jwt)
+	RegisterSponsorRoutes(api, sponsor)
 
-	RegisterAdminRoutes(api, adminHandler, jwt)
+	RegisterAdminRoutes(api, adminHandler, sponsor, jwt)
 
 	RegisterGeoRoutes(api, geo)
 
