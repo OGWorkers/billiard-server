@@ -125,6 +125,14 @@ func (r *UserRepository) Count() (int64, error) {
 	return count, err
 }
 
+func (r *UserRepository) CountByType(t domain.UserType) (int64, error) {
+	var count int64
+
+	err := r.db.Model(&domain.User{}).Where("type = ?", t).Count(&count).Error
+
+	return count, err
+}
+
 func (r *UserRepository) InitStats(tx *gorm.DB, userID int64) error {
 	return tx.FirstOrCreate(&domain.PlayerStats{}, domain.PlayerStats{
 		UserID:           userID,

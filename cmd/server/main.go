@@ -138,7 +138,7 @@ func main() {
 	uploadService := service.NewUploadService(cfg.UploadsDir, cfg.UploadsURLPrefix, cfg.MaxUploadSize)
 	uploadHandler := handler.NewUploadHandler(uploadService)
 
-	adminService := service.NewAdminService(userRepo, juridicalAppRepo, notificationRepo, authService)
+	adminService := service.NewAdminService(userRepo, juridicalAppRepo, notificationRepo, clubRepo, tournamentRepo, announcementRepo, authService)
 	adminHandler := handler.NewAdminHandler(adminService)
 
 	if err := statsService.Refresh(); err != nil {

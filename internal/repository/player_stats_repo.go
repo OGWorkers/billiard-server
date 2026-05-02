@@ -112,13 +112,18 @@ func (r *PlayerStatsRepository) insertRatingChangeTx(tx *gorm.DB, userID, catego
 	return tx.Create(&ev).Error
 }
 
-func (r *PlayerStatsRepository) GetTop(categoryID int64) ([]rating.RatingTopResponse, error) {
+func (r *PlayerStatsRepository) GetTop(categoryID int64, limit *int) ([]rating.RatingTopResponse, error) {
 	var result []rating.RatingTopResponse
 
-	err := r.db.
+	db := r.db.
 		Scopes(scopes.ScopeRatingLeaderboard(categoryID)).
-		Order("rating DESC, u.id ASC").
-		Scan(&result).Error
+		Order("rating DESC, u.id ASC")
+
+	if limit != nil && *limit > 0 {
+		db = db.Limit(*limit)
+	}
+
+	err := db.Scan(&result).Error
 
 	return result, err
 }

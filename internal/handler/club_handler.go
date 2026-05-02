@@ -5,6 +5,7 @@ import (
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -53,7 +54,16 @@ func (h *ClubHandler) GetAll(c *gin.Context) {
 	country := httpx.OptionalString(c, "country")
 	city := httpx.OptionalString(c, "city")
 
-	clubs, err := h.service.GetAll(managerID, country, city)
+	var limit *int
+	if v := c.Query("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			limit = &n
+		}
+	}
+
+	byActivity := c.Query("active") == "true"
+
+	clubs, err := h.service.GetAll(managerID, country, city, limit, byActivity)
 	if err != nil {
 		c.JSON(500, gin.H{"error": err.Error()})
 		return

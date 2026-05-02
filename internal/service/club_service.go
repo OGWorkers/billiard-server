@@ -102,9 +102,9 @@ func (s *ClubService) GetMapMarkers() ([]club.MapMarker, error) {
 	return out, nil
 }
 
-func (s *ClubService) GetAll(managerID *int64, country, city *string) ([]club.ClubListResponse, error) {
+func (s *ClubService) GetAll(managerID *int64, country, city *string, limit *int, byActivity bool) ([]club.ClubListResponse, error) {
 
-	clubs, err := s.repo.GetAll(managerID, country, city)
+	clubs, err := s.repo.GetAll(managerID, country, city, limit, byActivity)
 	if err != nil {
 		return nil, err
 	}

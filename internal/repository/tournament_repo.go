@@ -252,6 +252,14 @@ func (r *TournamentRepository) Count() (int64, error) {
 	return count, err
 }
 
+func (r *TournamentRepository) CountByStatus(s domain.TournamentStatus) (int64, error) {
+	var count int64
+
+	err := r.db.Model(&domain.Tournament{}).Where("status = ?", s).Count(&count).Error
+
+	return count, err
+}
+
 func (r *TournamentRepository) GetByBracketID(bracketID int64) (*domain.Tournament, error) {
 	var bracket domain.Bracket
 

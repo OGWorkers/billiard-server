@@ -4,6 +4,7 @@ import (
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -28,7 +29,14 @@ func (h *PlayerStatsHandler) GetTop(c *gin.Context) {
 		return
 	}
 
-	result, err := h.service.GetTop(*categoryID)
+	var limit *int
+	if v := c.Query("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			limit = &n
+		}
+	}
+
+	result, err := h.service.GetTop(*categoryID, limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": err.Error(),

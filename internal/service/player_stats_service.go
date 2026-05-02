@@ -20,8 +20,8 @@ func (s *PlayerStatsService) GetOrCreate(userID, categoryID int64) (*domain.Play
 	return s.repo.FirstOrCreate(userID, categoryID)
 }
 
-func (s *PlayerStatsService) GetTop(categoryID int64) ([]rating.RatingTopResponse, error) {
-	list, err := s.repo.GetTop(categoryID)
+func (s *PlayerStatsService) GetTop(categoryID int64, limit *int) ([]rating.RatingTopResponse, error) {
+	list, err := s.repo.GetTop(categoryID, limit)
 	if err != nil || len(list) == 0 {
 		return list, err
 	}

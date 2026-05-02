@@ -13,6 +13,9 @@ type AdminService struct {
 	repo             *repository.UserRepository
 	appRepo          *repository.ApplicationRepository
 	notificationRepo *repository.NotificationRepository
+	clubRepo         *repository.ClubRepository
+	tournamentRepo   *repository.TournamentRepository
+	announcementRepo *repository.AnnouncementRepository
 	auth             *AuthService
 }
 
@@ -20,12 +23,18 @@ func NewAdminService(
 	repo *repository.UserRepository,
 	appRepo *repository.ApplicationRepository,
 	notificationRepo *repository.NotificationRepository,
+	clubRepo *repository.ClubRepository,
+	tournamentRepo *repository.TournamentRepository,
+	announcementRepo *repository.AnnouncementRepository,
 	auth *AuthService,
 ) *AdminService {
 	return &AdminService{
 		repo:             repo,
 		appRepo:          appRepo,
 		notificationRepo: notificationRepo,
+		clubRepo:         clubRepo,
+		tournamentRepo:   tournamentRepo,
+		announcementRepo: announcementRepo,
 		auth:             auth,
 	}
 }
@@ -42,23 +51,81 @@ func (s *AdminService) GetApplications(status string, page, limit int) ([]admin.
 	return items, total, nil
 }
 
-func (s *AdminService) GetAdminStats() (map[string]int64, error) {
-	users, err := s.repo.Count()
+func (s *AdminService) GetAdminStats() (*admin.AdminStatsResponse, error) {
+	usersTotal, err := s.repo.Count()
 	if err != nil {
 		return nil, err
 	}
-	totalApps, err := s.appRepo.CountApplications("")
+	usersPhysical, err := s.repo.CountByType(domain.UserTypePhysical)
 	if err != nil {
 		return nil, err
 	}
-	pendingApps, err := s.appRepo.CountApplications(string(domain.AppStatusPending))
+	usersJuridical, err := s.repo.CountByType(domain.UserTypeJuridical)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]int64{
-		"users":               users,
-		"applicationsTotal":   totalApps,
-		"applicationsPending": pendingApps,
+
+	clubsTotal, err := s.clubRepo.Count()
+	if err != nil {
+		return nil, err
+	}
+	clubsActive, err := s.clubRepo.CountWithTournaments()
+	if err != nil {
+		return nil, err
+	}
+
+	tournamentsTotal, err := s.tournamentRepo.Count()
+	if err != nil {
+		return nil, err
+	}
+	tournamentsUpcoming, err := s.tournamentRepo.CountByStatus(domain.TournamentStatusUpcoming)
+	if err != nil {
+		return nil, err
+	}
+	tournamentsOngoing, err := s.tournamentRepo.CountByStatus(domain.TournamentStatusOngoing)
+	if err != nil {
+		return nil, err
+	}
+	tournamentsFinished, err := s.tournamentRepo.CountByStatus(domain.TournamentStatusFinished)
+	if err != nil {
+		return nil, err
+	}
+
+	announcementsTotal, err := s.announcementRepo.Count()
+	if err != nil {
+		return nil, err
+	}
+	announcementsActive, err := s.announcementRepo.CountByStatus(domain.AnnouncementStatusActive)
+	if err != nil {
+		return nil, err
+	}
+	announcementsInactive, err := s.announcementRepo.CountByStatus(domain.AnnouncementStatusInactive)
+	if err != nil {
+		return nil, err
+	}
+
+	return &admin.AdminStatsResponse{
+		Users: admin.UsersStats{
+			Total:      usersTotal,
+			Individual: usersPhysical,
+			Juridical:  usersJuridical,
+		},
+		Clubs: admin.ClubsStats{
+			Total:    clubsTotal,
+			Active:   clubsActive,
+			Inactive: clubsTotal - clubsActive,
+		},
+		Tournaments: admin.TournamentsStats{
+			Total:    tournamentsTotal,
+			Upcoming: tournamentsUpcoming,
+			Ongoing:  tournamentsOngoing,
+			Finished: tournamentsFinished,
+		},
+		Announcments: admin.AnnouncmentsStats{
+			Total:    announcementsTotal,
+			Active:   announcementsActive,
+			Inactive: announcementsInactive,
+		},
 	}, nil
 }
 

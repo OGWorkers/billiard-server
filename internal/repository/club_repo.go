@@ -23,7 +23,7 @@ func (r *ClubRepository) Create(t *domain.Club) (*domain.Club, error) {
 	return t, nil
 }
 
-func (r *ClubRepository) GetAll(managerID *int64, country, city *string) ([]domain.Club, error) {
+func (r *ClubRepository) GetAll(managerID *int64, country, city *string, limit *int, byActivity bool) ([]domain.Club, error) {
 	var clubs []domain.Club
 
 	db := r.db.
@@ -42,6 +42,20 @@ func (r *ClubRepository) GetAll(managerID *int64, country, city *string) ([]doma
 	}
 
 	db = db.Preload("Managers")
+
+	if byActivity {
+		db = db.
+			Select("clubs.*").
+			Joins("LEFT JOIN tournaments ON tournaments.club_id = clubs.id").
+			Group("clubs.id").
+			Order("COUNT(tournaments.id) DESC, clubs.created_at DESC, clubs.id DESC")
+	} else {
+		db = db.Order("clubs.created_at DESC, clubs.id DESC")
+	}
+
+	if limit != nil && *limit > 0 {
+		db = db.Limit(*limit)
+	}
 
 	if err := db.Find(&clubs).Error; err != nil {
 		return nil, err
@@ -92,6 +106,16 @@ func (r *ClubRepository) Count() (int64, error) {
 	var count int64
 
 	err := r.db.Model(&domain.Club{}).Count(&count).Error
+
+	return count, err
+}
+
+func (r *ClubRepository) CountWithTournaments() (int64, error) {
+	var count int64
+
+	err := r.db.Model(&domain.Club{}).
+		Where("EXISTS (SELECT 1 FROM tournaments WHERE tournaments.club_id = clubs.id)").
+		Count(&count).Error
 
 	return count, err
 }

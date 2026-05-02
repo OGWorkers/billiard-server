@@ -98,6 +98,22 @@ func (r *AnnouncementRepository) Delete(id int64) error {
 	return r.db.Where("id = ?", id).Delete(&domain.Announcement{}).Error
 }
 
+func (r *AnnouncementRepository) Count() (int64, error) {
+	var count int64
+
+	err := r.db.Model(&domain.Announcement{}).Count(&count).Error
+
+	return count, err
+}
+
+func (r *AnnouncementRepository) CountByStatus(s domain.AnnouncementStatus) (int64, error) {
+	var count int64
+
+	err := r.db.Model(&domain.Announcement{}).Where("status = ?", s).Count(&count).Error
+
+	return count, err
+}
+
 func (r *AnnouncementRepository) ReplaceImages(announcementID int64, urls []string) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.
