@@ -126,6 +126,10 @@ func (r *TournamentRepository) UpdateStatus(id int64, status string) error {
 	return r.db.Model(&domain.Tournament{}).Where("id = ?", id).Update("status", status).Error
 }
 
+func (r *TournamentRepository) UpdateStatusTx(tx *gorm.DB, id int64, status string) error {
+	return tx.Model(&domain.Tournament{}).Where("id = ?", id).Update("status", status).Error
+}
+
 func (r *TournamentRepository) CountParticipant(tournamentID, userID int64, count *int64) error {
 	return r.db.Model(&domain.TournamentParticipant{}).
 		Where("tournament_id = ? AND user_id = ?", tournamentID, userID).
@@ -141,6 +145,15 @@ func (r *TournamentRepository) GetMatchesByBracketId(bracketID int64) ([]domain.
 		return nil, err
 	}
 
+	return matches, nil
+}
+
+func (r *TournamentRepository) GetMatchesByBracketIdTx(tx *gorm.DB, bracketID int64) ([]domain.Match, error) {
+	var matches []domain.Match
+	err := tx.Where("bracket_id = ?", bracketID).Order("round ASC, match_order ASC").Find(&matches).Error
+	if err != nil {
+		return nil, err
+	}
 	return matches, nil
 }
 

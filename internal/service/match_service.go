@@ -11,17 +11,20 @@ type MatchService struct {
 	matchRepo      *repository.MatchRepository
 	bracketRepo    *repository.BracketRepository
 	tournamentRepo *repository.TournamentRepository
+	bracketRules   *BracketRulesService
 }
 
 func NewMatchService(
 	matchRepo *repository.MatchRepository,
 	bracketRepo *repository.BracketRepository,
 	tournamentRepo *repository.TournamentRepository,
+	bracketRules *BracketRulesService,
 ) *MatchService {
 	return &MatchService{
 		matchRepo:      matchRepo,
 		bracketRepo:    bracketRepo,
 		tournamentRepo: tournamentRepo,
+		bracketRules:   bracketRules,
 	}
 }
 
@@ -42,13 +45,24 @@ func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Scor
 
 	target := bracket.TargetValue
 
+	if p1Score < 0 || p2Score < 0 {
+		return errors.New("scores must be non-negative")
+	}
+	neededWins, err := requiredWins(bracket.MatchesRule, target)
+	if err != nil {
+		return err
+	}
+	if err := validateScoreRange(bracket.MatchesRule, target, neededWins, p1Score, p2Score); err != nil {
+		return err
+	}
+
 	updates := map[string]interface{}{
 		"player1_score": p1Score,
 		"player2_score": p2Score,
 	}
 
-	p1Reached := p1Score >= target
-	p2Reached := p2Score >= target
+	p1Reached := p1Score >= neededWins
+	p2Reached := p2Score >= neededWins
 
 	if p1Reached || p2Reached {
 		if p1Score > p2Score {
@@ -70,55 +84,50 @@ func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Scor
 
 	if updates["winner_id"] != nil {
 		winnerID := updates["winner_id"].(int64)
-
-		if match.NextMatchID != nil {
-			if err := s.advanceWinner(match, winnerID); err != nil {
-				return err
-			}
+		if err := s.bracketRules.AdvanceMatchResult(match, winnerID); err != nil {
+			return err
 		}
-
-		if match.NextLoserMatchID != nil {
-			if loserID := loserOf(match, winnerID); loserID != nil {
-				if err := s.advanceLoser(match, *loserID); err != nil {
-					return err
-				}
-			}
+		if err := s.bracketRules.AutoAdvanceVirtualByes(match.BracketID); err != nil {
+			return err
 		}
 	}
 
 	return nil
 }
 
-func (s *MatchService) advanceWinner(match *domain.Match, winnerID int64) error {
-	nextMatch, err := s.matchRepo.GetByID(*match.NextMatchID)
-	if err != nil {
-		return err
+func requiredWins(rule domain.MatchesRule, target int) (int, error) {
+	if target <= 0 {
+		return 0, errors.New("invalid bracket target value")
 	}
-
-	updates := map[string]interface{}{}
-	if nextMatch.Player1ID == nil {
-		updates["player1_id"] = winnerID
-	} else {
-		updates["player2_id"] = winnerID
+	switch rule {
+	case domain.MatchRuleBestOf:
+		if target%2 == 0 {
+			return 0, errors.New("best_of target value must be odd")
+		}
+		return (target / 2) + 1, nil
+	case domain.MatchRuleRaceTo:
+		return target, nil
+	default:
+		// Backward-compatible default to race_to semantics.
+		return target, nil
 	}
-
-	return s.matchRepo.UpdateScores(nextMatch.ID, updates)
 }
 
-func (s *MatchService) advanceLoser(match *domain.Match, loserID int64) error {
-	lbMatch, err := s.matchRepo.GetByID(*match.NextLoserMatchID)
-	if err != nil {
-		return err
+func validateScoreRange(rule domain.MatchesRule, target, neededWins, p1Score, p2Score int) error {
+	switch rule {
+	case domain.MatchRuleBestOf:
+		if p1Score > neededWins || p2Score > neededWins {
+			return errors.New("score cannot exceed wins required for best_of")
+		}
+		if p1Score+p2Score > target {
+			return errors.New("total games cannot exceed best_of target value")
+		}
+	case domain.MatchRuleRaceTo:
+		if p1Score > target || p2Score > target {
+			return errors.New("score cannot exceed target value for race_to")
+		}
 	}
-
-	updates := map[string]interface{}{}
-	if lbMatch.Player1ID == nil {
-		updates["player1_id"] = loserID
-	} else {
-		updates["player2_id"] = loserID
-	}
-
-	return s.matchRepo.UpdateScores(lbMatch.ID, updates)
+	return nil
 }
 
 func loserOf(match *domain.Match, winnerID int64) *int64 {

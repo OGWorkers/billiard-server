@@ -17,6 +17,9 @@ type Tournament struct {
 	StartDate *time.Time
 	EndDate   *time.Time
 
+	// URL обложки (после загрузки через /uploads); nil — нет обложки, на фронте плейсхолдер/иконка.
+	CoverURL *string `gorm:"type:text"`
+
 	CreatedAt time.Time
 	UpdatedAt time.Time
 

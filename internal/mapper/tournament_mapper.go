@@ -1,17 +1,31 @@
 package mapper
 
 import (
+	"strings"
+
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/match"
 	"billiard-server/internal/dto/tournament"
 	"time"
 )
 
+func trimCoverURL(s *string) *string {
+	if s == nil {
+		return nil
+	}
+	v := strings.TrimSpace(*s)
+	if v == "" {
+		return nil
+	}
+	return &v
+}
+
 func ToTournamentModel(t *tournament.CreateTournamentRequest, createdAt time.Time) *domain.Tournament {
 	return &domain.Tournament{
 		Title:       t.Title,
 		Description: t.Description,
 		ClubID:      t.ClubID,
+		CoverURL:    trimCoverURL(t.CoverURL),
 		Status:      domain.TournamentStatusUpcoming,
 		StartDate:   t.StartDate,
 		CreatedAt:   createdAt,
@@ -33,6 +47,7 @@ func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 		ID:                t.ID,
 		Title:             t.Title,
 		Description:       t.Description,
+		CoverURL:          t.CoverURL,
 		ClubID:            t.ClubID,
 		Club:              club,
 		StartDate:         t.StartDate,
@@ -61,6 +76,7 @@ func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
 		ID:                t.ID,
 		Title:             t.Title,
 		Description:       t.Description,
+		CoverURL:          t.CoverURL,
 		Club:              club,
 		StartDate:         t.StartDate,
 		EndDate:           t.EndDate,
@@ -140,6 +156,7 @@ func toDoubleEliminationResponse(bracket domain.Bracket, matches []domain.Match)
 	wbRoundMap := make(map[int][]domain.Match)
 	lbRoundMap := make(map[int][]domain.Match)
 	var grandFinal *match.MatchResponse
+	var grandFinalReset *match.MatchResponse
 	maxWBRound := 0
 	maxLBRound := 0
 
@@ -157,7 +174,11 @@ func toDoubleEliminationResponse(bracket domain.Bracket, matches []domain.Match)
 			}
 		case domain.MatchTypeFinal:
 			tmp := ToMatchResponse(&m)
-			grandFinal = &tmp
+			if m.Round == 1 {
+				grandFinal = &tmp
+			} else if m.Round == 2 {
+				grandFinalReset = &tmp
+			}
 		}
 	}
 
@@ -178,12 +199,14 @@ func toDoubleEliminationResponse(bracket domain.Bracket, matches []domain.Match)
 	}
 
 	return tournament.BracketResponse{
-		MatchesRule:   string(bracket.MatchesRule),
-		TargetValue:   bracket.TargetValue,
-		Type:          string(bracket.Type),
-		WinnersRounds: winnersRounds,
-		LosersRounds:  losersRounds,
-		Final:    grandFinal,
+		MatchesRule:     string(bracket.MatchesRule),
+		TargetValue:     bracket.TargetValue,
+		Type:            string(bracket.Type),
+		WinnersRounds:   winnersRounds,
+		LosersRounds:    losersRounds,
+		GrandFinal:      grandFinal,
+		GrandFinalReset: grandFinalReset,
+		Final:           grandFinal,
 	}
 }
 

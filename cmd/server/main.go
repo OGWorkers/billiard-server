@@ -39,6 +39,7 @@ func main() {
 		&domain.Bracket{},
 		&domain.RatingCategory{},
 		&domain.PlayerStats{},
+		&domain.RatingChangeEvent{},
 		&domain.Stats{},
 		&domain.ApplicationJuridical{},
 		&domain.Announcement{},
@@ -62,7 +63,9 @@ func main() {
 	userRepo := repository.NewUserRepository(db)
 	notificationRepo := repository.NewNotificationRepository(db)
 	juridicalAppRepo := repository.NewApplicationRepository(db)
-	userService := service.NewUserService(userRepo, juridicalAppRepo, geoService)
+	ratingRepo := repository.NewPlayerStatsRepository(db)
+	ratingService := service.NewPlayerStatsService(ratingRepo)
+	userService := service.NewUserService(userRepo, juridicalAppRepo, geoService, ratingRepo)
 	notificationService := service.NewNotificationService(notificationRepo)
 
 	authService := service.NewAuthService(userRepo, userService, geoService, jwtManager, &cfg)
@@ -80,19 +83,34 @@ func main() {
 	matchRepo := repository.NewMatchRepository(db)
 
 	bracketBuilder := service.NewBracketBuilder()
+	bracketRules := service.NewBracketRulesService(matchRepo)
 	bracketRepo := repository.NewBracketRepository(db)
-	matchService := service.NewMatchService(matchRepo, bracketRepo, tournamentRepo)
+	matchService := service.NewMatchService(matchRepo, bracketRepo, tournamentRepo, bracketRules)
 	matchHandler := handler.NewMatchHandler(matchService)
 
-	tournamentService := service.NewTournamentService(tournamentRepo, bracketBuilder, bracketRepo, clubRepo, matchRepo)
+	tournamentService := service.NewTournamentService(
+		tournamentRepo,
+		bracketBuilder,
+		bracketRules,
+		bracketRepo,
+		clubRepo,
+		matchRepo,
+		ratingService,
+		db,
+	)
 	tournamentHandler := handler.NewTournamentHandler(tournamentService)
 
 	appRepo := repository.NewTournamentApplicationRepository(db)
-	appService := service.NewTournamentApplicationService(appRepo, tournamentRepo, bracketBuilder, bracketRepo, matchRepo)
+	appService := service.NewTournamentApplicationService(
+		appRepo,
+		tournamentRepo,
+		bracketBuilder,
+		bracketRules,
+		bracketRepo,
+		matchRepo,
+	)
 	appHandler := handler.NewTournamentApplicationHandler(appService)
 
-	ratingRepo := repository.NewPlayerStatsRepository(db)
-	ratingService := service.NewPlayerStatsService(ratingRepo)
 	ratingHandler := handler.NewPlayerStatsHandler(ratingService)
 
 	statsRepo := repository.NewStatsRepository(db)

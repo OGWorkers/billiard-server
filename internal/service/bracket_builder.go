@@ -25,11 +25,21 @@ func (b *BracketBuilder) Build(
 		return participants[i].Seed < participants[j].Seed
 	})
 
+	if bracket.Type == domain.BracketDoubleElimination {
+		return b.buildDoubleElimination(participants, bracket)
+	}
+
+	return b.buildSingleElimination(participants, bracket)
+}
+
+func (b *BracketBuilder) buildSingleElimination(
+	participants []domain.TournamentParticipant,
+	bracket domain.Bracket,
+) []domain.Match {
+
 	n := len(participants)
 	size := nextPowerOfTwo(n)
 	rounds := int(math.Log2(float64(size)))
-	matchCount := size / 2
-	fullMatches := n - matchCount
 
 	grid := make([][]*domain.Match, rounds)
 
@@ -50,22 +60,27 @@ func (b *BracketBuilder) Build(
 
 	for r := 0; r < rounds-1; r++ {
 		for i := 0; i < len(grid[r]); i++ {
-			nextMatch := grid[r+1][i/2]
-			grid[r][i].NextMatchID = &nextMatch.ID
+			_ = grid[r+1][i/2]
 		}
 	}
 
-	// Pair players sequentially into the first fullMatches matches, then
-	// give remaining players solo bye matches. Guarantees no BYE vs BYE.
-	for i := 0; i < fullMatches; i++ {
-		uid1 := participants[2*i].UserID
-		uid2 := participants[2*i+1].UserID
-		grid[0][i].Player1ID = &uid1
-		grid[0][i].Player2ID = &uid2
+	// Classic tree-based bracket seeding by bracket positions.
+	// Missing seeds (seed > n) become BYE (nil player).
+	seedToUserID := make(map[int]int64, n)
+	for i := 0; i < n; i++ {
+		seedToUserID[i+1] = participants[i].UserID
 	}
-	for i := 0; i < n-2*fullMatches; i++ {
-		uid := participants[2*fullMatches+i].UserID
-		grid[0][fullMatches+i].Player1ID = &uid
+
+	positions := buildSeeds(size)
+	for i, seed := range positions {
+		if uid, ok := seedToUserID[seed]; ok {
+			uidCopy := uid
+			if i%2 == 0 {
+				grid[0][i/2].Player1ID = &uidCopy
+			} else {
+				grid[0][i/2].Player2ID = &uidCopy
+			}
+		}
 	}
 
 	// Auto-win only genuine R1 bye matches. Later rounds may have one slot
@@ -102,8 +117,150 @@ func (b *BracketBuilder) Build(
 			result = append(result, *grid[r][i])
 		}
 	}
+	if bracket.HasThirdPlace && rounds >= 2 {
+		result = append(result, domain.Match{
+			BracketID:  bracket.ID,
+			Round:      1,
+			MatchOrder: 0,
+			Status:     domain.MatchStatusUpcoming,
+			Type:       domain.MatchTypeThirdPlace,
+		})
+	}
 
 	return result
+}
+
+func (b *BracketBuilder) buildDoubleElimination(
+	participants []domain.TournamentParticipant,
+	bracket domain.Bracket,
+) []domain.Match {
+	n := len(participants)
+	size := nextPowerOfTwo(n)
+	wbRounds := int(math.Log2(float64(size)))
+
+	// Winners bracket has the same round structure as single elimination.
+	winners := make([][]*domain.Match, wbRounds)
+	for r := 0; r < wbRounds; r++ {
+		count := size >> (r + 1)
+		winners[r] = make([]*domain.Match, count)
+		for i := 0; i < count; i++ {
+			winners[r][i] = &domain.Match{
+				BracketID:  bracket.ID,
+				Round:      r + 1,
+				MatchOrder: i,
+				Status:     domain.MatchStatusUpcoming,
+				Type:       domain.MatchTypeWinners,
+			}
+		}
+	}
+
+	seedToUserID := make(map[int]int64, n)
+	for i := 0; i < n; i++ {
+		seedToUserID[i+1] = participants[i].UserID
+	}
+	positions := buildSeeds(size)
+	for i, seed := range positions {
+		if uid, ok := seedToUserID[seed]; ok {
+			uidCopy := uid
+			if i%2 == 0 {
+				winners[0][i/2].Player1ID = &uidCopy
+			} else {
+				winners[0][i/2].Player2ID = &uidCopy
+			}
+		}
+	}
+
+	// Auto-progress only genuine WB round-1 BYE matches.
+	// Later WB rounds may temporarily contain one participant and one empty slot.
+	// They must stay pending until an actual opponent arrives.
+	for r := 0; r < wbRounds; r++ {
+		for i := 0; i < len(winners[r]); i++ {
+			m := winners[r][i]
+			if r == 0 {
+				if m.Player1ID != nil && m.Player2ID == nil {
+					m.WinnerID = m.Player1ID
+					m.Status = domain.MatchStatusFinished
+				} else if m.Player2ID != nil && m.Player1ID == nil {
+					m.WinnerID = m.Player2ID
+					m.Status = domain.MatchStatusFinished
+				}
+			}
+
+			if m.WinnerID != nil && r+1 < wbRounds {
+				next := winners[r+1][i/2]
+				if i%2 == 0 {
+					next.Player1ID = m.WinnerID
+				} else {
+					next.Player2ID = m.WinnerID
+				}
+			}
+		}
+	}
+
+	// LB round counts are deterministic from WB rounds.
+	// Example: WB rounds=4 -> LB rounds counts [4,4,2,2,1,1].
+	losers := b.buildLosersRounds(wbRounds, bracket.ID)
+
+	grandFinal := &domain.Match{
+		BracketID:  bracket.ID,
+		Round:      1,
+		MatchOrder: 0,
+		Status:     domain.MatchStatusUpcoming,
+		Type:       domain.MatchTypeFinal,
+	}
+	grandFinalReset := &domain.Match{
+		BracketID:  bracket.ID,
+		Round:      2,
+		MatchOrder: 0,
+		Status:     domain.MatchStatusUpcoming,
+		Type:       domain.MatchTypeFinal,
+	}
+
+	var result []domain.Match
+	for r := 0; r < wbRounds; r++ {
+		for i := 0; i < len(winners[r]); i++ {
+			result = append(result, *winners[r][i])
+		}
+	}
+	for r := 0; r < len(losers); r++ {
+		for i := 0; i < len(losers[r]); i++ {
+			result = append(result, *losers[r][i])
+		}
+	}
+	result = append(result, *grandFinal, *grandFinalReset)
+
+	return result
+}
+
+func (b *BracketBuilder) buildLosersRounds(
+	wbRounds int,
+	bracketID int64,
+) [][]*domain.Match {
+	if wbRounds <= 1 {
+		return nil
+	}
+
+	lbRounds := make([][]*domain.Match, 0, 2*(wbRounds-1))
+	for lbRound := 1; lbRound <= 2*(wbRounds-1); lbRound++ {
+		k := (lbRound + 1) / 2
+		count := 1 << (wbRounds - k - 1)
+		if count < 1 {
+			count = 1
+		}
+		round := make([]*domain.Match, count)
+		for i := 0; i < count; i++ {
+			round[i] = &domain.Match{
+				BracketID:  bracketID,
+				Round:      lbRound,
+				MatchOrder: i,
+				Status:     domain.MatchStatusUpcoming,
+				Type:       domain.MatchTypeLosers,
+			}
+		}
+		lbRounds = append(lbRounds, round)
+	}
+
+	return lbRounds
 }
 func nextPowerOfTwo(n int) int {
 	p := 1
@@ -111,4 +268,20 @@ func nextPowerOfTwo(n int) int {
 		p *= 2
 	}
 	return p
+}
+
+func buildSeeds(n int) []int {
+	if n == 1 {
+		return []int{1}
+	}
+
+	prev := buildSeeds(n / 2)
+	res := make([]int, 0, n)
+
+	for _, p := range prev {
+		res = append(res, p)
+		res = append(res, n+1-p)
+	}
+
+	return res
 }

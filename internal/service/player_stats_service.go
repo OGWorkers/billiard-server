@@ -4,6 +4,8 @@ import (
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/rating"
 	"billiard-server/internal/repository"
+
+	"gorm.io/gorm"
 )
 
 type PlayerStatsService struct {
@@ -15,22 +17,42 @@ func NewPlayerStatsService(r *repository.PlayerStatsRepository) *PlayerStatsServ
 }
 
 func (s *PlayerStatsService) GetOrCreate(userID, categoryID int64) (*domain.PlayerStats, error) {
-	return s.repo.Get(userID, categoryID)
+	return s.repo.FirstOrCreate(userID, categoryID)
 }
 
 func (s *PlayerStatsService) GetTop(categoryID int64) ([]rating.RatingTopResponse, error) {
-	return s.repo.GetTop(categoryID)
+	list, err := s.repo.GetTop(categoryID)
+	if err != nil || len(list) == 0 {
+		return list, err
+	}
+	ids := make([]int64, len(list))
+	for i := range list {
+		ids[i] = list[i].ID
+	}
+	agg, err := s.repo.GetRecentRatingAggregates(categoryID, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i := range list {
+		a, ok := agg[list[i].ID]
+		if !ok {
+			continue
+		}
+		sum := a.SumDelta
+		list[i].RecentRatingDelta = &sum
+		t := a.LastChangeAt.UTC()
+		list[i].LastRatingChangeAt = &t
+	}
+	return list, nil
 }
 
 func (s *PlayerStatsService) AddPoints(userID, categoryID int64, delta int64) error {
-	stats, err := s.repo.Get(userID, categoryID)
-	if err != nil {
-		return err
-	}
+	return s.repo.AddRatingDelta(userID, categoryID, delta)
+}
 
-	stats.Rating += delta
-
-	return s.repo.UpsertRating(stats)
+// ApplyTournamentFinishTx начисляет глобальный рейтинг и статистику матчей по завершённой сетке.
+func (s *PlayerStatsService) ApplyTournamentFinishTx(tx *gorm.DB, tour *domain.Tournament, matches []domain.Match) error {
+	return applyTournamentRatingTx(tx, s.repo, tour, matches)
 }
 
 func (s *PlayerStatsService) GetUserRating(userID, categoryID int64) (*domain.PlayerStats, error) {

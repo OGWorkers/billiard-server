@@ -11,6 +11,9 @@ type TournamentResponse struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
 
+	// nil — нет обложки; фронт рисует дефолт (иконка/заглушка).
+	CoverURL *string `json:"coverUrl,omitempty"`
+
 	ClubID int64             `json:"clubId"`
 	Club   TournamentClubDTO `json:"club"`
 

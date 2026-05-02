@@ -1,5 +1,7 @@
 package user
 
+import "time"
+
 type UserRatingResponse struct {
 	Category string `json:"category"`
 
@@ -15,4 +17,7 @@ type UserRatingResponse struct {
 	Losses        int64 `json:"losses"`
 	Wins          int64 `json:"wins"`
 	WinsProcent   int64 `json:"winsProcent"`
+
+	RecentRatingDelta *int64 `json:"recentRatingDelta,omitempty"`
+	LastRatingChangeAt *time.Time `json:"lastRatingChangeAt,omitempty"`
 }

@@ -7,5 +7,7 @@ type CreateTournamentRequest struct {
 	Description string     `json:"description"`
 	ClubID      int64      `json:"clubId"`
 	StartDate   *time.Time `json:"startDate"`
-	Bracket     *UpdateBracketRequest `json:"bracket"`
+	// Опционально: полный URL картинки (обычно после POST загрузки файла).
+	CoverURL *string `json:"coverUrl,omitempty"`
+	Bracket  *UpdateBracketRequest `json:"bracket"`
 }

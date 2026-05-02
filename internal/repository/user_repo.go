@@ -119,7 +119,7 @@ func (r *UserRepository) InitStats(tx *gorm.DB, userID int64) error {
 	return tx.FirstOrCreate(&domain.PlayerStats{}, domain.PlayerStats{
 		UserID:           userID,
 		RatingCategoryID: 1,
-		Rating:           1000,
+		Rating:           0,
 	}).Error
 }
 

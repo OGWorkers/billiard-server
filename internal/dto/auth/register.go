@@ -11,7 +11,8 @@ type RegisterRequest struct {
 
 	BirthDate *time.Time `json:"birthDate"`
 
-	Email string `json:"email" binding:"email"`
+	// Для физлиц не обязателен; если указан — формат email.
+	Email string `json:"email" binding:"omitempty,email"`
 	Phone string `json:"phone" binding:"required"`
 
 	Gender      string `json:"gender" binding:"required"`

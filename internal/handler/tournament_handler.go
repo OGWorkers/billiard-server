@@ -193,12 +193,13 @@ func (h *TournamentHandler) FinishTournament(c *gin.Context) {
 		return
 	}
 
-	if err := h.service.FinishTournament(id, userID); err != nil {
+	result, err := h.service.FinishTournament(id, userID)
+	if err != nil {
 		httpx.HandleError(c, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "tournament finished"})
+	c.JSON(http.StatusOK, result)
 }
 
 func (h *TournamentHandler) GetBracket(c *gin.Context) {

@@ -9,7 +9,7 @@ type PlayerStats struct {
 	RatingCategoryID int64 `gorm:"not null;index;uniqueIndex:idx_user_category"`
 	Rank             int   `gorm:"->;column:rank;-:migration"`
 
-	Rating        int64 `gorm:"default:1000"`
+	Rating        int64 `gorm:"default:0"`
 	MatchesPlayed int64 `gorm:"default:0"`
 	Wins          int64 `gorm:"default:0"`
 	Losses        int64 `gorm:"default:0"`

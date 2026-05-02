@@ -10,6 +10,8 @@ type TournamentListResponse struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
 
+	CoverURL *string `json:"coverUrl,omitempty"`
+
 	Club TournamentClubDTO `json:"club"`
 
 	StartDate *time.Time `json:"startDate"`

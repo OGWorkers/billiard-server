@@ -7,6 +7,7 @@ import (
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/repository"
 	"errors"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -15,24 +16,33 @@ import (
 type TournamentService struct {
 	repo           *repository.TournamentRepository
 	bracketBuilder *BracketBuilder
+	bracketRules   *BracketRulesService
 	bracketRepo    *repository.BracketRepository
 	clubRepo       *repository.ClubRepository
 	matchRepo      *repository.MatchRepository
+	playerStats    *PlayerStatsService
+	db             *gorm.DB
 }
 
 func NewTournamentService(
 	r *repository.TournamentRepository,
 	bracketBuilder *BracketBuilder,
+	bracketRules *BracketRulesService,
 	bracketRepo *repository.BracketRepository,
 	clubRepo *repository.ClubRepository,
 	matchRepo *repository.MatchRepository,
+	playerStats *PlayerStatsService,
+	db *gorm.DB,
 ) *TournamentService {
 	return &TournamentService{
 		repo:           r,
 		bracketBuilder: bracketBuilder,
+		bracketRules:   bracketRules,
 		bracketRepo:    bracketRepo,
 		clubRepo:       clubRepo,
 		matchRepo:      matchRepo,
+		playerStats:    playerStats,
+		db:             db,
 	}
 }
 
@@ -150,6 +160,15 @@ func (s *TournamentService) Update(
 
 	if req.ClubID != nil {
 		updates["club_id"] = *req.ClubID
+	}
+
+	if req.CoverURL != nil {
+		v := strings.TrimSpace(*req.CoverURL)
+		if v == "" {
+			updates["cover_url"] = nil
+		} else {
+			updates["cover_url"] = v
+		}
 	}
 
 	updates["updated_at"] = gorm.Expr("NOW()")
@@ -309,21 +328,42 @@ func (s *TournamentService) StartTournament(tournamentID, userID int64) error {
 	return s.repo.UpdateStatus(tournamentID, string(domain.TournamentStatusOngoing))
 }
 
-func (s *TournamentService) FinishTournament(tournamentID, userID int64) error {
+func (s *TournamentService) FinishTournament(tournamentID, userID int64) (*tournament.FinishTournamentResponse, error) {
 	tour, err := s.getTournamentByID(tournamentID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if !isTourClubManager(tour, userID) {
-		return httpx.ErrForbidden()
+		return nil, httpx.ErrForbidden()
 	}
 
 	if tour.Status != domain.TournamentStatusOngoing {
-		return errors.New("tournament cannot be finished")
+		return nil, errors.New("tournament cannot be finished")
 	}
 
-	return s.repo.UpdateStatus(tournamentID, string(domain.TournamentStatusFinished))
+	bracket := tour.Bracket
+	var resp *tournament.FinishTournamentResponse
+
+	err = s.db.Transaction(func(tx *gorm.DB) error {
+		if err := s.repo.UpdateStatusTx(tx, tournamentID, string(domain.TournamentStatusFinished)); err != nil {
+			return err
+		}
+		matches, err := s.repo.GetMatchesByBracketIdTx(tx, bracket.ID)
+		if err != nil {
+			return err
+		}
+		if err := s.playerStats.ApplyTournamentFinishTx(tx, tour, matches); err != nil {
+			return err
+		}
+		resp = buildFinishTournamentResponse(tour, matches)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return resp, nil
 }
 
 func (s *TournamentService) getTournamentByID(tournamentID int64) (*domain.Tournament, error) {
@@ -375,14 +415,15 @@ func (s *TournamentService) RebuildBracket(tournamentID int64) error {
 		return nil
 	}
 
-	if bracket.Type == domain.BracketDoubleElimination {
-		if err := s.matchRepo.ReplaceDoubleEliminationMatches(bracket.ID, matches); err != nil {
-			return err
-		}
-	} else {
-		if err := s.matchRepo.ReplaceByBracketID(bracket.ID, matches); err != nil {
-			return err
-		}
+	if err := s.matchRepo.ReplaceByBracketID(bracket.ID, matches); err != nil {
+		return err
+	}
+
+	if err := s.bracketRules.ApplyGraphLinks(*bracket, matches); err != nil {
+		return err
+	}
+	if err := s.bracketRules.AutoAdvanceVirtualByes(bracket.ID); err != nil {
+		return err
 	}
 
 	return nil
@@ -390,4 +431,47 @@ func (s *TournamentService) RebuildBracket(tournamentID int64) error {
 
 func isTourClubManager(tour *domain.Tournament, userID int64) bool {
 	return isClubManager(&tour.Club, userID)
+}
+
+func buildFinishTournamentResponse(
+	tour *domain.Tournament,
+	matches []domain.Match,
+) *tournament.FinishTournamentResponse {
+	resp := &tournament.FinishTournamentResponse{TournamentID: tour.ID}
+	byUser := make(map[int64]domain.TournamentParticipant, len(tour.Participants))
+	for _, p := range tour.Participants {
+		byUser[p.UserID] = p
+	}
+
+	setPlace := func(dst **tournament.PlaceEntry, uid *int64) {
+		if uid == nil {
+			return
+		}
+		entry := tournament.PlaceEntry{UserID: *uid}
+		if p, ok := byUser[*uid]; ok {
+			entry.FirstName = p.User.FirstName
+			entry.LastName = p.User.LastName
+		}
+		*dst = &entry
+	}
+
+	top1ID, top2ID, top3ID := resolvePodiumUserIDs(tour, matches)
+	setPlace(&resp.Top1, top1ID)
+	setPlace(&resp.Top2, top2ID)
+	setPlace(&resp.Top3, top3ID)
+
+	return resp
+}
+
+func loserByWinner(m *domain.Match, winnerID *int64) *int64 {
+	if m == nil || winnerID == nil {
+		return nil
+	}
+	if m.Player1ID != nil && *m.Player1ID != *winnerID {
+		return m.Player1ID
+	}
+	if m.Player2ID != nil && *m.Player2ID != *winnerID {
+		return m.Player2ID
+	}
+	return nil
 }

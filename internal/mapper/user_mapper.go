@@ -1,13 +1,31 @@
 package mapper
 
 import (
+	"strings"
+
 	"billiard-server/internal/domain"
 	auth_dto "billiard-server/internal/dto/auth"
 	"billiard-server/internal/dto/club"
 	"billiard-server/internal/dto/user"
 	"billiard-server/internal/dto/user_settings"
+	"billiard-server/internal/repository"
 	"time"
 )
+
+func nonEmptyStringPtr(s string) *string {
+	t := strings.TrimSpace(s)
+	if t == "" {
+		return nil
+	}
+	return &t
+}
+
+func derefString(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
 
 func ToUserModel(req auth_dto.RegisterRequest, passwordHash string, createdAt time.Time, userType domain.UserType) *domain.User {
 	return &domain.User{
@@ -17,7 +35,7 @@ func ToUserModel(req auth_dto.RegisterRequest, passwordHash string, createdAt ti
 		MiddleName:   req.MiddleName,
 		BirthDate:    req.BirthDate,
 		Role:         domain.RoleUser,
-		Email:        req.Email,
+		Email:        nonEmptyStringPtr(req.Email),
 		Phone:        req.Phone,
 		Gender:       domain.Gender(req.Gender),
 		CountryCode:  req.CountryCode,
@@ -32,7 +50,8 @@ func ToUserModel(req auth_dto.RegisterRequest, passwordHash string, createdAt ti
 	}
 }
 
-func ToUserProfile(u domain.User, countryName string) user.UserProfileResponse {
+// recentByCategory — снимок изменения рейтинга за окно RecentRatingDeltaWindow (nil = не подставлять).
+func ToUserProfile(u domain.User, countryName string, recentByCategory map[int64]repository.RatingRecentAggregate) user.UserProfileResponse {
 
 	clubs := make([]user.UserClubResponse, 0, len(u.Clubs))
 	for _, club := range u.Clubs {
@@ -48,7 +67,7 @@ func ToUserProfile(u domain.User, countryName string) user.UserProfileResponse {
 			winRate = s.Wins * 100 / s.MatchesPlayed
 		}
 
-		ratings = append(ratings, user.UserRatingResponse{
+		row := user.UserRatingResponse{
 			Category: s.RatingCategory.Name,
 			Rank:     s.Rank,
 
@@ -62,7 +81,16 @@ func ToUserProfile(u domain.User, countryName string) user.UserProfileResponse {
 			Wins:          s.Wins,
 			Losses:        s.Losses,
 			WinsProcent:   winRate,
-		})
+		}
+		if recentByCategory != nil {
+			if snap, ok := recentByCategory[s.RatingCategoryID]; ok {
+				sum := snap.SumDelta
+				row.RecentRatingDelta = &sum
+				t := snap.LastChangeAt.UTC()
+				row.LastRatingChangeAt = &t
+			}
+		}
+		ratings = append(ratings, row)
 	}
 
 	return user.UserProfileResponse{
@@ -73,7 +101,7 @@ func ToUserProfile(u domain.User, countryName string) user.UserProfileResponse {
 		MiddleName: u.MiddleName,
 		PhotoURL:   u.PhotoURL,
 		BirthDate:  u.BirthDate,
-		Email:      u.Email,
+		Email:      derefString(u.Email),
 		Phone:      u.Phone,
 		Gender:     string(u.Gender),
 		Country:    countryName,

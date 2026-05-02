@@ -9,7 +9,9 @@ type UpdateTournamentRequest struct {
 	Description *string               `json:"description"`
 	ClubID      *int64                `json:"clubId"`
 	StartDate   *time.Time            `json:"startDate"`
-	Bracket     *UpdateBracketRequest `json:"bracket"`
+	// Смена/сброс обложки. Пустая строка или null — убрать обложку.
+	CoverURL *string `json:"coverUrl,omitempty"`
+	Bracket  *UpdateBracketRequest `json:"bracket"`
 }
 
 type UpdateBracketRequest struct {

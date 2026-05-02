@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"billiard-server/config"
@@ -34,9 +35,13 @@ func NewAuthService(r *repository.UserRepository, userService *UserService, geo 
 }
 
 func (s *AuthService) Register(req auth_dto.RegisterRequest) (user.UserProfileResponse, error) {
-	// 1. Валидация для юр. лиц
+	emailTrim := strings.TrimSpace(req.Email)
+
+	// 1. Валидация для юр. лиц (email обязателен и проверяется форматом binding при непустом значении)
 	if req.UserType == string(domain.UserTypeJuridical) {
-		if req.Email == "" { return user.UserProfileResponse{}, errors.New("email is required for juridical users") }
+		if emailTrim == "" {
+			return user.UserProfileResponse{}, errors.New("email is required for juridical users")
+		}
 		if req.MiddleName == "" { return user.UserProfileResponse{}, errors.New("middle name is required") }
 		if req.OrganizationName == "" { return user.UserProfileResponse{}, errors.New("organization name is required") }
 		if req.OrganizationCode == "" { return user.UserProfileResponse{}, errors.New("organization code is required") }
@@ -48,9 +53,9 @@ func (s *AuthService) Register(req auth_dto.RegisterRequest) (user.UserProfileRe
 		return user.UserProfileResponse{}, errors.New("location is not valid")
 	}
 
-	// 3. Проверка уникальности
-	if req.Email != "" {
-		if u, _ := s.repo.GetByEmail(req.Email); u != nil {
+	// 3. Проверка уникальности email (только если указан — физлицам не обязателен)
+	if emailTrim != "" {
+		if u, _ := s.repo.GetByEmail(emailTrim); u != nil {
 			return user.UserProfileResponse{}, errors.New("email already exists")
 		}
 	}
@@ -64,7 +69,7 @@ func (s *AuthService) Register(req auth_dto.RegisterRequest) (user.UserProfileRe
 		return user.UserProfileResponse{}, err
 	}
 	
-	var profile user.UserProfileResponse
+	var newUserID int64
 
 	// 4. Единая транзакция регистрации
 	err = s.repo.Transaction(func(txRepo *repository.UserRepository) error {
@@ -92,6 +97,8 @@ func (s *AuthService) Register(req auth_dto.RegisterRequest) (user.UserProfileRe
 			return err
 		}
 
+		newUserID = created.ID
+
 		// Если это была заявка на юр. лицо — создаем запись в таблице заявок
 		if req.UserType == string(domain.UserTypeJuridical) {
 			application := &domain.ApplicationJuridical{
@@ -107,14 +114,13 @@ func (s *AuthService) Register(req auth_dto.RegisterRequest) (user.UserProfileRe
 			}
 		}
 
-		// Маппим результат в профиль для ответа
-		countryName := s.geo.GetCountryName(created.CountryCode)
-		profile = mapper.ToUserProfile(*created, countryName)
-		
 		return nil
 	})
-	
-	return profile, err
+	if err != nil {
+		return user.UserProfileResponse{}, err
+	}
+
+	return s.userService.GetByID(newUserID)
 }
 
 func (s *AuthService) Login(req auth_dto.LoginRequest) (string, string, user.UserProfileResponse, error) {
@@ -130,9 +136,12 @@ func (s *AuthService) Login(req auth_dto.LoginRequest) (string, string, user.Use
 	access, _ := s.jwt.GenerateAccess(u.ID, string(u.Role), s.cfg.AccessTTL)
 	refresh, _ := s.jwt.GenerateRefresh(u.ID, string(u.Role), s.cfg.RefreshTTL)
 
-	var countryName = s.geo.GetCountryName(u.CountryCode)
+	prof, err := s.userService.GetByID(u.ID)
+	if err != nil {
+		return "", "", user.UserProfileResponse{}, err
+	}
 
-	return access, refresh, mapper.ToUserProfile(*u, countryName), nil
+	return access, refresh, prof, nil
 }
 
 func (s *AuthService) ChangePassword(userID int64, req auth_dto.ChangePasswordRequest) error {

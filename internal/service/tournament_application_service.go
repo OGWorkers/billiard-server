@@ -12,6 +12,7 @@ type TournamentApplicationService struct {
 	appRepo        *repository.TournamentApplicationRepository
 	tournamentRepo *repository.TournamentRepository
 	bracketBuilder *BracketBuilder
+	bracketRules   *BracketRulesService
 	bracketRepo    *repository.BracketRepository
 	matchRepo      *repository.MatchRepository
 }
@@ -20,6 +21,7 @@ func NewTournamentApplicationService(
 	appRepo *repository.TournamentApplicationRepository,
 	tournamentRepo *repository.TournamentRepository,
 	bracketBuilder *BracketBuilder,
+	bracketRules *BracketRulesService,
 	bracketRepo *repository.BracketRepository,
 	matchRepo *repository.MatchRepository,
 ) *TournamentApplicationService {
@@ -27,6 +29,7 @@ func NewTournamentApplicationService(
 		appRepo:        appRepo,
 		tournamentRepo: tournamentRepo,
 		bracketBuilder: bracketBuilder,
+		bracketRules:   bracketRules,
 		bracketRepo:    bracketRepo,
 		matchRepo:      matchRepo,
 	}
@@ -163,8 +166,11 @@ func (s *TournamentApplicationService) addApprovedPlayer(tournamentID, userID in
 
 	matches := s.bracketBuilder.Build(participants, *bracket)
 
-	if bracket.Type == domain.BracketDoubleElimination {
-		return s.matchRepo.ReplaceDoubleEliminationMatches(bracket.ID, matches)
+	if err := s.matchRepo.ReplaceByBracketID(bracket.ID, matches); err != nil {
+		return err
 	}
-	return s.matchRepo.ReplaceByBracketID(bracket.ID, matches)
+	if err := s.bracketRules.ApplyGraphLinks(*bracket, matches); err != nil {
+		return err
+	}
+	return s.bracketRules.AutoAdvanceVirtualByes(bracket.ID)
 }

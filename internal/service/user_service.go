@@ -16,20 +16,23 @@ import (
 )
 
 type UserService struct {
-	repo       *repository.UserRepository
-	appRepo    *repository.ApplicationRepository
-	geoService *geo.GeoService
+	repo            *repository.UserRepository
+	appRepo         *repository.ApplicationRepository
+	geoService      *geo.GeoService
+	playerStatsRepo *repository.PlayerStatsRepository
 }
 
 func NewUserService(
 	r *repository.UserRepository,
 	appRepo *repository.ApplicationRepository,
 	geo *geo.GeoService,
+	playerStats *repository.PlayerStatsRepository,
 ) *UserService {
 	return &UserService{
-		repo:       r,
-		appRepo:    appRepo,
-		geoService: geo,
+		repo:            r,
+		appRepo:         appRepo,
+		geoService:      geo,
+		playerStatsRepo: playerStats,
 	}
 }
 
@@ -64,7 +67,7 @@ func (s *UserService) CreateUser(req auth_dto.RegisterRequest, passwordHash stri
 
 	var countryName = s.geoService.GetCountryName(result.CountryCode)
 
-	return mapper.ToUserProfile(result, countryName), nil
+	return mapper.ToUserProfile(result, countryName, nil), nil
 }
 
 func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
@@ -75,11 +78,27 @@ func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
 
 	var countryName = s.geoService.GetCountryName(u.CountryCode)
 
-	resp := mapper.ToUserProfile(*u, countryName)
+	recent, err := s.loadRecentRatingByCategory(id, u)
+	if err != nil {
+		return user.UserProfileResponse{}, err
+	}
+
+	resp := mapper.ToUserProfile(*u, countryName, recent)
 
 	// mapper.ApplyUserPrivacy(&resp, &u.Settings)
 
 	return resp, nil
+}
+
+func (s *UserService) loadRecentRatingByCategory(userID int64, u *domain.User) (map[int64]repository.RatingRecentAggregate, error) {
+	catIDs := make([]int64, 0, len(u.Stats))
+	for _, st := range u.Stats {
+		catIDs = append(catIDs, st.RatingCategoryID)
+	}
+	if len(catIDs) == 0 {
+		return nil, nil
+	}
+	return s.playerStatsRepo.GetRecentRatingAggregatesForUser(userID, catIDs)
 }
 
 func (s *UserService) Update(id int64, req user.UserUpdateRequest) (user.UserProfileResponse, error) {
@@ -97,14 +116,23 @@ func (s *UserService) Update(id int64, req user.UserUpdateRequest) (user.UserPro
 		City:       req.City,
 	}
 
-	u, err := s.repo.UpdateProfile(id, patch)
+	if _, err := s.repo.UpdateProfile(id, patch); err != nil {
+		return user.UserProfileResponse{}, err
+	}
+
+	u, err := s.repo.GetByID(id)
 	if err != nil {
 		return user.UserProfileResponse{}, err
 	}
 
 	var countryName = s.geoService.GetCountryName(u.CountryCode)
 
-	return mapper.ToUserProfile(u, countryName), nil
+	recent, err := s.loadRecentRatingByCategory(id, u)
+	if err != nil {
+		return user.UserProfileResponse{}, err
+	}
+
+	return mapper.ToUserProfile(*u, countryName, recent), nil
 }
 
 func (s *UserService) UpdateSettings(id int64, req user_settings.UserSettingsUpdateRequest) (user_settings.UserSettingsRespose, error) {
