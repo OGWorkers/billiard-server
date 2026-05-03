@@ -13,6 +13,10 @@ type Tournament struct {
 	ClubID int64 `gorm:"index"`
 	Club   Club  `gorm:"foreignKey:ClubID"`
 
+	// BranchID — площадка турнира; для старых записей может быть NULL до бэкапа миграции.
+	BranchID *int64      `gorm:"index"`
+	Branch   *ClubBranch `gorm:"foreignKey:BranchID"`
+
 	Status       TournamentStatus        `gorm:"index"`
 	Participants []TournamentParticipant `gorm:"foreignKey:TournamentID"`
 

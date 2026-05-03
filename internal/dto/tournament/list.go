@@ -15,6 +15,9 @@ type TournamentListResponse struct {
 
 	Club TournamentClubDTO `json:"club"`
 
+	BranchID *int64               `json:"branchId,omitempty"`
+	Branch   *TournamentBranchDTO `json:"branch,omitempty"`
+
 	StartDate *time.Time `json:"startDate"`
 	EndDate   *time.Time `json:"endDate"`
 

@@ -21,7 +21,6 @@ func ToClubModel(c club.CreateClubRequest, userId int64, createdAt time.Time, la
 		Address:      strings.TrimSpace(c.Address),
 		Latitude:     lat,
 		Longitude:    lng,
-		TablesCount:  c.TablesCount,
 		ContactPhone: c.ContactPhone,
 		CreatedAt:    createdAt,
 		UpdatedAt:    createdAt,
@@ -48,7 +47,6 @@ func ToClubResponse(c *domain.Club) club.ClubResponse {
 		Address:      c.Address,
 		Latitude:     c.Latitude,
 		Longitude:    c.Longitude,
-		TablesCount:  c.TablesCount,
 		ContactPhone: c.ContactPhone,
 	}
 }
@@ -65,7 +63,6 @@ func ToClubList(c *domain.Club) club.ClubListResponse {
 		Address:      c.Address,
 		Latitude:     c.Latitude,
 		Longitude:    c.Longitude,
-		TablesCount:  c.TablesCount,
 		ContactPhone: c.ContactPhone,
 	}
 }
@@ -80,10 +77,51 @@ func ToUserClub(c domain.Club) user.UserClubResponse {
 
 func ToTournamentClub(c domain.Club) tournament.TournamentClubDTO {
 	return tournament.TournamentClubDTO{
-		ID:      c.ID,
-		Name:    c.Name,
-		Country: c.Country,
-		City:    c.City,
-		Address: c.Address,
+		ID:           c.ID,
+		Name:         c.Name,
+		Country:      c.Country,
+		City:         c.City,
+		Address:      c.Address,
+		ContactPhone: c.ContactPhone,
+	}
+}
+
+// ToTournamentClubForTournament — город/адрес с филиала, если он есть, иначе с клуба (старые данные).
+func ToTournamentClubForTournament(tour *domain.Tournament) tournament.TournamentClubDTO {
+	c := tour.Club
+	if tour.Branch != nil && tour.Branch.ID != 0 {
+		phone := branchContactPhoneOrClub(tour.Branch, &c)
+		return tournament.TournamentClubDTO{
+			ID:           c.ID,
+			Name:         c.Name,
+			Country:      c.Country,
+			City:         tour.Branch.City,
+			Address:      tour.Branch.Address,
+			ContactPhone: phone,
+		}
+	}
+	return ToTournamentClub(c)
+}
+
+func branchContactPhoneOrClub(branch *domain.ClubBranch, club *domain.Club) *string {
+	if branch.ContactPhone != nil && strings.TrimSpace(*branch.ContactPhone) != "" {
+		return branch.ContactPhone
+	}
+	return club.ContactPhone
+}
+
+func ToBranchResponse(b *domain.ClubBranch) club.BranchResponse {
+	if b == nil {
+		return club.BranchResponse{}
+	}
+	return club.BranchResponse{
+		ID:           b.ID,
+		ClubID:       b.ClubID,
+		IsPrimary:    b.IsPrimary,
+		City:         b.City,
+		Address:      b.Address,
+		ContactPhone: b.ContactPhone,
+		Latitude:     b.Latitude,
+		Longitude:    b.Longitude,
 	}
 }

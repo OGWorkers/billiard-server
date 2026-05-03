@@ -11,13 +11,13 @@ type Club struct {
 
 	Managers []User `gorm:"many2many:club_managers;constraint:OnDelete:CASCADE;"`
 
+	Branches []ClubBranch `gorm:"foreignKey:ClubID"`
+
 	Country   string `gorm:"size:100"`
 	City      string `gorm:"size:100"`
 	Address   string `gorm:"size:255"`
 	Latitude  *float64 `gorm:"type:double precision"`
 	Longitude *float64 `gorm:"type:double precision"`
-
-	TablesCount int
 
 	ContactPhone *string
 

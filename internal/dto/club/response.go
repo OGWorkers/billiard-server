@@ -15,7 +15,5 @@ type ClubResponse struct {
 	Latitude  *float64 `json:"latitude,omitempty"`
 	Longitude *float64 `json:"longitude,omitempty"`
 
-	TablesCount int `json:"tablesCount"`
-
 	ContactPhone *string `json:"contactPhone"`
 }

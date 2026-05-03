@@ -89,6 +89,7 @@ func (r *TournamentRepository) GetAll(q tournament.ListQuery) ([]domain.Tourname
 
 	err := applyTournamentFilters(r.db, q).
 		Preload("Club").
+		Preload("Branch").
 		Preload("Participants").
 		Order(buildTournamentOrder(q)).
 		Offset(offset).
@@ -106,6 +107,7 @@ func (r *TournamentRepository) GetByID(id int64) (*domain.Tournament, error) {
 	var t domain.Tournament
 	err := r.db.
 		Preload("Club").Preload("Club.Managers").
+		Preload("Branch").
 		Preload("Participants").Preload("Participants.User").
 		Preload("Bracket").First(&t, id).
 		Error
@@ -116,6 +118,7 @@ func (r *TournamentRepository) GetBySlug(slug string) (*domain.Tournament, error
 	var t domain.Tournament
 	err := r.db.
 		Preload("Club").Preload("Club.Managers").
+		Preload("Branch").
 		Preload("Participants").Preload("Participants.User").
 		Preload("Bracket").
 		Where("slug = ?", slug).First(&t).
@@ -277,6 +280,12 @@ func (r *TournamentRepository) CountByStatus(s domain.TournamentStatus) (int64, 
 	return count, err
 }
 
+func (r *TournamentRepository) CountByBranchID(branchID int64) (int64, error) {
+	var n int64
+	err := r.db.Model(&domain.Tournament{}).Where("branch_id = ?", branchID).Count(&n).Error
+	return n, err
+}
+
 func (r *TournamentRepository) GetByBracketID(bracketID int64) (*domain.Tournament, error) {
 	var bracket domain.Bracket
 
@@ -287,6 +296,7 @@ func (r *TournamentRepository) GetByBracketID(bracketID int64) (*domain.Tourname
 	var t domain.Tournament
 	if err := r.db.
 		Preload("Club").
+		Preload("Branch").
 		Preload("Club.Managers").
 		First(&t, bracket.TournamentID).Error; err != nil {
 		return nil, err

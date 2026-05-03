@@ -135,6 +135,79 @@ func (h *ClubHandler) Delete(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+func (h *ClubHandler) ListBranches(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+	list, err := h.service.ListBranches(id)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, list)
+}
+
+func (h *ClubHandler) CreateBranch(c *gin.Context) {
+	clubID, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+	var req club.CreateBranchRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+	created, err := h.service.CreateBranch(clubID, userID, &req)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+	c.JSON(http.StatusCreated, created)
+}
+
+func (h *ClubHandler) UpdateBranch(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+	var req club.UpdateBranchRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+	updated, err := h.service.UpdateBranch(id, userID, req)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, updated)
+}
+
+func (h *ClubHandler) DeleteBranch(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+	if err := h.service.DeleteBranch(id, userID); err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
 func (h *ClubHandler) RemoveManager(c *gin.Context) {
 	id, ok := httpx.ParseID(c)
 	if !ok {

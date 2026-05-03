@@ -35,6 +35,7 @@ func main() {
 		&domain.UserSettings{},
 		&domain.Notification{},
 		&domain.Club{},
+		&domain.ClubBranch{},
 		&domain.Tournament{},
 		&domain.Match{},
 		&domain.TournamentParticipant{},
@@ -50,6 +51,14 @@ func main() {
 		&domain.ClubManagerInvitation{},
 		&domain.Sponsor{},
 	)
+
+	if err := database.MigrateDropClubTablesCount(db); err != nil {
+		log.Fatal(err)
+	}
+
+	if err := database.MigrateClubBranchesAndTournamentBranches(db); err != nil {
+		log.Fatal(err)
+	}
 
 	if err := database.SeedDefaults(db); err != nil {
 		log.Fatal(err)
@@ -69,6 +78,7 @@ func main() {
 	notificationRepo := repository.NewNotificationRepository(db)
 	juridicalAppRepo := repository.NewApplicationRepository(db)
 	clubRepo := repository.NewClubRepository(db)
+	branchRepo := repository.NewClubBranchRepository(db)
 	ratingRepo := repository.NewPlayerStatsRepository(db)
 	ratingService := service.NewPlayerStatsService(ratingRepo)
 	userService := service.NewUserService(userRepo, juridicalAppRepo, clubRepo, geoService, ratingRepo)
@@ -81,7 +91,7 @@ func main() {
 	userHandler := handler.NewUserHandler(userService, &cfg)
 	notificationHandler := handler.NewNotificationHandler(notificationService)
 
-	clubService := service.NewClubService(clubRepo, geoClient)
+	clubService := service.NewClubService(clubRepo, branchRepo, geoClient)
 	clubHandler := handler.NewClubHandler(clubService)
 	geocodeHandler := handler.NewGeocodeHandler(geoClient)
 
@@ -109,6 +119,7 @@ func main() {
 		bracketRules,
 		bracketRepo,
 		clubRepo,
+		branchRepo,
 		matchRepo,
 		ratingService,
 		db,

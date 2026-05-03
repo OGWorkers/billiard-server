@@ -11,7 +11,5 @@ type UpdateClubRequest struct {
 	Latitude  *float64 `json:"latitude"`
 	Longitude *float64 `json:"longitude"`
 
-	TablesCount *int `json:"tablesCount"`
-
 	ContactPhone *string `json:"contactPhone"`
 }

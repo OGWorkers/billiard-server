@@ -20,6 +20,7 @@ type TournamentService struct {
 	bracketRules   *BracketRulesService
 	bracketRepo    *repository.BracketRepository
 	clubRepo       *repository.ClubRepository
+	branchRepo     *repository.ClubBranchRepository
 	matchRepo      *repository.MatchRepository
 	playerStats    *PlayerStatsService
 	db             *gorm.DB
@@ -31,6 +32,7 @@ func NewTournamentService(
 	bracketRules *BracketRulesService,
 	bracketRepo *repository.BracketRepository,
 	clubRepo *repository.ClubRepository,
+	branchRepo *repository.ClubBranchRepository,
 	matchRepo *repository.MatchRepository,
 	playerStats *PlayerStatsService,
 	db *gorm.DB,
@@ -41,6 +43,7 @@ func NewTournamentService(
 		bracketRules:   bracketRules,
 		bracketRepo:    bracketRepo,
 		clubRepo:       clubRepo,
+		branchRepo:     branchRepo,
 		matchRepo:      matchRepo,
 		playerStats:    playerStats,
 		db:             db,
@@ -59,6 +62,17 @@ func (s *TournamentService) CreateTournament(
 
 	if !isClubManager(club, userID) {
 		return nil, httpx.ErrForbidden()
+	}
+
+	br, err := s.branchRepo.GetByID(req.BranchID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, httpx.ErrNotFound("branch")
+		}
+		return nil, err
+	}
+	if br.ClubID != req.ClubID {
+		return nil, httpx.ErrBadRequest("филиал не принадлежит выбранному клубу")
 	}
 
 	model := mapper.ToTournamentModel(req, time.Now())
@@ -197,8 +211,42 @@ func (s *TournamentService) Update(
 		updates["start_date"] = *req.StartDate
 	}
 
+	effectiveClubID := tour.ClubID
 	if req.ClubID != nil {
+		effectiveClubID = *req.ClubID
 		updates["club_id"] = *req.ClubID
+	}
+
+	if req.BranchID != nil || req.ClubID != nil {
+		var targetBranchID int64
+		switch {
+		case req.BranchID != nil:
+			targetBranchID = *req.BranchID
+		case req.ClubID != nil:
+			primary, err := s.branchRepo.GetPrimaryByClubID(*req.ClubID)
+			if err != nil {
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					return nil, httpx.ErrBadRequest("у клуба нет филиала для привязки турнира")
+				}
+				return nil, err
+			}
+			targetBranchID = primary.ID
+		default:
+			targetBranchID = 0
+		}
+		if targetBranchID != 0 {
+			br, err := s.branchRepo.GetByID(targetBranchID)
+			if err != nil {
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					return nil, httpx.ErrNotFound("branch")
+				}
+				return nil, err
+			}
+			if br.ClubID != effectiveClubID {
+				return nil, httpx.ErrBadRequest("филиал не принадлежит выбранному клубу")
+			}
+			updates["branch_id"] = targetBranchID
+		}
 	}
 
 	if req.CoverURL != nil {

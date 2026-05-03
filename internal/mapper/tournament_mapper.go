@@ -21,10 +21,12 @@ func trimCoverURL(s *string) *string {
 }
 
 func ToTournamentModel(t *tournament.CreateTournamentRequest, createdAt time.Time) *domain.Tournament {
+	bid := t.BranchID
 	return &domain.Tournament{
 		Title:       t.Title,
 		Description: t.Description,
 		ClubID:      t.ClubID,
+		BranchID:    &bid,
 		CoverURL:    trimCoverURL(t.CoverURL),
 		Status:      domain.TournamentStatusUpcoming,
 		StartDate:   t.StartDate,
@@ -33,9 +35,22 @@ func ToTournamentModel(t *tournament.CreateTournamentRequest, createdAt time.Tim
 	}
 }
 
+func ToTournamentBranchDTO(b *domain.ClubBranch) *tournament.TournamentBranchDTO {
+	if b == nil || b.ID == 0 {
+		return nil
+	}
+	return &tournament.TournamentBranchDTO{
+		ID:           b.ID,
+		ClubID:       b.ClubID,
+		City:         b.City,
+		Address:      b.Address,
+		ContactPhone: b.ContactPhone,
+	}
+}
+
 func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 
-	club := ToTournamentClub(t.Club)
+	club := ToTournamentClubForTournament(t)
 
 	participants := make([]tournament.TournamentParticipantDTO, 0, len(t.Participants))
 
@@ -51,6 +66,8 @@ func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 		CoverURL:          t.CoverURL,
 		ClubID:            t.ClubID,
 		Club:              club,
+		BranchID:          t.BranchID,
+		Branch:            ToTournamentBranchDTO(t.Branch),
 		StartDate:         t.StartDate,
 		EndDate:           t.EndDate,
 		ParticipantsCount: len(t.Participants),
@@ -71,7 +88,7 @@ func ToTournamentPlayer(tp domain.TournamentParticipant) tournament.TournamentPa
 
 func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
 
-	club := ToTournamentClub(t.Club)
+	club := ToTournamentClubForTournament(t)
 
 	return tournament.TournamentListResponse{
 		ID:                t.ID,
@@ -80,6 +97,8 @@ func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
 		Description:       t.Description,
 		CoverURL:          t.CoverURL,
 		Club:              club,
+		BranchID:          t.BranchID,
+		Branch:            ToTournamentBranchDTO(t.Branch),
 		StartDate:         t.StartDate,
 		EndDate:           t.EndDate,
 		Status:            string(t.Status),

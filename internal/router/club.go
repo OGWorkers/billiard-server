@@ -13,6 +13,7 @@ func RegisterClubRoutes(api *gin.RouterGroup, h *handler.ClubHandler, inv *handl
 
 	clubs.GET("", h.GetAll)
 	clubs.GET("/map", h.GetMap)
+	clubs.GET("/:id/branches", h.ListBranches)
 	clubs.GET("/:id", h.GetByID)
 
 	auth := clubs.Group("")
@@ -22,7 +23,16 @@ func RegisterClubRoutes(api *gin.RouterGroup, h *handler.ClubHandler, inv *handl
 		auth.PATCH("/:id", h.Update)
 		auth.DELETE("/:id", h.Delete)
 
+		auth.POST("/:id/branches", h.CreateBranch)
+
 		auth.POST("/:id/manager-invitations", inv.Create)
 		auth.DELETE("/:id/managers/:userId", h.RemoveManager)
+	}
+
+	branches := api.Group("/branches")
+	branches.Use(middleware.AuthMiddleware(jwt))
+	{
+		branches.PUT("/:id", h.UpdateBranch)
+		branches.DELETE("/:id", h.DeleteBranch)
 	}
 }

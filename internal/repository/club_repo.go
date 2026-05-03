@@ -38,7 +38,12 @@ func (r *ClubRepository) GetAll(managerID *int64, country, city *string, limit *
 	}
 
 	if city != nil {
-		db = db.Where("LOWER(city) = LOWER(?)", *city)
+		db = db.Where(
+			`LOWER(clubs.city) = LOWER(?) OR EXISTS (
+				SELECT 1 FROM club_branches cb WHERE cb.club_id = clubs.id AND LOWER(cb.city) = LOWER(?)
+			)`,
+			*city, *city,
+		)
 	}
 
 	db = db.Preload("Managers")
@@ -150,13 +155,3 @@ func (r *ClubRepository) ExistsSameNormalizedNameAndAddress(name, address string
 	return n > 0, nil
 }
 
-// ListWithCoordinates — клубы с заданными координатами (для карты).
-func (r *ClubRepository) ListWithCoordinates() ([]domain.Club, error) {
-	var clubs []domain.Club
-	err := r.db.Model(&domain.Club{}).
-		Select("id", "name", "latitude", "longitude").
-		Where("latitude IS NOT NULL AND longitude IS NOT NULL").
-		Order("id ASC").
-		Find(&clubs).Error
-	return clubs, err
-}
