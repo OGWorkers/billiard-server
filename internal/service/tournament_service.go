@@ -7,6 +7,7 @@ import (
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/pkg/slug"
 	"billiard-server/internal/repository"
+	"billiard-server/internal/ws"
 	"errors"
 	"strings"
 	"time"
@@ -23,6 +24,7 @@ type TournamentService struct {
 	branchRepo     *repository.ClubBranchRepository
 	matchRepo      *repository.MatchRepository
 	playerStats    *PlayerStatsService
+	hub            *ws.Hub
 	db             *gorm.DB
 }
 
@@ -35,6 +37,7 @@ func NewTournamentService(
 	branchRepo *repository.ClubBranchRepository,
 	matchRepo *repository.MatchRepository,
 	playerStats *PlayerStatsService,
+	hub *ws.Hub,
 	db *gorm.DB,
 ) *TournamentService {
 	return &TournamentService{
@@ -46,6 +49,7 @@ func NewTournamentService(
 		branchRepo:     branchRepo,
 		matchRepo:      matchRepo,
 		playerStats:    playerStats,
+		hub:            hub,
 		db:             db,
 	}
 }
@@ -307,6 +311,10 @@ func (s *TournamentService) Update(
 		}
 	}
 
+	if len(updates) != 0 || len(bracketUpdates) != 0 {
+		s.publishTournamentUpdated(id, string(updatedTour.Status))
+	}
+
 	tResponse := mapper.ToTournamentResponse(updatedTour)
 
 	return &tResponse, nil
@@ -353,6 +361,8 @@ func (s *TournamentService) RegisterUser(tournamentID, userID int64) error {
 		return err
 	}
 
+	s.publishTournamentParticipantsUpdated(tournamentID)
+
 	return nil
 }
 
@@ -386,6 +396,8 @@ func (s *TournamentService) UnRegisterUser(tournamentID, userID int64) error {
 		}
 	}
 
+	s.publishTournamentParticipantsUpdated(tournamentID)
+
 	return nil
 }
 
@@ -412,7 +424,13 @@ func (s *TournamentService) StartTournament(tournamentID, userID int64) error {
 		return err
 	}
 
-	return s.repo.UpdateStatus(tournamentID, string(domain.TournamentStatusOngoing))
+	if err := s.repo.UpdateStatus(tournamentID, string(domain.TournamentStatusOngoing)); err != nil {
+		return err
+	}
+
+	s.publishTournamentUpdated(tournamentID, string(domain.TournamentStatusOngoing))
+
+	return nil
 }
 
 func (s *TournamentService) FinishTournament(tournamentID, userID int64) (*tournament.FinishTournamentResponse, error) {
@@ -449,6 +467,8 @@ func (s *TournamentService) FinishTournament(tournamentID, userID int64) (*tourn
 	if err != nil {
 		return nil, err
 	}
+
+	s.publishTournamentUpdated(tournamentID, string(domain.TournamentStatusFinished))
 
 	return resp, nil
 }
@@ -513,7 +533,37 @@ func (s *TournamentService) RebuildBracket(tournamentID int64) error {
 		return err
 	}
 
+	s.publishTournamentBracketUpdated(tournamentID)
+
 	return nil
+}
+
+func (s *TournamentService) publishTournamentUpdated(tournamentID int64, status string) {
+	if s.hub == nil {
+		return
+	}
+	s.hub.Publish(ws.TournamentRoom(tournamentID), ws.EventTournamentUpdated, map[string]any{
+		"tournamentId": tournamentID,
+		"status":       status,
+	})
+}
+
+func (s *TournamentService) publishTournamentParticipantsUpdated(tournamentID int64) {
+	if s.hub == nil {
+		return
+	}
+	s.hub.Publish(ws.TournamentRoom(tournamentID), ws.EventTournamentParticipantsUpdated, map[string]any{
+		"tournamentId": tournamentID,
+	})
+}
+
+func (s *TournamentService) publishTournamentBracketUpdated(tournamentID int64) {
+	if s.hub == nil {
+		return
+	}
+	s.hub.Publish(ws.TournamentRoom(tournamentID), ws.EventTournamentBracketUpdated, map[string]any{
+		"tournamentId": tournamentID,
+	})
 }
 
 func isTourClubManager(tour *domain.Tournament, userID int64) bool {

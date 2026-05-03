@@ -26,6 +26,7 @@ func SetupRouter(
 	sponsor *handler.SponsorHandler,
 	jwt *jwt.Manager,
 	adminHandler *handler.AdminHandler,
+	wsHandler *handler.WSHandler,
 	uploadsDir string,
 	uploadsURLPrefix string,
 	maxUploadSize int64,
@@ -35,6 +36,8 @@ func SetupRouter(
 	r.MaxMultipartMemory = maxUploadSize
 
 	r.Static(uploadsURLPrefix, uploadsDir)
+
+	RegisterWSRoutes(r, wsHandler)
 
 	api := r.Group("/api")
 

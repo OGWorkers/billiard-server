@@ -4,6 +4,7 @@ import (
 	"billiard-server/internal/domain"
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/repository"
+	"billiard-server/internal/ws"
 	"errors"
 )
 
@@ -12,6 +13,7 @@ type MatchService struct {
 	bracketRepo    *repository.BracketRepository
 	tournamentRepo *repository.TournamentRepository
 	bracketRules   *BracketRulesService
+	hub            *ws.Hub
 }
 
 func NewMatchService(
@@ -19,17 +21,19 @@ func NewMatchService(
 	bracketRepo *repository.BracketRepository,
 	tournamentRepo *repository.TournamentRepository,
 	bracketRules *BracketRulesService,
+	hub *ws.Hub,
 ) *MatchService {
 	return &MatchService{
 		matchRepo:      matchRepo,
 		bracketRepo:    bracketRepo,
 		tournamentRepo: tournamentRepo,
 		bracketRules:   bracketRules,
+		hub:            hub,
 	}
 }
 
 func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Score int) error {
-	match, _, err := s.guardManager(matchID, userID)
+	match, tour, err := s.guardManager(matchID, userID)
 	if err != nil {
 		return err
 	}
@@ -82,6 +86,7 @@ func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Scor
 		return err
 	}
 
+	bracketChanged := false
 	if updates["winner_id"] != nil {
 		winnerID := updates["winner_id"].(int64)
 		if err := s.bracketRules.AdvanceMatchResult(match, winnerID); err != nil {
@@ -90,6 +95,22 @@ func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Scor
 		if err := s.bracketRules.AutoAdvanceVirtualByes(match.BracketID); err != nil {
 			return err
 		}
+		bracketChanged = true
+	}
+
+	matchPayload := map[string]any{
+		"id":     matchID,
+		"score1": p1Score,
+		"score2": p2Score,
+		"status": updates["status"],
+	}
+	if w, ok := updates["winner_id"]; ok {
+		matchPayload["winnerId"] = w
+	}
+	s.publishMatchUpdated(tour.ID, matchPayload)
+
+	if bracketChanged {
+		s.publishBracketUpdated(tour.ID)
 	}
 
 	return nil
@@ -163,7 +184,7 @@ func (s *MatchService) guardManager(matchID int64, userID int64) (*domain.Match,
 }
 
 func (s *MatchService) StartMatch(matchID int64, userID int64) error {
-	match, _, err := s.guardManager(matchID, userID)
+	match, tour, err := s.guardManager(matchID, userID)
 	if err != nil {
 		return err
 	}
@@ -172,11 +193,20 @@ func (s *MatchService) StartMatch(matchID int64, userID int64) error {
 		return errors.New("match already started")
 	}
 
-	return s.matchRepo.UpdateStatus(matchID, domain.MatchStatusOngoing)
+	if err := s.matchRepo.UpdateStatus(matchID, domain.MatchStatusOngoing); err != nil {
+		return err
+	}
+
+	s.publishMatchUpdated(tour.ID, map[string]any{
+		"id":     matchID,
+		"status": string(domain.MatchStatusOngoing),
+	})
+
+	return nil
 }
 
 func (s *MatchService) PauseMatch(matchID int64, userID int64) error {
-	match, _, err := s.guardManager(matchID, userID)
+	match, tour, err := s.guardManager(matchID, userID)
 	if err != nil {
 		return err
 	}
@@ -185,11 +215,20 @@ func (s *MatchService) PauseMatch(matchID int64, userID int64) error {
 		return errors.New("only ongoing match can be paused")
 	}
 
-	return s.matchRepo.UpdateStatus(matchID, domain.MatchStatusPaused)
+	if err := s.matchRepo.UpdateStatus(matchID, domain.MatchStatusPaused); err != nil {
+		return err
+	}
+
+	s.publishMatchUpdated(tour.ID, map[string]any{
+		"id":     matchID,
+		"status": string(domain.MatchStatusPaused),
+	})
+
+	return nil
 }
 
 func (s *MatchService) ResumeMatch(matchID int64, userID int64) error {
-	match, _, err := s.guardManager(matchID, userID)
+	match, tour, err := s.guardManager(matchID, userID)
 	if err != nil {
 		return err
 	}
@@ -198,5 +237,33 @@ func (s *MatchService) ResumeMatch(matchID int64, userID int64) error {
 		return errors.New("only paused match can be resumed")
 	}
 
-	return s.matchRepo.UpdateStatus(matchID, domain.MatchStatusOngoing)
+	if err := s.matchRepo.UpdateStatus(matchID, domain.MatchStatusOngoing); err != nil {
+		return err
+	}
+
+	s.publishMatchUpdated(tour.ID, map[string]any{
+		"id":     matchID,
+		"status": string(domain.MatchStatusOngoing),
+	})
+
+	return nil
+}
+
+func (s *MatchService) publishMatchUpdated(tournamentID int64, match map[string]any) {
+	if s.hub == nil {
+		return
+	}
+	s.hub.Publish(ws.TournamentRoom(tournamentID), ws.EventTournamentMatchUpdated, map[string]any{
+		"tournamentId": tournamentID,
+		"match":        match,
+	})
+}
+
+func (s *MatchService) publishBracketUpdated(tournamentID int64) {
+	if s.hub == nil {
+		return
+	}
+	s.hub.Publish(ws.TournamentRoom(tournamentID), ws.EventTournamentBracketUpdated, map[string]any{
+		"tournamentId": tournamentID,
+	})
 }

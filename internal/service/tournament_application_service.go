@@ -6,6 +6,7 @@ import (
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/repository"
+	"billiard-server/internal/ws"
 )
 
 type TournamentApplicationService struct {
@@ -15,6 +16,7 @@ type TournamentApplicationService struct {
 	bracketRules   *BracketRulesService
 	bracketRepo    *repository.BracketRepository
 	matchRepo      *repository.MatchRepository
+	hub            *ws.Hub
 }
 
 func NewTournamentApplicationService(
@@ -24,6 +26,7 @@ func NewTournamentApplicationService(
 	bracketRules *BracketRulesService,
 	bracketRepo *repository.BracketRepository,
 	matchRepo *repository.MatchRepository,
+	hub *ws.Hub,
 ) *TournamentApplicationService {
 	return &TournamentApplicationService{
 		appRepo:        appRepo,
@@ -32,6 +35,7 @@ func NewTournamentApplicationService(
 		bracketRules:   bracketRules,
 		bracketRepo:    bracketRepo,
 		matchRepo:      matchRepo,
+		hub:            hub,
 	}
 }
 
@@ -130,10 +134,32 @@ func (s *TournamentApplicationService) UpdateStatus(applicationID, userID int64,
 	}
 
 	if status == domain.ApplicationStatusApproved {
-		return s.addApprovedPlayer(app.TournamentID, app.UserID)
+		if err := s.addApprovedPlayer(app.TournamentID, app.UserID); err != nil {
+			return err
+		}
+		s.publishTournamentParticipantsUpdated(app.TournamentID)
+		s.publishTournamentBracketUpdated(app.TournamentID)
 	}
 
 	return nil
+}
+
+func (s *TournamentApplicationService) publishTournamentParticipantsUpdated(tournamentID int64) {
+	if s.hub == nil {
+		return
+	}
+	s.hub.Publish(ws.TournamentRoom(tournamentID), ws.EventTournamentParticipantsUpdated, map[string]any{
+		"tournamentId": tournamentID,
+	})
+}
+
+func (s *TournamentApplicationService) publishTournamentBracketUpdated(tournamentID int64) {
+	if s.hub == nil {
+		return
+	}
+	s.hub.Publish(ws.TournamentRoom(tournamentID), ws.EventTournamentBracketUpdated, map[string]any{
+		"tournamentId": tournamentID,
+	})
 }
 
 func (s *TournamentApplicationService) addApprovedPlayer(tournamentID, userID int64) error {

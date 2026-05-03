@@ -11,6 +11,7 @@ import (
 	"billiard-server/internal/repository"
 	"billiard-server/internal/router"
 	"billiard-server/internal/service"
+	"billiard-server/internal/ws"
 	"log"
 	"path/filepath"
 
@@ -58,6 +59,9 @@ func main() {
 
 	jwtManager := jwt.NewManager(cfg.JWTSecret)
 
+	wsHub := ws.NewHub()
+	wsHandler := handler.NewWSHandler(wsHub, jwtManager)
+
 	geoRepo, err := geo.NewGeoRepo(getCountriesPath())
 	if err != nil {
 		log.Fatal(err)
@@ -102,7 +106,7 @@ func main() {
 	bracketBuilder := service.NewBracketBuilder()
 	bracketRules := service.NewBracketRulesService(matchRepo)
 	bracketRepo := repository.NewBracketRepository(db)
-	matchService := service.NewMatchService(matchRepo, bracketRepo, tournamentRepo, bracketRules)
+	matchService := service.NewMatchService(matchRepo, bracketRepo, tournamentRepo, bracketRules, wsHub)
 	matchHandler := handler.NewMatchHandler(matchService)
 
 	tournamentService := service.NewTournamentService(
@@ -114,6 +118,7 @@ func main() {
 		branchRepo,
 		matchRepo,
 		ratingService,
+		wsHub,
 		db,
 	)
 	tournamentHandler := handler.NewTournamentHandler(tournamentService)
@@ -126,6 +131,7 @@ func main() {
 		bracketRules,
 		bracketRepo,
 		matchRepo,
+		wsHub,
 	)
 	appHandler := handler.NewTournamentApplicationHandler(appService)
 
@@ -155,7 +161,7 @@ func main() {
 
 	r := router.SetupRouter(authHandler, userHandler, notificationHandler, geoHandler, tournamentHandler, appHandler,
 		clubHandler, geocodeHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, sponsorHandler, jwtManager,
-		adminHandler, cfg.UploadsDir, cfg.UploadsURLPrefix, cfg.MaxUploadSize)
+		adminHandler, wsHandler, cfg.UploadsDir, cfg.UploadsURLPrefix, cfg.MaxUploadSize)
 
 	r.Run(":8080")
 }

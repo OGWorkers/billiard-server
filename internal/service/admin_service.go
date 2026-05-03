@@ -139,6 +139,7 @@ func (s *AdminService) ApproveApplication(appID int64) error {
 		return err
 	}
 
+	var notifyTitle = "Заявка одобрена"
 	var notifyBody string
 
 	return s.repo.Transaction(func(txRepo *repository.UserRepository) error {
@@ -184,7 +185,7 @@ func (s *AdminService) ApproveApplication(appID int64) error {
 		return s.notificationRepo.CreateTx(
 			tx,
 			app.UserID,
-			"Заявка одобрена",
+			notifyTitle,
 			notifyBody,
 		)
 	})
