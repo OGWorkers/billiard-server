@@ -51,22 +51,6 @@ func ToClubResponse(c *domain.Club) club.ClubResponse {
 	}
 }
 
-func ToClubList(c *domain.Club) club.ClubListResponse {
-	return club.ClubListResponse{
-		ID:           c.ID,
-		Slug:         c.Slug,
-		Name:         c.Name,
-		Description:  c.Description,
-		PhotoURL:     c.PhotoURL,
-		Country:      c.Country,
-		City:         c.City,
-		Address:      c.Address,
-		Latitude:     c.Latitude,
-		Longitude:    c.Longitude,
-		ContactPhone: c.ContactPhone,
-	}
-}
-
 func ToUserClub(c domain.Club) user.UserClubResponse {
 	return user.UserClubResponse{
 		ID:       c.ID,

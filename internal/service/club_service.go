@@ -1,6 +1,12 @@
 package service
 
 import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/club"
 	"billiard-server/internal/geocoding"
@@ -8,10 +14,6 @@ import (
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/pkg/slug"
 	"billiard-server/internal/repository"
-	"context"
-	"errors"
-	"strings"
-	"time"
 
 	"gorm.io/gorm"
 )
@@ -164,10 +166,7 @@ func (s *ClubService) GetMapMarkers() ([]club.MapMarker, error) {
 		if b.Latitude == nil || b.Longitude == nil || b.Club.ID == 0 {
 			continue
 		}
-		phone := b.ContactPhone
-		if phone == nil || (phone != nil && strings.TrimSpace(*phone) == "") {
-			phone = b.Club.ContactPhone
-		}
+		phone := contactPhoneFromBranchOrClub(b.ContactPhone, b.Club.ContactPhone)
 		out = append(out, club.MapMarker{
 			ID:           b.ID,
 			ClubID:       b.ClubID,
@@ -183,20 +182,98 @@ func (s *ClubService) GetMapMarkers() ([]club.MapMarker, error) {
 	return out, nil
 }
 
-func (s *ClubService) GetAll(managerID *int64, country, city *string, limit *int, byActivity bool) ([]club.ClubListResponse, error) {
-
-	clubs, err := s.repo.GetAll(managerID, country, city, limit, byActivity)
+func (s *ClubService) ListCatalog(q club.ClubCatalogQuery) (*club.ClubListPage, error) {
+	page, limit := q.Page, q.Limit
+	if limit <= 0 {
+		limit = repository.ClubCatalogDefaultLimit
+	}
+	if limit > repository.ClubCatalogMaxLimit {
+		limit = repository.ClubCatalogMaxLimit
+	}
+	if page <= 0 {
+		page = 1
+	}
+	f := repository.ClubCatalogFilters{
+		ManagerID:  q.ManagerID,
+		Country:    q.Country,
+		City:       q.City,
+		Q:          q.Q,
+		Page:       page,
+		Limit:      limit,
+		ByActivity: q.ByActivity,
+	}
+	rows, total, err := s.repo.ListCatalog(f)
 	if err != nil {
 		return nil, err
 	}
-
-	result := make([]club.ClubListResponse, 0, len(clubs))
-
-	for i := range clubs {
-		result = append(result, mapper.ToClubList(&clubs[i]))
+	items := make([]club.ClubListItem, 0, len(rows))
+	for i := range rows {
+		items = append(items, catalogRowToListItem(&rows[i]))
 	}
+	return &club.ClubListPage{
+		Items: items,
+		Total: total,
+		Page:  page,
+		Limit: limit,
+	}, nil
+}
 
-	return result, nil
+func contactPhoneFromBranchOrClub(branch, club *string) *string {
+	if branch != nil && strings.TrimSpace(*branch) != "" {
+		return branch
+	}
+	return club
+}
+
+func catalogRowToListItem(row *repository.ClubCatalogRow) club.ClubListItem {
+	var photo *string
+	if row.PhotoURL.Valid {
+		s := row.PhotoURL.String
+		photo = &s
+	}
+	var lat, lng *float64
+	if row.DisplayLat.Valid {
+		v := row.DisplayLat.Float64
+		lat = &v
+	}
+	if row.DisplayLng.Valid {
+		v := row.DisplayLng.Float64
+		lng = &v
+	}
+	dc, da := "", ""
+	if row.DisplayCity.Valid {
+		dc = row.DisplayCity.String
+	}
+	if row.DisplayAddress.Valid {
+		da = row.DisplayAddress.String
+	}
+	phone := contactPhoneFromBranchOrSQLNull(row.BranchContact, row.ClubContact)
+	return club.ClubListItem{
+		ID:             row.ID,
+		Slug:           row.Slug,
+		Name:           row.Name,
+		Description:    row.Description,
+		PhotoURL:       photo,
+		Country:        row.Country,
+		BranchCount:    row.BranchCount,
+		DisplayCity:    dc,
+		DisplayAddress: da,
+		Latitude:       lat,
+		Longitude:      lng,
+		ContactPhone:   phone,
+	}
+}
+
+func contactPhoneFromBranchOrSQLNull(branch, club sql.NullString) *string {
+	if branch.Valid && strings.TrimSpace(branch.String) != "" {
+		s := strings.TrimSpace(branch.String)
+		return &s
+	}
+	if club.Valid && strings.TrimSpace(club.String) != "" {
+		s := strings.TrimSpace(club.String)
+		return &s
+	}
+	return nil
 }
 
 func (s *ClubService) GetByID(id int64) (club.ClubResponse, error) {

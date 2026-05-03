@@ -3,7 +3,6 @@ package repository
 import (
 	"billiard-server/internal/domain"
 	"billiard-server/internal/pkg/dbutil"
-	"billiard-server/internal/repository/scopes"
 
 	"gorm.io/gorm"
 )
@@ -21,52 +20,6 @@ func (r *ClubRepository) Create(t *domain.Club) (*domain.Club, error) {
 		return nil, err
 	}
 	return t, nil
-}
-
-func (r *ClubRepository) GetAll(managerID *int64, country, city *string, limit *int, byActivity bool) ([]domain.Club, error) {
-	var clubs []domain.Club
-
-	db := r.db.
-		Model(&domain.Club{})
-
-	if managerID != nil {
-		db = db.Scopes(scopes.ByManager(*managerID))
-	}
-
-	if country != nil {
-		db = db.Where("LOWER(country) = LOWER(?)", *country)
-	}
-
-	if city != nil {
-		db = db.Where(
-			`LOWER(clubs.city) = LOWER(?) OR EXISTS (
-				SELECT 1 FROM club_branches cb WHERE cb.club_id = clubs.id AND LOWER(cb.city) = LOWER(?)
-			)`,
-			*city, *city,
-		)
-	}
-
-	db = db.Preload("Managers")
-
-	if byActivity {
-		db = db.
-			Select("clubs.*").
-			Joins("LEFT JOIN tournaments ON tournaments.club_id = clubs.id").
-			Group("clubs.id").
-			Order("COUNT(tournaments.id) DESC, clubs.created_at DESC, clubs.id DESC")
-	} else {
-		db = db.Order("clubs.created_at DESC, clubs.id DESC")
-	}
-
-	if limit != nil && *limit > 0 {
-		db = db.Limit(*limit)
-	}
-
-	if err := db.Find(&clubs).Error; err != nil {
-		return nil, err
-	}
-
-	return clubs, nil
 }
 
 func (r *ClubRepository) GetByID(id int64) (*domain.Club, error) {

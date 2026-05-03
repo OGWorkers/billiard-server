@@ -53,23 +53,38 @@ func (h *ClubHandler) GetAll(c *gin.Context) {
 	managerID, _ := httpx.ParseOptionalID(c, "managerId")
 	country := httpx.OptionalString(c, "country")
 	city := httpx.OptionalString(c, "city")
+	q := httpx.OptionalString(c, "q")
 
-	var limit *int
+	page := 0
+	if v := c.Query("page"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			page = n
+		}
+	}
+	limit := 0
 	if v := c.Query("limit"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil && n > 0 {
-			limit = &n
+		if n, err := strconv.Atoi(v); err == nil {
+			limit = n
 		}
 	}
 
 	byActivity := c.Query("active") == "true"
 
-	clubs, err := h.service.GetAll(managerID, country, city, limit, byActivity)
+	out, err := h.service.ListCatalog(club.ClubCatalogQuery{
+		ManagerID:  managerID,
+		Country:    country,
+		City:       city,
+		Q:          q,
+		Page:       page,
+		Limit:      limit,
+		ByActivity: byActivity,
+	})
 	if err != nil {
-		c.JSON(500, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, clubs)
+	c.JSON(http.StatusOK, out)
 }
 
 func (h *ClubHandler) GetByID(c *gin.Context) {

@@ -1,6 +1,6 @@
 package club
 
-// MapMarker — маркер филиала на карте (id — идентификатор филиала).
+// MapMarker — одна точка на карте = один филиал; clubId для связи со списком.
 type MapMarker struct {
 	ID       int64   `json:"id"`
 	ClubID   int64   `json:"clubId"`
