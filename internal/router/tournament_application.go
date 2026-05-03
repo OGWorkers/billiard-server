@@ -16,6 +16,7 @@ func RegisterTournamentApplicationRoutes(api *gin.RouterGroup, h *handler.Tourna
 	{
 		authTours.POST("/applications", h.Create)
 		authTours.GET("/applications/my", h.GetMy)
+		authTours.DELETE("/applications/:id", h.CancelMy)
 		authTours.GET("/:id/applications", h.GetByTournament)
 		authTours.PATCH("/applications/:id/status", h.UpdateStatus)
 	}

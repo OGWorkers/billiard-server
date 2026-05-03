@@ -1,12 +1,16 @@
 package service
 
 import (
+	"errors"
+
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/tournament"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/repository"
 	"billiard-server/internal/ws"
+
+	"gorm.io/gorm"
 )
 
 type TournamentApplicationService struct {
@@ -49,18 +53,15 @@ func (s *TournamentApplicationService) Create(userID int64, req *tournament.Crea
 		return nil, httpx.ErrBadRequest("tournament registration is closed")
 	}
 
-	count, err := s.appRepo.CountByTournamentAndUser(req.TournamentID, userID)
-	if err != nil {
-		return nil, err
-	}
-
-	if count > 0 {
-		return nil, httpx.ErrBadRequest("application already submitted")
-	}
-
 	app := mapper.ToApplicationModel(req, userID)
 
-	if err := s.appRepo.Create(app); err != nil {
+	if err := s.appRepo.CreateOrResubmit(app); err != nil {
+		if errors.Is(err, repository.ErrTournamentApplicationDuplicateActive) {
+			return nil, httpx.ErrBadRequest("application already submitted")
+		}
+		if errors.Is(err, repository.ErrTournamentApplicationRejectedBlocked) {
+			return nil, httpx.ErrBadRequest("application was rejected for this tournament")
+		}
 		return nil, err
 	}
 
@@ -105,28 +106,89 @@ func (s *TournamentApplicationService) GetMy(userID int64) ([]tournament.Applica
 	return result, nil
 }
 
+func (s *TournamentApplicationService) CancelMyApplication(applicationID, userID int64) error {
+	app, err := s.appRepo.GetByID(applicationID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return httpx.ErrNotFound("application")
+		}
+		return err
+	}
+
+	if app.UserID != userID {
+		return httpx.ErrForbidden()
+	}
+
+	if app.Status != domain.ApplicationStatusPending {
+		return httpx.ErrBadRequest("only pending applications can be cancelled")
+	}
+
+	tour, err := s.tournamentRepo.GetByID(app.TournamentID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return httpx.ErrNotFound("tournament")
+		}
+		return err
+	}
+
+	if tour.Status != domain.TournamentStatusUpcoming {
+		return httpx.ErrBadRequest("tournament registration is closed")
+	}
+
+	return s.appRepo.UpdateStatus(applicationID, string(domain.ApplicationStatusCancelled))
+}
+
 func (s *TournamentApplicationService) UpdateStatus(applicationID, userID int64, req *tournament.UpdateApplicationStatusRequest) error {
 	status := domain.ApplicationStatus(req.Status)
-	if !domain.IsValidApplicationStatus(status) {
+	if !domain.IsValidOrganizerApplicationDecision(status) {
 		return httpx.ErrBadRequest("status must be one of: approved, rejected")
 	}
 
 	app, err := s.appRepo.GetByID(applicationID)
 	if err != nil {
-		return httpx.ErrNotFound("application")
-	}
-
-	if app.Status != domain.ApplicationStatusPending {
-		return httpx.ErrBadRequest("application already processed")
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return httpx.ErrNotFound("application")
+		}
+		return err
 	}
 
 	tour, err := s.tournamentRepo.GetByID(app.TournamentID)
 	if err != nil {
-		return httpx.ErrNotFound("tournament")
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return httpx.ErrNotFound("tournament")
+		}
+		return err
 	}
 
 	if !isTourClubManager(tour, userID) {
 		return httpx.ErrForbidden()
+	}
+
+	if app.Status == domain.ApplicationStatusCancelled {
+		return httpx.ErrBadRequest("application was cancelled")
+	}
+
+	// Отмена одобрения: approved → rejected, только пока турнир ещё не начат (upcoming).
+	if app.Status == domain.ApplicationStatusApproved && status == domain.ApplicationStatusRejected {
+		if tour.Status != domain.TournamentStatusUpcoming {
+			return httpx.ErrBadRequest("cannot change decision after tournament has started")
+		}
+		if err := s.tournamentRepo.RemovePlayer(app.TournamentID, app.UserID); err != nil {
+			return err
+		}
+		if err := s.appRepo.UpdateStatus(applicationID, string(status)); err != nil {
+			return err
+		}
+		if err := s.rebuildOpenBracket(app.TournamentID); err != nil {
+			return err
+		}
+		s.publishTournamentParticipantsUpdated(app.TournamentID)
+		s.publishTournamentBracketUpdated(app.TournamentID)
+		return nil
+	}
+
+	if app.Status != domain.ApplicationStatusPending {
+		return httpx.ErrBadRequest("application already processed")
 	}
 
 	if err := s.appRepo.UpdateStatus(applicationID, string(status)); err != nil {
@@ -191,6 +253,41 @@ func (s *TournamentApplicationService) addApprovedPlayer(tournamentID, userID in
 	}
 
 	matches := s.bracketBuilder.Build(participants, *bracket)
+
+	if err := s.matchRepo.ReplaceByBracketID(bracket.ID, matches); err != nil {
+		return err
+	}
+	if err := s.bracketRules.ApplyGraphLinks(*bracket, matches); err != nil {
+		return err
+	}
+	return s.bracketRules.AutoAdvanceVirtualByes(bracket.ID)
+}
+
+// rebuildOpenBracket — как TournamentService.RebuildBracket: пересборка матчей при разблокированной сетке.
+func (s *TournamentApplicationService) rebuildOpenBracket(tournamentID int64) error {
+	bracket, err := s.tournamentRepo.GetBracketByTournamentID(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	if bracket.IsLocked {
+		return httpx.ErrBadRequest("cannot change application: bracket is locked")
+	}
+
+	participants, err := s.tournamentRepo.GetParticipants(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	matches := s.bracketBuilder.Build(participants, *bracket)
+
+	if err := s.matchRepo.DeleteByBracketID(bracket.ID); err != nil {
+		return err
+	}
+
+	if len(matches) == 0 {
+		return nil
+	}
 
 	if err := s.matchRepo.ReplaceByBracketID(bracket.ID, matches); err != nil {
 		return err

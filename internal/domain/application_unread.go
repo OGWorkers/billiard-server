@@ -2,11 +2,12 @@ package domain
 
 import "time"
 
-// UserApplicationUnreadState — момент последнего просмотра списка «Мои заявки».
+// UserApplicationUnreadState — snapshot просмотров списков заявок у пользователя.
 type UserApplicationUnreadState struct {
 	UserID int64 `gorm:"primaryKey"`
 
-	MyApplicationsSeenAt *time.Time
+	MyApplicationsSeenAt       *time.Time
+	ManagerInvitationsSeenAt *time.Time
 
 	CreatedAt time.Time
 	UpdatedAt time.Time

@@ -12,7 +12,8 @@ import (
 )
 
 const (
-	applicationUnreadScopeMyApplications          = "my_applications"
+	applicationUnreadScopeMyApplications           = "my_applications"
+	applicationUnreadScopeManagerInvitations       = "manager_invitations"
 	applicationUnreadScopeTournamentApplications = "tournament_applications"
 )
 
@@ -20,17 +21,20 @@ type ApplicationUnreadService struct {
 	unreadRepo     *repository.ApplicationUnreadRepository
 	appRepo        *repository.TournamentApplicationRepository
 	tournamentRepo *repository.TournamentRepository
+	invRepo        *repository.ClubManagerInvitationRepository
 }
 
 func NewApplicationUnreadService(
 	unreadRepo *repository.ApplicationUnreadRepository,
 	appRepo *repository.TournamentApplicationRepository,
 	tournamentRepo *repository.TournamentRepository,
+	invRepo *repository.ClubManagerInvitationRepository,
 ) *ApplicationUnreadService {
 	return &ApplicationUnreadService{
 		unreadRepo:     unreadRepo,
 		appRepo:        appRepo,
 		tournamentRepo: tournamentRepo,
+		invRepo:        invRepo,
 	}
 }
 
@@ -41,6 +45,15 @@ func (s *ApplicationUnreadService) GetSummary(userID int64) (*user.ApplicationUn
 	}
 
 	myCount, err := s.appRepo.CountRespondedApplicationsAfter(userID, seenMy)
+	if err != nil {
+		return nil, err
+	}
+
+	seenInv, err := s.unreadRepo.GetManagerInvitationsSeenAt(userID)
+	if err != nil {
+		return nil, err
+	}
+	invCount, err := s.invRepo.CountUnreadIncomingPending(userID, seenInv, time.Now().UTC())
 	if err != nil {
 		return nil, err
 	}
@@ -69,8 +82,9 @@ func (s *ApplicationUnreadService) GetSummary(userID int64) (*user.ApplicationUn
 	}
 
 	return &user.ApplicationUnreadSummaryResponse{
-		MyApplicationsUnread: myCount,
-		Organizer:            organizer,
+		MyApplicationsUnread:       myCount,
+		ManagerInvitationsUnread: invCount,
+		Organizer:                  organizer,
 	}, nil
 }
 
@@ -78,6 +92,9 @@ func (s *ApplicationUnreadService) MarkSeen(userID int64, req *user.MarkApplicat
 	switch req.Scope {
 	case applicationUnreadScopeMyApplications:
 		return s.unreadRepo.UpsertMyApplicationsSeen(userID, time.Now().UTC())
+
+	case applicationUnreadScopeManagerInvitations:
+		return s.unreadRepo.UpsertManagerInvitationsSeen(userID, time.Now().UTC())
 
 	case applicationUnreadScopeTournamentApplications:
 		if req.TournamentID == nil {
@@ -96,6 +113,6 @@ func (s *ApplicationUnreadService) MarkSeen(userID int64, req *user.MarkApplicat
 		return s.unreadRepo.UpsertOrganizerSeen(userID, *req.TournamentID, time.Now().UTC())
 
 	default:
-		return httpx.ErrBadRequest("scope must be my_applications or tournament_applications")
+		return httpx.ErrBadRequest("scope must be my_applications, manager_invitations or tournament_applications")
 	}
 }

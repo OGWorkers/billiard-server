@@ -27,12 +27,14 @@ type TournamentApplication struct {
 type ApplicationStatus string
 
 const (
-	ApplicationStatusPending  ApplicationStatus = "pending"
-	ApplicationStatusApproved ApplicationStatus = "approved"
-	ApplicationStatusRejected ApplicationStatus = "rejected"
+	ApplicationStatusPending   ApplicationStatus = "pending"
+	ApplicationStatusApproved  ApplicationStatus = "approved"
+	ApplicationStatusRejected  ApplicationStatus = "rejected"
+	ApplicationStatusCancelled ApplicationStatus = "cancelled"
 )
 
-func IsValidApplicationStatus(s ApplicationStatus) bool {
+// IsValidOrganizerApplicationDecision — смена статуса организатором (PATCH status).
+func IsValidOrganizerApplicationDecision(s ApplicationStatus) bool {
 	switch s {
 	case ApplicationStatusApproved, ApplicationStatusRejected:
 		return true

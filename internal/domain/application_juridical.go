@@ -5,9 +5,10 @@ import "time"
 type AppStatus string
 
 const (
-	AppStatusPending AppStatus = "pending"
-	AppStatusApproved AppStatus = "approved"
-	AppStatusRejected AppStatus = "rejected"
+	AppStatusPending   AppStatus = "pending"
+	AppStatusApproved  AppStatus = "approved"
+	AppStatusRejected  AppStatus = "rejected"
+	AppStatusCancelled AppStatus = "cancelled"
 )
 
 type ApplicationJuridical struct {

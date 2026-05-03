@@ -65,6 +65,23 @@ func (r *ApplicationRepository) CountApplications(status string) (int64, error) 
 	return n, err
 }
 
+// CancelPendingApplicationForUser — переводит единственную pending-заявку пользователя в cancelled.
+func (r *ApplicationRepository) CancelPendingApplicationForUser(userID int64) error {
+	res := r.db.Model(&domain.ApplicationJuridical{}).
+		Where("user_id = ? AND status = ?", userID, domain.AppStatusPending).
+		Updates(map[string]interface{}{
+			"status":     domain.AppStatusCancelled,
+			"updated_at": gorm.Expr("NOW()"),
+		})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
 func (r *ApplicationRepository) HasPendingByUser(userID int64) (bool, error) {
 	var count int64
 	err := r.db.Model(&domain.ApplicationJuridical{}).

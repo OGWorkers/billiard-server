@@ -1,8 +1,9 @@
 package user
 
 type ApplicationUnreadSummaryResponse struct {
-	MyApplicationsUnread int64                  `json:"myApplicationsUnread"`
-	Organizer            []OrganizerUnreadEntry `json:"organizer"`
+	MyApplicationsUnread       int64                  `json:"myApplicationsUnread"`
+	ManagerInvitationsUnread int64                  `json:"managerInvitationsUnread"`
+	Organizer                  []OrganizerUnreadEntry `json:"organizer"`
 }
 
 type OrganizerUnreadEntry struct {

@@ -32,6 +32,7 @@ type ApplicationResponse struct {
 	Bio          string     `json:"bio"`
 	Status       string     `json:"status"`
 	CreatedAt    time.Time  `json:"createdAt"`
+	UpdatedAt    time.Time  `json:"updatedAt"`
 }
 
 type UpdateApplicationStatusRequest struct {

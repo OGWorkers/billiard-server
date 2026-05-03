@@ -266,6 +266,7 @@ func ToApplicationResponse(app *domain.TournamentApplication) tournament.Applica
 		Bio:          app.Bio,
 		Status:       string(app.Status),
 		CreatedAt:    app.CreatedAt,
+		UpdatedAt:    app.UpdatedAt,
 	}
 }
 

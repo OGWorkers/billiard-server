@@ -140,6 +140,20 @@ func (h *UserHandler) SubmitApplication(c *gin.Context) {
 	c.JSON(http.StatusCreated, app)
 }
 
+func (h *UserHandler) CancelMyJuridicalApplication(c *gin.Context) {
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	if err := h.service.CancelMyJuridicalApplication(userID); err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}
+
 func (h *UserHandler) SearchJuridical(c *gin.Context) {
 	if _, ok := httpx.RequireUserID(c); !ok {
 		return

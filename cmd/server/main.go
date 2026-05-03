@@ -130,6 +130,7 @@ func main() {
 		unreadRepo,
 		appRepo,
 		tournamentRepo,
+		clubInvRepo,
 	)
 	userHandler := handler.NewUserHandler(userService, applicationUnreadService)
 

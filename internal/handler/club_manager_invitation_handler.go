@@ -56,12 +56,14 @@ func (h *ClubManagerInvitationHandler) Respond(c *gin.Context) {
 	}
 	var st domain.ClubManagerInvitationStatus
 	switch body.Status {
+	case "approved":
+		st = domain.ClubManagerInvitationApproved
 	case "accepted":
-		st = domain.ClubManagerInvitationAccepted
+		st = domain.ClubManagerInvitationApproved
 	case "rejected":
 		st = domain.ClubManagerInvitationRejected
 	default:
-		c.JSON(http.StatusBadRequest, gin.H{"error": "status must be accepted or rejected"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "status must be approved or rejected"})
 		return
 	}
 	if err := h.service.Respond(invitationID, actingUserID, st); err != nil {
@@ -95,4 +97,20 @@ func (h *ClubManagerInvitationHandler) ListOutgoing(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, list)
+}
+
+func (h *ClubManagerInvitationHandler) Revoke(c *gin.Context) {
+	id, ok := httpx.ParseIDParam(c, "id")
+	if !ok {
+		return
+	}
+	senderID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+	if err := h.service.Revoke(id, senderID); err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }

@@ -259,6 +259,17 @@ func (s *UserService) SubmitApplication(userID int64, req user.ApplicationReques
 	return s.appRepo.GetByID(app.ID)
 }
 
+func (s *UserService) CancelMyJuridicalApplication(userID int64) error {
+	err := s.appRepo.CancelPendingApplicationForUser(userID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return httpx.ErrBadRequest("no pending application")
+		}
+		return err
+	}
+	return nil
+}
+
 func (s *UserService) SearchJuridicalUsers(query string) ([]club.JuridicalUserSearchItem, error) {
 	users, err := s.repo.SearchJuridicalUsers(query, 20)
 	if err != nil {

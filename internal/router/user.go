@@ -24,6 +24,7 @@ func RegisterUserRoutes(api *gin.RouterGroup, h *handler.UserHandler, inv *handl
 		protected.PATCH("/me", h.Update)
 		protected.PATCH("/me/settings", h.UpdateSettings)
 		protected.POST("/me/application", h.SubmitApplication)
+		protected.DELETE("/me/application", h.CancelMyJuridicalApplication)
 	}
 
 	users.GET("/:id", h.GetByID)

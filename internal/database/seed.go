@@ -22,7 +22,16 @@ func SeedDefaults(db *gorm.DB) error {
 		return err
 	}
 
+	if err := migrateClubManagerInvitationStatuses(db); err != nil {
+		return err
+	}
+
 	return nil
+}
+
+// migrateClubManagerInvitationStatuses — accepted → approved (единая терминология статусов).
+func migrateClubManagerInvitationStatuses(db *gorm.DB) error {
+	return db.Exec(`UPDATE club_manager_invitations SET status = 'approved' WHERE status = 'accepted'`).Error
 }
 
 // backfillSlugs — однократно заполняет пустые slug у уже существующих записей

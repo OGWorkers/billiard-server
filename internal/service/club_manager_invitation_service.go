@@ -121,8 +121,8 @@ func userManagesClub(c *domain.Club, userID int64) bool {
 }
 
 func (s *ClubManagerInvitationService) Respond(invitationID, actingUserID int64, status domain.ClubManagerInvitationStatus) error {
-	if !domain.IsValidClubManagerInvitationResponseStatus(status) {
-		return httpx.ErrBadRequest("status must be accepted or rejected")
+	if !domain.IsValidClubManagerInvitationRecipientResponse(status) {
+		return httpx.ErrBadRequest("status must be approved or rejected")
 	}
 
 	inv, err := s.invRepo.GetByID(invitationID)
@@ -164,7 +164,7 @@ func (s *ClubManagerInvitationService) Respond(invitationID, actingUserID int64,
 		if err := txClubRepo.AddManager(inv.ClubID, inv.RecipientID); err != nil {
 			return err
 		}
-		if err := s.invRepo.UpdateStatusTx(tx, invitationID, domain.ClubManagerInvitationAccepted); err != nil {
+		if err := s.invRepo.UpdateStatusTx(tx, invitationID, domain.ClubManagerInvitationApproved); err != nil {
 			return err
 		}
 		title := "Ответ по заявке на руководство клубом"
@@ -197,4 +197,24 @@ func (s *ClubManagerInvitationService) ListOutgoing(userID int64) ([]club.Manage
 		out = append(out, r)
 	}
 	return out, nil
+}
+
+func (s *ClubManagerInvitationService) Revoke(invitationID, senderID int64) error {
+	inv, err := s.invRepo.GetByID(invitationID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return httpx.ErrNotFound("invitation")
+		}
+		return err
+	}
+
+	if inv.SenderID != senderID {
+		return httpx.ErrForbidden()
+	}
+
+	if inv.Status != domain.ClubManagerInvitationPending {
+		return httpx.ErrBadRequest("invitation already processed")
+	}
+
+	return s.invRepo.UpdateStatus(invitationID, domain.ClubManagerInvitationCancelled)
 }

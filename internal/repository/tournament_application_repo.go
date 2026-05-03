@@ -1,11 +1,17 @@
 package repository
 
 import (
+	"errors"
 	"time"
 
 	"billiard-server/internal/domain"
 
 	"gorm.io/gorm"
+)
+
+var (
+	ErrTournamentApplicationDuplicateActive = errors.New("duplicate active tournament application")
+	ErrTournamentApplicationRejectedBlocked = errors.New("rejected tournament application exists")
 )
 
 type TournamentApplicationRepository struct {
@@ -18,6 +24,29 @@ func NewTournamentApplicationRepository(db *gorm.DB) *TournamentApplicationRepos
 
 func (r *TournamentApplicationRepository) Create(app *domain.TournamentApplication) error {
 	return r.db.Create(app).Error
+}
+
+// CreateOrResubmit — новая заявка; если есть отменённая (cancelled), строка удаляется и создаётся новая.
+func (r *TournamentApplicationRepository) CreateOrResubmit(app *domain.TournamentApplication) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		var existing domain.TournamentApplication
+		err := tx.Where("tournament_id = ? AND user_id = ?", app.TournamentID, app.UserID).First(&existing).Error
+		if err == nil {
+			switch existing.Status {
+			case domain.ApplicationStatusPending, domain.ApplicationStatusApproved:
+				return ErrTournamentApplicationDuplicateActive
+			case domain.ApplicationStatusRejected:
+				return ErrTournamentApplicationRejectedBlocked
+			case domain.ApplicationStatusCancelled:
+				if err := tx.Delete(&existing).Error; err != nil {
+					return err
+				}
+			}
+		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		return tx.Create(app).Error
+	})
 }
 
 func (r *TournamentApplicationRepository) GetByTournamentID(tournamentID int64) ([]domain.TournamentApplication, error) {
@@ -39,7 +68,10 @@ func (r *TournamentApplicationRepository) GetByID(id int64) (*domain.TournamentA
 }
 
 func (r *TournamentApplicationRepository) UpdateStatus(id int64, status string) error {
-	return r.db.Model(&domain.TournamentApplication{}).Where("id = ?", id).Update("status", status).Error
+	return r.db.Model(&domain.TournamentApplication{}).Where("id = ?", id).Updates(map[string]any{
+		"status":     status,
+		"updated_at": time.Now().UTC(),
+	}).Error
 }
 
 func (r *TournamentApplicationRepository) CountByTournamentAndUser(tournamentID, userID int64) (int64, error) {

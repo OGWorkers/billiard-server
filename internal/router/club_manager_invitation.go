@@ -13,5 +13,6 @@ func RegisterClubManagerInvitationRoutes(api *gin.RouterGroup, h *handler.ClubMa
 	g.Use(middleware.AuthMiddleware(jwt))
 	{
 		g.PATCH("/:id", h.Respond)
+		g.DELETE("/:id", h.Revoke)
 	}
 }

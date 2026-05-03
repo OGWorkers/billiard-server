@@ -74,6 +74,25 @@ func (h *TournamentApplicationHandler) GetMy(c *gin.Context) {
 	c.JSON(http.StatusOK, apps)
 }
 
+func (h *TournamentApplicationHandler) CancelMy(c *gin.Context) {
+	id, ok := httpx.ParseIDParam(c, "id")
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	if err := h.service.CancelMyApplication(id, userID); err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}
+
 func (h *TournamentApplicationHandler) UpdateStatus(c *gin.Context) {
 	id, ok := httpx.ParseID(c)
 	if !ok {

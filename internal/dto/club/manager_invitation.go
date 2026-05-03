@@ -14,7 +14,7 @@ type CreateManagerInvitationBody struct {
 }
 
 type RespondManagerInvitationBody struct {
-	Status string `json:"status" binding:"required"` // accepted | rejected
+	Status string `json:"status" binding:"required"` // approved | rejected (accepted — устаревший синоним approved)
 }
 
 type ManagerInvitationResponse struct {

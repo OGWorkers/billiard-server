@@ -5,14 +5,16 @@ import "time"
 type ClubManagerInvitationStatus string
 
 const (
-	ClubManagerInvitationPending  ClubManagerInvitationStatus = "pending"
-	ClubManagerInvitationAccepted ClubManagerInvitationStatus = "accepted"
-	ClubManagerInvitationRejected ClubManagerInvitationStatus = "rejected"
+	ClubManagerInvitationPending   ClubManagerInvitationStatus = "pending"
+	ClubManagerInvitationApproved  ClubManagerInvitationStatus = "approved"
+	ClubManagerInvitationRejected  ClubManagerInvitationStatus = "rejected"
+	ClubManagerInvitationCancelled ClubManagerInvitationStatus = "cancelled"
 )
 
-func IsValidClubManagerInvitationResponseStatus(s ClubManagerInvitationStatus) bool {
+// IsValidClubManagerInvitationRecipientResponse — ответ получателя на приглашение.
+func IsValidClubManagerInvitationRecipientResponse(s ClubManagerInvitationStatus) bool {
 	switch s {
-	case ClubManagerInvitationAccepted, ClubManagerInvitationRejected:
+	case ClubManagerInvitationApproved, ClubManagerInvitationRejected:
 		return true
 	default:
 		return false
