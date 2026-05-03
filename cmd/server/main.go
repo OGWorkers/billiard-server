@@ -52,14 +52,6 @@ func main() {
 		&domain.Sponsor{},
 	)
 
-	if err := database.MigrateDropClubTablesCount(db); err != nil {
-		log.Fatal(err)
-	}
-
-	if err := database.MigrateClubBranchesAndTournamentBranches(db); err != nil {
-		log.Fatal(err)
-	}
-
 	if err := database.SeedDefaults(db); err != nil {
 		log.Fatal(err)
 	}
