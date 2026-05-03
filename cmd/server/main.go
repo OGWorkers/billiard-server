@@ -87,7 +87,7 @@ func main() {
 	userHandler := handler.NewUserHandler(userService, &cfg)
 	notificationHandler := handler.NewNotificationHandler(notificationService)
 
-	clubService := service.NewClubService(clubRepo, branchRepo, geoClient)
+	clubService := service.NewClubService(clubRepo, branchRepo, geoClient, geoService)
 	clubHandler := handler.NewClubHandler(clubService)
 	geocodeHandler := handler.NewGeocodeHandler(geoClient)
 

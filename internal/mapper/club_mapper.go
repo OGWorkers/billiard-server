@@ -9,14 +9,14 @@ import (
 	"time"
 )
 
-func ToClubModel(c club.CreateClubRequest, userId int64, createdAt time.Time, lat, lng *float64) *domain.Club {
+func ToClubModel(c club.CreateClubRequest, userId int64, createdAt time.Time, lat, lng *float64, country string) *domain.Club {
 	return &domain.Club{
 		Name:        strings.TrimSpace(c.Name),
 		Description: c.Description,
 		Managers: []domain.User{
 			{ID: userId},
 		},
-		Country:      strings.TrimSpace(c.Country),
+		Country:      country,
 		City:         strings.TrimSpace(c.City),
 		Address:      strings.TrimSpace(c.Address),
 		Latitude:     lat,

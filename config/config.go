@@ -12,6 +12,9 @@ type Config struct {
 	AccessTTL  time.Duration
 	RefreshTTL time.Duration
 
+	// CookieSecure — флаг Secure у refresh-cookie. true для прода (HTTPS), false для dev (HTTP).
+	CookieSecure bool
+
 	UploadsDir       string
 	UploadsURLPrefix string
 	MaxUploadSize    int64
@@ -24,7 +27,9 @@ func Load() Config {
 	return Config{
 		JWTSecret:  os.Getenv("JWT_SECRET"),
 		AccessTTL:  parseDuration("JWT_ACCESS_TTL", "15m"),
-		RefreshTTL: parseDuration("JWT_REFRESH_TTL", "720h"),
+		RefreshTTL: parseDuration("JWT_REFRESH_TTL", "336h"),
+
+		CookieSecure: parseBool("COOKIE_SECURE", false),
 
 		UploadsDir:       envOr("UPLOADS_DIR", "data/uploads"),
 		UploadsURLPrefix: envOr("UPLOADS_URL_PREFIX", "/static/uploads"),
@@ -53,6 +58,19 @@ func parseInt64(key string, fallback int64) int64 {
 		log.Fatalf("invalid int64 %s: %v", key, err)
 	}
 	return n
+}
+
+func parseBool(key string, fallback bool) bool {
+	val := os.Getenv(key)
+	if val == "" {
+		return fallback
+	}
+
+	b, err := strconv.ParseBool(val)
+	if err != nil {
+		log.Fatalf("invalid bool %s: %v", key, err)
+	}
+	return b
 }
 
 func parseDuration(key, fallback string) time.Duration {

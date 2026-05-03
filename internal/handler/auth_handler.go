@@ -21,17 +21,33 @@ func NewAuthHandler(service *service.AuthService, jwt *jwt.Manager, cfg *config.
 	return &AuthHandler{service: service, jwt: jwt, cfg: cfg}
 }
 
-func (h *AuthHandler) Logout(c *gin.Context) {
+func (h *AuthHandler) setRefreshCookie(c *gin.Context, refresh string) {
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     "refresh_token",
+		Value:    refresh,
+		Path:     "/",
+		MaxAge:   int(h.cfg.RefreshTTL.Seconds()),
+		HttpOnly: true,
+		Secure:   h.cfg.CookieSecure,
+		SameSite: http.SameSiteStrictMode,
+	})
+}
+
+func (h *AuthHandler) clearRefreshCookie(c *gin.Context) {
 	http.SetCookie(c.Writer, &http.Cookie{
 		Name:     "refresh_token",
 		Value:    "",
 		Path:     "/",
 		MaxAge:   -1,
 		HttpOnly: true,
+		Secure:   h.cfg.CookieSecure,
 		SameSite: http.SameSiteStrictMode,
 	})
+}
 
-	c.JSON(200, gin.H{"message": "logged out"})
+func (h *AuthHandler) Logout(c *gin.Context) {
+	h.clearRefreshCookie(c)
+	c.JSON(http.StatusOK, gin.H{"message": "logged out"})
 }
 
 func (h *AuthHandler) Register(c *gin.Context) {
@@ -65,19 +81,32 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	c.SetCookie(
-		"refresh_token",
-		refresh,
-		int(h.cfg.RefreshTTL.Seconds()),
-		"/",
-		"",
-		false,
-		true,
-	)
+	h.setRefreshCookie(c, refresh)
 
 	c.JSON(http.StatusOK, gin.H{
 		"accessToken": access,
 		"user":        userRes,
+	})
+}
+
+func (h *AuthHandler) Refresh(c *gin.Context) {
+	refreshToken, err := c.Cookie("refresh_token")
+	if err != nil || refreshToken == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "missing refresh token"})
+		return
+	}
+
+	access, refresh, err := h.service.Refresh(refreshToken)
+	if err != nil {
+		h.clearRefreshCookie(c)
+		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		return
+	}
+
+	h.setRefreshCookie(c, refresh)
+
+	c.JSON(http.StatusOK, gin.H{
+		"accessToken": access,
 	})
 }
 

@@ -161,6 +161,36 @@ func (s *AuthService) Login(req auth_dto.LoginRequest) (string, string, user.Use
 	return access, refresh, prof, nil
 }
 
+func (s *AuthService) Refresh(refreshToken string) (string, string, error) {
+	if refreshToken == "" {
+		return "", "", errors.New("missing refresh token")
+	}
+
+	claims, err := s.jwt.Parse(refreshToken)
+	if err != nil || claims == nil {
+		return "", "", errors.New("invalid refresh token")
+	}
+	if claims.Type != "refresh" {
+		return "", "", errors.New("invalid refresh token")
+	}
+
+	u, err := s.repo.GetByID(claims.UserID)
+	if err != nil || u == nil {
+		return "", "", errors.New("invalid refresh token")
+	}
+
+	access, err := s.jwt.GenerateAccess(u.ID, string(u.Role), s.cfg.AccessTTL)
+	if err != nil {
+		return "", "", err
+	}
+	refresh, err := s.jwt.GenerateRefresh(u.ID, string(u.Role), s.cfg.RefreshTTL)
+	if err != nil {
+		return "", "", err
+	}
+
+	return access, refresh, nil
+}
+
 func (s *AuthService) ChangePassword(userID int64, req auth_dto.ChangePasswordRequest) error {
 	u, err := s.repo.GetByID(userID)
 	if err != nil {

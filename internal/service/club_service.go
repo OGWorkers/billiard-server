@@ -9,6 +9,7 @@ import (
 
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/club"
+	"billiard-server/internal/geo"
 	"billiard-server/internal/geocoding"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/net/httpx"
@@ -22,10 +23,11 @@ type ClubService struct {
 	repo       *repository.ClubRepository
 	branchRepo *repository.ClubBranchRepository
 	geo        *geocoding.Client
+	geoService *geo.GeoService
 }
 
-func NewClubService(r *repository.ClubRepository, br *repository.ClubBranchRepository, geo *geocoding.Client) *ClubService {
-	return &ClubService{repo: r, branchRepo: br, geo: geo}
+func NewClubService(r *repository.ClubRepository, br *repository.ClubBranchRepository, geoClient *geocoding.Client, geoService *geo.GeoService) *ClubService {
+	return &ClubService{repo: r, branchRepo: br, geo: geoClient, geoService: geoService}
 }
 
 func locationPartsEqual(country, city, address, mergedCountry, mergedCity, mergedAddress string) bool {
@@ -48,8 +50,13 @@ func (s *ClubService) CreateClub(req *club.CreateClubRequest, creatorID int64) (
 		return nil, httpx.ErrBadRequest("клуб с таким названием и адресом уже существует")
 	}
 
-	country := strings.TrimSpace(req.Country)
+	countryCode := strings.TrimSpace(req.CountryCode)
 	city := strings.TrimSpace(req.City)
+
+	if !s.geoService.IsValid(countryCode, city) {
+		return nil, httpx.ErrBadRequest("location is not valid")
+	}
+	country := s.geoService.GetCountryName(countryCode)
 
 	var latPtr, lngPtr *float64
 
@@ -74,7 +81,7 @@ func (s *ClubService) CreateClub(req *club.CreateClubRequest, creatorID int64) (
 	}
 
 	now := time.Now()
-	clubModel := mapper.ToClubModel(*req, creatorID, now, latPtr, lngPtr)
+	clubModel := mapper.ToClubModel(*req, creatorID, now, latPtr, lngPtr, country)
 
 	clubModel.Slug, err = slug.EnsureUnique(clubModel.Name, s.repo.IsSlugTaken)
 	if err != nil {
@@ -315,10 +322,6 @@ func (s *ClubService) Update(id int64, userID int64, req club.UpdateClubRequest)
 		return nil, httpx.ErrForbidden()
 	}
 
-	mergedCountry := row.Country
-	if req.Country != nil {
-		mergedCountry = strings.TrimSpace(*req.Country)
-	}
 	mergedCity := row.City
 	if req.City != nil {
 		mergedCity = strings.TrimSpace(*req.City)
@@ -326,6 +329,14 @@ func (s *ClubService) Update(id int64, userID int64, req club.UpdateClubRequest)
 	mergedAddress := row.Address
 	if req.Address != nil {
 		mergedAddress = strings.TrimSpace(*req.Address)
+	}
+	mergedCountry := row.Country
+	if req.CountryCode != nil {
+		cc := strings.TrimSpace(*req.CountryCode)
+		if !s.geoService.IsValid(cc, mergedCity) {
+			return nil, httpx.ErrBadRequest("location is not valid")
+		}
+		mergedCountry = s.geoService.GetCountryName(cc)
 	}
 
 	locChanged := !locationPartsEqual(row.Country, row.City, row.Address, mergedCountry, mergedCity, mergedAddress)
@@ -349,7 +360,7 @@ func (s *ClubService) Update(id int64, userID int64, req club.UpdateClubRequest)
 		updates["city"] = mergedCity
 		updates["address"] = mergedAddress
 	} else {
-		if req.Country != nil {
+		if req.CountryCode != nil {
 			updates["country"] = mergedCountry
 		}
 		if req.City != nil {
