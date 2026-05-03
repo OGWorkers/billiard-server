@@ -8,7 +8,7 @@ type CreateApplicationRequest struct {
 	LastName     string     `json:"lastName" binding:"required"`
 	MiddleName   string     `json:"middleName"`
 	BirthDate    *time.Time `json:"birthDate"`
-	Email        string     `json:"email" binding:"required,email"`
+	Email        string     `json:"email" binding:"omitempty,email"`
 	Phone        string     `json:"phone" binding:"required"`
 	Gender       string     `json:"gender" binding:"required"`
 	CountryCode  string     `json:"countryCode" binding:"required"`

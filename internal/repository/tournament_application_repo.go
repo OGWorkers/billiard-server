@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"time"
+
 	"billiard-server/internal/domain"
 
 	"gorm.io/gorm"
@@ -45,5 +47,33 @@ func (r *TournamentApplicationRepository) CountByTournamentAndUser(tournamentID,
 	err := r.db.Model(&domain.TournamentApplication{}).
 		Where("tournament_id = ? AND user_id = ?", tournamentID, userID).
 		Count(&count).Error
+	return count, err
+}
+
+// CountRespondedApplicationsAfter — заявки пользователя со статусом approved/rejected,
+// обновлённые позже seenAt (для бейджа «Мои заявки»). При seenAt == nil считаются все такие заявки.
+func (r *TournamentApplicationRepository) CountRespondedApplicationsAfter(userID int64, seenAt *time.Time) (int64, error) {
+	q := r.db.Model(&domain.TournamentApplication{}).
+		Where("user_id = ?", userID).
+		Where("status IN ?", []string{string(domain.ApplicationStatusApproved), string(domain.ApplicationStatusRejected)})
+	if seenAt != nil {
+		q = q.Where("updated_at > ?", *seenAt)
+	}
+	var count int64
+	err := q.Count(&count).Error
+	return count, err
+}
+
+// CountPendingApplicationsCreatedAfter — pending-заявки турнира, поданные после seenAt (бейдж организатора).
+// При seenAt == nil учитываются все pending.
+func (r *TournamentApplicationRepository) CountPendingApplicationsCreatedAfter(tournamentID int64, seenAt *time.Time) (int64, error) {
+	q := r.db.Model(&domain.TournamentApplication{}).
+		Where("tournament_id = ?", tournamentID).
+		Where("status = ?", domain.ApplicationStatusPending)
+	if seenAt != nil {
+		q = q.Where("created_at > ?", *seenAt)
+	}
+	var count int64
+	err := q.Count(&count).Error
 	return count, err
 }

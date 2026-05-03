@@ -41,6 +41,8 @@ func main() {
 		&domain.Match{},
 		&domain.TournamentParticipant{},
 		&domain.TournamentApplication{},
+		&domain.UserApplicationUnreadState{},
+		&domain.OrganizerTournamentApplicationSeen{},
 		&domain.Bracket{},
 		&domain.RatingCategory{},
 		&domain.PlayerStats{},
@@ -84,7 +86,6 @@ func main() {
 
 	authHandler := handler.NewAuthHandler(authService, jwtManager, &cfg)
 
-	userHandler := handler.NewUserHandler(userService, &cfg)
 	notificationHandler := handler.NewNotificationHandler(notificationService)
 
 	clubService := service.NewClubService(clubRepo, branchRepo, geoClient, geoService)
@@ -124,6 +125,14 @@ func main() {
 	tournamentHandler := handler.NewTournamentHandler(tournamentService)
 
 	appRepo := repository.NewTournamentApplicationRepository(db)
+	unreadRepo := repository.NewApplicationUnreadRepository(db)
+	applicationUnreadService := service.NewApplicationUnreadService(
+		unreadRepo,
+		appRepo,
+		tournamentRepo,
+	)
+	userHandler := handler.NewUserHandler(userService, applicationUnreadService)
+
 	appService := service.NewTournamentApplicationService(
 		appRepo,
 		tournamentRepo,

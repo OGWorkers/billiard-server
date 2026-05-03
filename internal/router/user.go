@@ -19,6 +19,8 @@ func RegisterUserRoutes(api *gin.RouterGroup, h *handler.UserHandler, inv *handl
 		protected.GET("/me/manager-invitations/incoming", inv.ListIncoming)
 		protected.GET("/me/manager-invitations/outgoing", inv.ListOutgoing)
 		protected.GET("/me/settings", h.GetMySettings)
+		protected.GET("/me/application-unread", h.GetApplicationUnreadSummary)
+		protected.POST("/me/application-unread/mark-seen", h.MarkApplicationUnreadSeen)
 		protected.PATCH("/me", h.Update)
 		protected.PATCH("/me/settings", h.UpdateSettings)
 		protected.POST("/me/application", h.SubmitApplication)

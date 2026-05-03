@@ -304,3 +304,14 @@ func (r *TournamentRepository) GetByBracketID(bracketID int64) (*domain.Tourname
 
 	return &t, nil
 }
+
+// ListManagedTournamentIDs — id турниров клубов, где user является менеджером.
+func (r *TournamentRepository) ListManagedTournamentIDs(userID int64) ([]int64, error) {
+	var ids []int64
+	err := r.db.Table("tournaments").
+		Select("tournaments.id").
+		Joins("JOIN club_managers cm ON cm.club_id = tournaments.club_id AND cm.user_id = ?", userID).
+		Order("tournaments.id ASC").
+		Pluck("tournaments.id", &ids).Error
+	return ids, err
+}

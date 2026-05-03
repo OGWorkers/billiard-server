@@ -3,7 +3,6 @@ package handler
 import (
 	"net/http"
 
-	"billiard-server/config"
 	"billiard-server/internal/dto/club"
 	"billiard-server/internal/dto/user"
 	"billiard-server/internal/dto/user_settings"
@@ -14,12 +13,14 @@ import (
 )
 
 type UserHandler struct {
-	service *service.UserService
+	service       *service.UserService
+	unreadService *service.ApplicationUnreadService
 }
 
-func NewUserHandler(s *service.UserService, cfg *config.Config) *UserHandler {
+func NewUserHandler(s *service.UserService, unread *service.ApplicationUnreadService) *UserHandler {
 	return &UserHandler{
-		service: s,
+		service:       s,
+		unreadService: unread,
 	}
 }
 
@@ -154,4 +155,39 @@ func (h *UserHandler) SearchJuridical(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, list)
+}
+
+func (h *UserHandler) GetApplicationUnreadSummary(c *gin.Context) {
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	res, err := h.unreadService.GetSummary(userID)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *UserHandler) MarkApplicationUnreadSeen(c *gin.Context) {
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	var req user.MarkApplicationSeenRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		return
+	}
+
+	if err := h.unreadService.MarkSeen(userID, &req); err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
 }
