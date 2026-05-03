@@ -27,10 +27,11 @@ func NewUploadService(baseDir, urlPrefix string, maxSize int64) *UploadService {
 }
 
 var allowedUploadCategories = map[string]struct{}{
-	"announcements": {},
-	"users":         {},
-	"clubs":         {},
-	"tournaments":   {},
+	"announcements":   {},
+	"advertisements":  {},
+	"users":           {},
+	"clubs":           {},
+	"tournaments":     {},
 }
 
 var allowedImageMimes = map[string]string{

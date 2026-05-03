@@ -53,6 +53,7 @@ func main() {
 		&domain.AnnouncementImage{},
 		&domain.ClubManagerInvitation{},
 		&domain.Sponsor{},
+		&domain.Advertisement{},
 	)
 
 	if err := database.SeedDefaults(db); err != nil {
@@ -162,6 +163,10 @@ func main() {
 	sponsorService := service.NewSponsorService(sponsorRepo)
 	sponsorHandler := handler.NewSponsorHandler(sponsorService)
 
+	advertisementRepo := repository.NewAdvertisementRepository(db)
+	advertisementService := service.NewAdvertisementService(advertisementRepo)
+	advertisementHandler := handler.NewAdvertisementHandler(advertisementService)
+
 	adminService := service.NewAdminService(userRepo, juridicalAppRepo, notificationRepo, clubRepo, tournamentRepo, announcementRepo, authService)
 	adminHandler := handler.NewAdminHandler(adminService)
 
@@ -170,7 +175,7 @@ func main() {
 	}
 
 	r := router.SetupRouter(authHandler, userHandler, notificationHandler, geoHandler, tournamentHandler, appHandler,
-		clubHandler, geocodeHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, sponsorHandler, jwtManager,
+		clubHandler, geocodeHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, sponsorHandler, advertisementHandler, jwtManager,
 		adminHandler, wsHandler, cfg.UploadsDir, cfg.UploadsURLPrefix, cfg.MaxUploadSize)
 
 	r.Run(":8080")
