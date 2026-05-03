@@ -1,6 +1,7 @@
 package router
 
 import (
+	"billiard-server/internal/auth/abilities"
 	"billiard-server/internal/auth/jwt"
 	"billiard-server/internal/handler"
 	"billiard-server/internal/middleware"
@@ -19,7 +20,7 @@ func RegisterClubRoutes(api *gin.RouterGroup, h *handler.ClubHandler, inv *handl
 	auth := clubs.Group("")
 	auth.Use(middleware.AuthMiddleware(jwt))
 	{
-		auth.POST("", h.Create)
+		auth.POST("", middleware.RequireAbility(abilities.ClubCreate), h.Create)
 		auth.PATCH("/:id", h.Update)
 		auth.DELETE("/:id", h.Delete)
 

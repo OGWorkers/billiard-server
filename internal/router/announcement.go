@@ -1,6 +1,7 @@
 package router
 
 import (
+	"billiard-server/internal/auth/abilities"
 	"billiard-server/internal/auth/jwt"
 	"billiard-server/internal/handler"
 	"billiard-server/internal/middleware"
@@ -19,7 +20,7 @@ func RegisterAnnouncementRoutes(api *gin.RouterGroup, h *handler.AnnouncementHan
 	{
 		auth.GET("/my", h.GetMy)
 
-		auth.POST("", h.Create)
+		auth.POST("", middleware.RequireAbility(abilities.AnnouncementCreate), h.Create)
 		auth.PATCH("/:id", h.Update)
 		auth.PATCH("/:id/status", h.UpdateStatus)
 		auth.DELETE("/:id", h.Delete)

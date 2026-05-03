@@ -14,24 +14,25 @@ func NewManager(secret string) *Manager {
 	return &Manager{secret: []byte(secret)}
 }
 
-func (m *Manager) GenerateAccess(userID int64, role string, ttl time.Duration) (string, error) {
-	return m.generate(userID, role, "access", ttl)
+func (m *Manager) GenerateAccess(userID int64, role, userType string, ttl time.Duration) (string, error) {
+	return m.generate(userID, role, userType, "access", ttl)
 }
 
-func (m *Manager) GenerateRefresh(userID int64, role string, ttl time.Duration) (string, error) {
-	return m.generate(userID, role, "refresh", ttl)
+func (m *Manager) GenerateRefresh(userID int64, role, userType string, ttl time.Duration) (string, error) {
+	return m.generate(userID, role, userType, "refresh", ttl)
 }
 
 // Generate выдаёт access-токен (например для админ-входа).
-func (m *Manager) Generate(userID int64, role string, ttl time.Duration) (string, error) {
-	return m.GenerateAccess(userID, role, ttl)
+func (m *Manager) Generate(userID int64, role, userType string, ttl time.Duration) (string, error) {
+	return m.GenerateAccess(userID, role, userType, ttl)
 }
 
-func (m *Manager) generate(userID int64, role, typ string, ttl time.Duration) (string, error) {
+func (m *Manager) generate(userID int64, role, userType, typ string, ttl time.Duration) (string, error) {
 	claims := JWClaims{
-		UserID: userID,
-		Role:   role,
-		Type:   typ,
+		UserID:   userID,
+		Role:     role,
+		UserType: userType,
+		Type:     typ,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(ttl)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),

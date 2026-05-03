@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"billiard-server/internal/auth/abilities"
 	"billiard-server/internal/auth/jwt"
 	"billiard-server/internal/domain"
 
@@ -29,6 +30,7 @@ func AuthMiddleware(jwtManager *jwt.Manager) gin.HandlerFunc {
 
 		c.Set("userID", claims.UserID)
 		c.Set("role", claims.Role)
+		c.Set("userType", claims.UserType)
 
 		c.Next()
 	}
@@ -41,6 +43,23 @@ func AdminOnly() gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
 			return
 		}
+		c.Next()
+	}
+}
+
+func RequireAbility(ability abilities.Ability) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		role, _ := c.Get("role")
+		userType, _ := c.Get("userType")
+
+		roleStr, _ := role.(string)
+		userTypeStr, _ := userType.(string)
+
+		if !abilities.Can(domain.UserType(userTypeStr), domain.UserRole(roleStr), ability) {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			return
+		}
+
 		c.Next()
 	}
 }

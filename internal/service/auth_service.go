@@ -150,8 +150,8 @@ func (s *AuthService) Login(req auth_dto.LoginRequest) (string, string, user.Use
 		return "", "", user.UserProfileResponse{}, errors.New("invalid credentials")
 	}
 
-	access, _ := s.jwt.GenerateAccess(u.ID, string(u.Role), s.cfg.AccessTTL)
-	refresh, _ := s.jwt.GenerateRefresh(u.ID, string(u.Role), s.cfg.RefreshTTL)
+	access, _ := s.jwt.GenerateAccess(u.ID, string(u.Role), string(u.Type), s.cfg.AccessTTL)
+	refresh, _ := s.jwt.GenerateRefresh(u.ID, string(u.Role), string(u.Type), s.cfg.RefreshTTL)
 
 	prof, err := s.userService.GetByID(u.ID)
 	if err != nil {
@@ -179,11 +179,11 @@ func (s *AuthService) Refresh(refreshToken string) (string, string, error) {
 		return "", "", errors.New("invalid refresh token")
 	}
 
-	access, err := s.jwt.GenerateAccess(u.ID, string(u.Role), s.cfg.AccessTTL)
+	access, err := s.jwt.GenerateAccess(u.ID, string(u.Role), string(u.Type), s.cfg.AccessTTL)
 	if err != nil {
 		return "", "", err
 	}
-	refresh, err := s.jwt.GenerateRefresh(u.ID, string(u.Role), s.cfg.RefreshTTL)
+	refresh, err := s.jwt.GenerateRefresh(u.ID, string(u.Role), string(u.Type), s.cfg.RefreshTTL)
 	if err != nil {
 		return "", "", err
 	}
@@ -222,5 +222,5 @@ func (s *AuthService) AdminLogin(email, password string) (string, error) {
 	if !auth.CheckPassword(user.PasswordHash, password) {
 		return "", errors.New("invalid credentials")
 	}
-	return s.jwt.Generate(user.ID, string(user.Role), s.cfg.AccessTTL)
+	return s.jwt.Generate(user.ID, string(user.Role), string(user.Type), s.cfg.AccessTTL)
 }
