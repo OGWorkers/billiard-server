@@ -53,16 +53,12 @@ func (s *ClubManagerInvitationService) Create(clubID, senderID, recipientID int6
 		return nil, httpx.ErrForbidden()
 	}
 
-	recipient, err := s.userRepo.GetByID(recipientID)
+	_, err = s.userRepo.GetByID(recipientID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, httpx.ErrNotFound("user")
 		}
 		return nil, err
-	}
-
-	if recipient.Type != domain.UserTypeJuridical {
-		return nil, httpx.ErrBadRequest("user must have juridical status")
 	}
 
 	if userManagesClub(clubRow, recipientID) {
