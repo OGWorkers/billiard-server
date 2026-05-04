@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 type Announcement struct {
 	ID int64 `gorm:"primaryKey"`
@@ -46,10 +49,11 @@ type AnnouncementImage struct {
 }
 
 type AnnouncementCharacteristics struct {
-	// service: master / coach
+	// service: coach / master (роль в корне объявления — subcategory)
 	Experience    *string `gorm:"size:100"`
 	Qualification *string `gorm:"size:100"`
-	ActionType    *string `gorm:"size:100"`
+	// coach: уровень учеников (см. StudentSkillLevel в domain)
+	StudentSkillLevel *string `gorm:"column:student_skill_level;size:100"`
 
 	// equipment: balls
 	BallDiameter  *string `gorm:"size:50"`
@@ -57,18 +61,46 @@ type AnnouncementCharacteristics struct {
 	BallNumbering *string `gorm:"size:50"`
 	CueBallColor  *string `gorm:"size:50"`
 
-	// equipment: tables
+	// equipment: tables (отделка/обивка стола — не категория «мебель» объявления)
 	TableManufacturer  *string `gorm:"size:100"`
 	TableSize          *string `gorm:"size:50"`
 	TableMaterial      *string `gorm:"size:50"`
+	TableFurnitureType *string `gorm:"size:100"`
 	TableSlabThickness *string `gorm:"size:50"`
 
+	// equipment: subcategory accessories — только мелкие аксессуары
+	AccessoryType *string `gorm:"size:100"`
+	// equipment: subcategory furniture — отдельная сущность от accessories
+	FurnitureKind *string `gorm:"column:furniture_kind;size:100"`
+
 	// equipment: cues
-	CueView         *string `gorm:"size:50"`
-	CueTrimming     *string `gorm:"size:50"`
+	// Запил кия (ранее cue_trimming в БД переносится в cue_cut миграцией)
+	CueCut *string `gorm:"column:cue_cut;size:50"`
+	// two_piece | three_piece | shortened | one_piece | four_piece (см. CanonicalCueComposition)
 	CueMaterial     *string `gorm:"size:50"`
 	CueComposition  *string `gorm:"size:100"`
 	CueManufacturer *string `gorm:"size:100"`
+}
+
+// CanonicalCueComposition приводит ввод к канону и проверяет допустимость.
+func CanonicalCueComposition(s string) (string, bool) {
+	t := strings.TrimSpace(strings.ToLower(s))
+	t = strings.ReplaceAll(t, "-", "_")
+	t = strings.ReplaceAll(t, " ", "_")
+	switch t {
+	case "two_piece", "twopiece", "2_piece":
+		return "two_piece", true
+	case "three_piece", "threepiece", "3_piece":
+		return "three_piece", true
+	case "shortened":
+		return "shortened", true
+	case "one_piece", "onepiece", "1_piece":
+		return "one_piece", true
+	case "four_piece", "fourpiece", "4_piece":
+		return "four_piece", true
+	default:
+		return "", false
+	}
 }
 
 type AnnouncementStatus string
@@ -135,12 +167,27 @@ var equipmentSubcategories = map[string]struct{}{
 	"cases":       {},
 	"gloves":      {},
 	"accessories": {},
+	"furniture":   {},
 }
 
 var serviceSubcategories = map[string]struct{}{
 	"coach":  {},
 	"master": {},
 }
+
+// Подкатегории сервисов (объявления category=service).
+const (
+	SubcategoryCoach  = "coach"
+	SubcategoryMaster = "master"
+)
+
+// Подкатегории оборудования, для которых задаётся тип предмета.
+const (
+	SubcategoryAccessories = "accessories"
+	SubcategoryFurniture   = "furniture"
+	SubcategoryTables      = "tables"
+	SubcategoryCues        = "cues"
+)
 
 func IsValidSubcategory(category AnnouncementCategory, subcategory string) bool {
 	switch category {

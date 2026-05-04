@@ -21,7 +21,7 @@ type AnnouncementResponse struct {
 	Currency  string  `json:"currency"`
 
 	Category    string `json:"category"`
-	Subcategory string `json:"subcategory"`
+	Subcategory string `json:"subcategory,omitempty"`
 
 	Status string `json:"status"`
 
@@ -35,7 +35,7 @@ type AnnouncementResponse struct {
 
 	Images []string `json:"images"`
 
-	Characteristics CharacteristicsDTO `json:"characteristics"`
+	Characteristics *CharacteristicsDTO `json:"characteristics,omitempty"`
 
 	Seller AnnouncementSellerDTO `json:"seller"`
 

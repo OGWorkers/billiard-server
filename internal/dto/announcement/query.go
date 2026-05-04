@@ -24,9 +24,9 @@ type ListQuery struct {
 	Order *string
 
 	// service: master / coach
-	Experience    *string
-	Qualification *string
-	ActionType    *string
+	Experience        *string
+	Qualification     *string
+	StudentSkillLevel *string
 
 	// equipment: balls
 	BallDiameter  *string
@@ -35,14 +35,18 @@ type ListQuery struct {
 	CueBallColor  *string
 
 	// equipment: tables
-	TableManufacturer  *string
-	TableSize          *string
-	TableMaterial      *string
-	TableSlabThickness *string
+	TableManufacturer   *string
+	TableSize           *string
+	TableMaterial       *string
+	TableFurnitureType  *string
+	TableSlabThickness  *string
+
+	// equipment: accessories / мебель (разные подкатегории)
+	AccessoryType *string
+	FurnitureKind *string
 
 	// equipment: cues
-	CueView         *string
-	CueTrimming     *string
+	CueCut          *string
 	CueMaterial     *string
 	CueComposition  *string
 	CueManufacturer *string

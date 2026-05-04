@@ -1,10 +1,10 @@
 package announcement
 
 type CharacteristicsDTO struct {
-	// service: master / coach
 	Experience    *string `json:"experience,omitempty"`
 	Qualification *string `json:"qualification,omitempty"`
-	ActionType    *string `json:"actionType,omitempty"`
+	// coach: уровень учеников (StudentSkillLevel в domain)
+	StudentSkillLevel *string `json:"studentSkillLevel,omitempty"`
 
 	// equipment: balls
 	BallDiameter  *string `json:"ballDiameter,omitempty"`
@@ -16,11 +16,16 @@ type CharacteristicsDTO struct {
 	TableManufacturer  *string `json:"tableManufacturer,omitempty"`
 	TableSize          *string `json:"tableSize,omitempty"`
 	TableMaterial      *string `json:"tableMaterial,omitempty"`
+	TableFurnitureType *string `json:"tableFurnitureType,omitempty"`
 	TableSlabThickness *string `json:"tableSlabThickness,omitempty"`
 
+	// equipment: subcategory accessories
+	AccessoryType *string `json:"accessoryType,omitempty"`
+	// equipment: subcategory furniture (отдельно от accessories)
+	FurnitureKind *string `json:"furnitureKind,omitempty"`
+
 	// equipment: cues
-	CueView         *string `json:"cueView,omitempty"`
-	CueTrimming     *string `json:"cueTrimming,omitempty"`
+	CueCut          *string `json:"cueCut,omitempty"`
 	CueMaterial     *string `json:"cueMaterial,omitempty"`
 	CueComposition  *string `json:"cueComposition,omitempty"`
 	CueManufacturer *string `json:"cueManufacturer,omitempty"`

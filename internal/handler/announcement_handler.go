@@ -194,7 +194,7 @@ func parseAnnouncementListQuery(c *gin.Context) (announcement.ListQuery, bool) {
 
 	q.Experience = httpx.OptionalString(c, "experience")
 	q.Qualification = httpx.OptionalString(c, "qualification")
-	q.ActionType = httpx.OptionalString(c, "actionType")
+	q.StudentSkillLevel = httpx.OptionalString(c, "studentSkillLevel")
 
 	q.BallDiameter = httpx.OptionalString(c, "ballDiameter")
 	q.BallMaterial = httpx.OptionalString(c, "ballMaterial")
@@ -204,10 +204,13 @@ func parseAnnouncementListQuery(c *gin.Context) (announcement.ListQuery, bool) {
 	q.TableManufacturer = httpx.OptionalString(c, "tableManufacturer")
 	q.TableSize = httpx.OptionalString(c, "tableSize")
 	q.TableMaterial = httpx.OptionalString(c, "tableMaterial")
+	q.TableFurnitureType = httpx.OptionalString(c, "tableFurnitureType")
 	q.TableSlabThickness = httpx.OptionalString(c, "tableSlabThickness")
 
-	q.CueView = httpx.OptionalString(c, "cueView")
-	q.CueTrimming = httpx.OptionalString(c, "cueTrimming")
+	q.AccessoryType = httpx.OptionalString(c, "accessoryType")
+	q.FurnitureKind = httpx.OptionalString(c, "furnitureKind")
+
+	q.CueCut = httpx.OptionalString(c, "cueCut")
 	q.CueMaterial = httpx.OptionalString(c, "cueMaterial")
 	q.CueComposition = httpx.OptionalString(c, "cueComposition")
 	q.CueManufacturer = httpx.OptionalString(c, "cueManufacturer")
@@ -223,6 +226,8 @@ func parseAnnouncementListQuery(c *gin.Context) (announcement.ListQuery, bool) {
 		return q, false
 	}
 	q.PriceMax = priceMax
+
+	announcement.NormalizeListQueryCategory(&q)
 
 	return q, true
 }

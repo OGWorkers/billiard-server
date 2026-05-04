@@ -9,12 +9,13 @@ type AnnouncementListItem struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
 
-	Price     float64 `json:"price"`
-	PriceType string  `json:"priceType"`
-	Currency  string  `json:"currency"`
+	// В списке только fixed: без почасовой/договорной цены (одно поле price, без priceHourly).
+	Price     *float64 `json:"price,omitempty"`
+	PriceType string   `json:"priceType"`
+	Currency  string   `json:"currency"`
 
 	Category    string `json:"category"`
-	Subcategory string `json:"subcategory"`
+	Subcategory string `json:"subcategory,omitempty"`
 
 	Status string `json:"status"`
 
@@ -25,7 +26,7 @@ type AnnouncementListItem struct {
 
 	Condition string `json:"condition"`
 
-	Characteristics CharacteristicsDTO `json:"characteristics"`
+	Characteristics *CharacteristicsDTO `json:"characteristics,omitempty"`
 
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`

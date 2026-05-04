@@ -1,10 +1,13 @@
 package service
 
 import (
+	"strings"
+
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/announcement"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/net/httpx"
+	"billiard-server/internal/pkg/contact"
 	"billiard-server/internal/pkg/slug"
 	"billiard-server/internal/repository"
 	"time"
@@ -21,7 +24,33 @@ func NewAnnouncementService(r *repository.AnnouncementRepository) *AnnouncementS
 }
 
 func (s *AnnouncementService) Create(req *announcement.CreateAnnouncementRequest, sellerID int64) (*announcement.AnnouncementResponse, error) {
+	announcement.NormalizeCreateCategoryFromAPI(req)
+	applyUnifiedMaterial(req.Subcategory, req.Material, &req.Characteristics)
+	stripEmptyCharacteristics(req)
+	ensureConditionForCreate(req)
+
 	if err := validateCreate(req); err != nil {
+		return nil, err
+	}
+
+	if err := validateAnnouncementImages(req.Images); err != nil {
+		return nil, err
+	}
+
+	if req.Characteristics != nil {
+		if err := validateCharacteristicsForSubcategory(
+			domain.AnnouncementCategory(req.Category),
+			req.Subcategory,
+			req.Characteristics,
+		); err != nil {
+			return nil, err
+		}
+		if err := normalizeStudentSkillLevelInPlace(req.Characteristics); err != nil {
+			return nil, err
+		}
+	}
+
+	if err := normalizeCueCompositionOnCharacteristics(req.Subcategory, req.Characteristics); err != nil {
 		return nil, err
 	}
 
@@ -108,6 +137,18 @@ func (s *AnnouncementService) Update(id, userID int64, req announcement.UpdateAn
 		return nil, httpx.ErrForbidden()
 	}
 
+	announcement.NormalizeUpdateCategoryFromAPI(&req)
+
+	effectiveSub := a.Subcategory
+	if req.Subcategory != nil {
+		effectiveSub = *req.Subcategory
+	}
+	applyUnifiedMaterial(effectiveSub, req.Material, &req.Characteristics)
+
+	if err := validateUpdateDescriptionAndImages(&req); err != nil {
+		return nil, err
+	}
+
 	updates := map[string]interface{}{}
 
 	if req.Title != nil {
@@ -148,8 +189,16 @@ func (s *AnnouncementService) Update(id, userID int64, req announcement.UpdateAn
 	if req.Phone != nil {
 		updates["phone"] = *req.Phone
 	}
-	if req.WhatsAppPhone != nil {
-		updates["whats_app_phone"] = *req.WhatsAppPhone
+	if req.Phone != nil || req.WhatsAppPhone != nil {
+		phoneEff := a.Phone
+		if req.Phone != nil {
+			phoneEff = *req.Phone
+		}
+		wa := a.WhatsAppPhone
+		if req.WhatsAppPhone != nil {
+			wa = req.WhatsAppPhone
+		}
+		updates["whats_app_phone"] = contact.NormalizeWhatsAppForStorage(phoneEff, wa)
 	}
 	if req.Condition != nil {
 		cond := domain.AnnouncementCondition(*req.Condition)
@@ -170,6 +219,29 @@ func (s *AnnouncementService) Update(id, userID int64, req announcement.UpdateAn
 		}
 		if !domain.IsValidSubcategory(category, subcategory) {
 			return nil, httpx.ErrBadRequest("invalid subcategory for category")
+		}
+	}
+
+	catEffective := a.Category
+	if req.Category != nil {
+		catEffective = domain.AnnouncementCategory(*req.Category)
+	}
+	subEffective := a.Subcategory
+	if req.Subcategory != nil {
+		subEffective = *req.Subcategory
+	}
+	if characteristicsDTOAllNil(req.Characteristics) {
+		req.Characteristics = nil
+	}
+	if req.Characteristics != nil {
+		if err := validateCharacteristicsForSubcategory(catEffective, subEffective, req.Characteristics); err != nil {
+			return nil, err
+		}
+		if err := normalizeStudentSkillLevelInPlace(req.Characteristics); err != nil {
+			return nil, err
+		}
+		if err := normalizeCueCompositionOnCharacteristics(subEffective, req.Characteristics); err != nil {
+			return nil, err
 		}
 	}
 
@@ -250,10 +322,109 @@ func validateCreate(req *announcement.CreateAnnouncementRequest) error {
 		return httpx.ErrBadRequest("invalid subcategory for category")
 	}
 
-	if !domain.IsValidAnnouncementCondition(domain.AnnouncementCondition(req.Condition)) {
-		return httpx.ErrBadRequest("invalid condition")
+	if category == domain.AnnouncementCategoryEquipment {
+		if !domain.IsValidAnnouncementCondition(domain.AnnouncementCondition(req.Condition)) {
+			return httpx.ErrBadRequest("invalid condition")
+		}
 	}
 
+	return nil
+}
+
+func ensureConditionForCreate(req *announcement.CreateAnnouncementRequest) {
+	if domain.AnnouncementCategory(req.Category) != domain.AnnouncementCategoryService {
+		return
+	}
+	if strings.TrimSpace(req.Condition) != "" {
+		return
+	}
+	req.Condition = string(domain.AnnouncementConditionNew)
+}
+
+func validateAnnouncementImages(urls []string) error {
+	if len(urls) > 5 {
+		return httpx.ErrBadRequest("at most 5 images allowed")
+	}
+	return nil
+}
+
+func validateUpdateDescriptionAndImages(req *announcement.UpdateAnnouncementRequest) error {
+	if req.Description != nil {
+		t := strings.TrimSpace(*req.Description)
+		if len(t) < 10 || len(t) > 5000 {
+			return httpx.ErrBadRequest("description must be 10–5000 characters")
+		}
+	}
+	if req.Images != nil && len(req.Images) > 5 {
+		return httpx.ErrBadRequest("at most 5 images allowed")
+	}
+	return nil
+}
+
+func applyUnifiedMaterial(subcategory string, material *string, ch **announcement.CharacteristicsDTO) {
+	if material == nil {
+		return
+	}
+	m := strings.TrimSpace(*material)
+	if m == "" {
+		return
+	}
+	if *ch == nil {
+		x := &announcement.CharacteristicsDTO{}
+		*ch = x
+	}
+	c := *ch
+	switch subcategory {
+	case "balls":
+		if c.BallMaterial == nil {
+			c.BallMaterial = stringPtr(m)
+		}
+	case domain.SubcategoryTables:
+		if c.TableMaterial == nil {
+			c.TableMaterial = stringPtr(m)
+		}
+	case domain.SubcategoryCues:
+		if c.CueMaterial == nil {
+			c.CueMaterial = stringPtr(m)
+		}
+	}
+}
+
+func stringPtr(s string) *string {
+	x := s
+	return &x
+}
+
+func stripEmptyCharacteristics(req *announcement.CreateAnnouncementRequest) {
+	if req.Characteristics == nil || !characteristicsDTOAllNil(req.Characteristics) {
+		return
+	}
+	req.Characteristics = nil
+}
+
+func characteristicsDTOAllNil(d *announcement.CharacteristicsDTO) bool {
+	if d == nil {
+		return true
+	}
+	return d.Experience == nil && d.Qualification == nil && d.StudentSkillLevel == nil &&
+		d.BallDiameter == nil && d.BallMaterial == nil && d.BallNumbering == nil && d.CueBallColor == nil &&
+		d.TableManufacturer == nil && d.TableSize == nil && d.TableMaterial == nil && d.TableFurnitureType == nil && d.TableSlabThickness == nil &&
+		d.AccessoryType == nil && d.FurnitureKind == nil &&
+		d.CueCut == nil && d.CueMaterial == nil && d.CueComposition == nil && d.CueManufacturer == nil
+}
+
+func normalizeCueCompositionOnCharacteristics(subcategory string, ch *announcement.CharacteristicsDTO) error {
+	if ch == nil || ch.CueComposition == nil {
+		return nil
+	}
+	if subcategory != "cues" {
+		return nil
+	}
+	canon, ok := domain.CanonicalCueComposition(*ch.CueComposition)
+	if !ok {
+		return httpx.ErrBadRequest("invalid cueComposition: two_piece, three_piece, shortened, one_piece, four_piece")
+	}
+	ch.CueComposition = &canon
 	return nil
 }
 

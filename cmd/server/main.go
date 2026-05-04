@@ -56,6 +56,10 @@ func main() {
 		&domain.Advertisement{},
 	)
 
+	if err := database.MigrateAnnouncementSchema(db); err != nil {
+		log.Fatal(err)
+	}
+
 	if err := database.SeedDefaults(db); err != nil {
 		log.Fatal(err)
 	}

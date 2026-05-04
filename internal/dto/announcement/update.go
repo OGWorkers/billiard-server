@@ -21,6 +21,8 @@ type UpdateAnnouncementRequest struct {
 
 	Images []string `json:"images"`
 
+	Material *string `json:"material,omitempty"`
+
 	Characteristics *CharacteristicsDTO `json:"characteristics"`
 }
 

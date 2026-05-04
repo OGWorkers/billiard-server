@@ -8,25 +8,38 @@ import (
 	"gorm.io/gorm"
 )
 
+// Ключи в нижнем регистре: query-параметр нормализуется перед поиском.
 var sortColumns = map[string]string{
-	"createdAt": "created_at",
+	"createdat": "created_at",
 	"price":     "price",
 }
 
-func buildOrder(q announcement.ListQuery) string {
-	column := "created_at"
-	if q.Sort != nil {
-		if c, ok := sortColumns[*q.Sort]; ok {
-			column = c
-		}
-	}
+// effectivePriceSQL — единая «цена для сортировки и фильтра»: negotiable и NULL в price → 0 (данные в БД не меняются).
+func effectivePriceSQL() string {
+	return "(CASE WHEN price_type = 'negotiable' THEN 0::double precision ELSE COALESCE(price, 0::double precision) END)"
+}
 
+func buildOrder(q announcement.ListQuery) string {
 	direction := "DESC"
 	if q.Order != nil && strings.EqualFold(*q.Order, "asc") {
 		direction = "ASC"
 	}
 
-	return column + " " + direction + ", id DESC"
+	sortKey := "createdat"
+	if q.Sort != nil {
+		k := strings.ToLower(strings.TrimSpace(*q.Sort))
+		if _, ok := sortColumns[k]; ok {
+			sortKey = k
+		}
+	}
+
+	switch sortKey {
+	case "price":
+		// ASC: эфф. 0 (договорные / пустая цена) в начале; DESC: в конце.
+		return effectivePriceSQL() + " " + direction + ", id DESC"
+	default:
+		return sortColumns["createdat"] + " " + direction + ", id DESC"
+	}
 }
 
 type AnnouncementRepository struct {
@@ -190,11 +203,11 @@ func applyFilters(db *gorm.DB, q announcement.ListQuery) *gorm.DB {
 	}
 
 	if q.PriceMin != nil {
-		db = db.Where("price >= ?", *q.PriceMin)
+		db = db.Where(effectivePriceSQL()+" >= ?", *q.PriceMin)
 	}
 
 	if q.PriceMax != nil {
-		db = db.Where("price <= ?", *q.PriceMax)
+		db = db.Where(effectivePriceSQL()+" <= ?", *q.PriceMax)
 	}
 
 	if q.Search != nil {
@@ -208,8 +221,8 @@ func applyFilters(db *gorm.DB, q announcement.ListQuery) *gorm.DB {
 	if q.Qualification != nil {
 		db = db.Where("qualification = ?", *q.Qualification)
 	}
-	if q.ActionType != nil {
-		db = db.Where("action_type = ?", *q.ActionType)
+	if q.StudentSkillLevel != nil {
+		db = db.Where("student_skill_level = ?", *q.StudentSkillLevel)
 	}
 
 	if q.BallDiameter != nil {
@@ -238,11 +251,18 @@ func applyFilters(db *gorm.DB, q announcement.ListQuery) *gorm.DB {
 		db = db.Where("table_slab_thickness = ?", *q.TableSlabThickness)
 	}
 
-	if q.CueView != nil {
-		db = db.Where("cue_view = ?", *q.CueView)
+	if q.TableFurnitureType != nil {
+		db = db.Where("table_furniture_type = ?", *q.TableFurnitureType)
 	}
-	if q.CueTrimming != nil {
-		db = db.Where("cue_trimming = ?", *q.CueTrimming)
+	if q.AccessoryType != nil {
+		db = db.Where("accessory_type = ?", *q.AccessoryType)
+	}
+	if q.FurnitureKind != nil {
+		db = db.Where("furniture_kind = ?", *q.FurnitureKind)
+	}
+
+	if q.CueCut != nil {
+		db = db.Where("cue_cut = ?", *q.CueCut)
 	}
 	if q.CueMaterial != nil {
 		db = db.Where("cue_material = ?", *q.CueMaterial)
