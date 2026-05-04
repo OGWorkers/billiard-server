@@ -14,6 +14,7 @@ func RegisterUserRoutes(api *gin.RouterGroup, h *handler.UserHandler, inv *handl
 	protected := users.Group("")
 	protected.Use(middleware.AuthMiddleware(jwt))
 	{
+		protected.GET("/search", h.SearchUsers)
 		protected.GET("/search/juridical", h.SearchJuridical)
 		protected.GET("/me", h.Me)
 		protected.GET("/me/manager-invitations/incoming", inv.ListIncoming)

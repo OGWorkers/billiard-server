@@ -154,21 +154,26 @@ func (h *UserHandler) CancelMyJuridicalApplication(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-func (h *UserHandler) SearchJuridical(c *gin.Context) {
+func (h *UserHandler) SearchUsers(c *gin.Context) {
 	if _, ok := httpx.RequireUserID(c); !ok {
 		return
 	}
 	q := c.Query("q")
 	if q == "" {
-		c.JSON(http.StatusOK, []club.JuridicalUserSearchItem{})
+		c.JSON(http.StatusOK, []club.UserSearchItem{})
 		return
 	}
-	list, err := h.service.SearchJuridicalUsers(q)
+	list, err := h.service.SearchUsersByName(q)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, list)
+}
+
+// SearchJuridical — то же, что SearchUsers; оставлен для совместимости со старым URL /search/juridical.
+func (h *UserHandler) SearchJuridical(c *gin.Context) {
+	h.SearchUsers(c)
 }
 
 func (h *UserHandler) GetApplicationUnreadSummary(c *gin.Context) {

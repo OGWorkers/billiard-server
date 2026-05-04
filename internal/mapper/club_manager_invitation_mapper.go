@@ -36,11 +36,11 @@ func ToManagerInvitationResponse(inv *domain.ClubManagerInvitation) club.Manager
 	return out
 }
 
-func ToJuridicalSearchItems(users []domain.User) []club.JuridicalUserSearchItem {
-	out := make([]club.JuridicalUserSearchItem, 0, len(users))
+func ToUserSearchItems(users []domain.User) []club.UserSearchItem {
+	out := make([]club.UserSearchItem, 0, len(users))
 	for i := range users {
 		u := &users[i]
-		out = append(out, club.JuridicalUserSearchItem{
+		out = append(out, club.UserSearchItem{
 			ID:        u.ID,
 			FirstName: u.FirstName,
 			LastName:  u.LastName,

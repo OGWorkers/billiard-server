@@ -2,12 +2,16 @@ package club
 
 import "time"
 
-type JuridicalUserSearchItem struct {
+// UserSearchItem — подсказки поиска пользователей (физические и юридические лица).
+type UserSearchItem struct {
 	ID        int64   `json:"id"`
 	FirstName string  `json:"firstName"`
 	LastName  string  `json:"lastName"`
 	PhotoURL  *string `json:"photoUrl,omitempty"`
 }
+
+// JuridicalUserSearchItem — устаревшее имя типа, JSON совпадает с UserSearchItem.
+type JuridicalUserSearchItem = UserSearchItem
 
 type CreateManagerInvitationBody struct {
 	UserID int64 `json:"userId" binding:"required"`

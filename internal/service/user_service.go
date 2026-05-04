@@ -270,10 +270,10 @@ func (s *UserService) CancelMyJuridicalApplication(userID int64) error {
 	return nil
 }
 
-func (s *UserService) SearchJuridicalUsers(query string) ([]club.JuridicalUserSearchItem, error) {
-	users, err := s.repo.SearchJuridicalUsers(query, 20)
+func (s *UserService) SearchUsersByName(query string) ([]club.UserSearchItem, error) {
+	users, err := s.repo.SearchUsersByName(query, 20)
 	if err != nil {
 		return nil, err
 	}
-	return mapper.ToJuridicalSearchItems(users), nil
+	return mapper.ToUserSearchItems(users), nil
 }
