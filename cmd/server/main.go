@@ -23,13 +23,16 @@ func getCountriesPath() string {
 }
 
 func main() {
-	godotenv.Load()
+	_ = godotenv.Load()
+	log.Println("starting billiard-server")
 
 	cfg := config.Load()
+	log.Println("configuration loaded")
 
 	geoClient := geocoding.NewClient(cfg.GeocodingUserAgent)
 
 	db := database.NewPostgres(cfg.DatabaseDSN)
+	log.Println("database connection established")
 
 	jwtManager := jwt.NewManager(cfg.JWTSecret)
 
@@ -144,6 +147,7 @@ func main() {
 	if err := statsService.Refresh(); err != nil {
 		log.Fatal(err)
 	}
+	log.Println("stats refreshed")
 
 	r := router.SetupRouter(authHandler, userHandler, notificationHandler, geoHandler, tournamentHandler, appHandler,
 		clubHandler, geocodeHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, sponsorHandler, advertisementHandler, jwtManager,
@@ -153,6 +157,9 @@ func main() {
 	if port == "" {
 		port = "8080"
 	}
-	r.Run(":" + port)
-	log.Println("Starting on port:", port)
+	addr := ":" + port
+	log.Printf("server is listening on %s", addr)
+	if err := r.Run(addr); err != nil {
+		log.Fatal(err)
+	}
 }
