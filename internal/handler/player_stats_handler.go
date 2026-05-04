@@ -29,14 +29,21 @@ func (h *PlayerStatsHandler) GetTop(c *gin.Context) {
 		return
 	}
 
-	var limit *int
+	limit := 40
 	if v := c.Query("limit"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
-			limit = &n
+			limit = n
 		}
 	}
 
-	result, err := h.service.GetTop(*categoryID, limit)
+	offset := 0
+	if v := c.Query("offset"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 {
+			offset = n
+		}
+	}
+
+	result, total, err := h.service.GetTop(*categoryID, limit, offset)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": err.Error(),
@@ -44,5 +51,8 @@ func (h *PlayerStatsHandler) GetTop(c *gin.Context) {
 		return
 	}
 
+	c.Header("X-Total-Count", strconv.FormatInt(total, 10))
+	c.Header("X-Limit", strconv.Itoa(limit))
+	c.Header("X-Offset", strconv.Itoa(offset))
 	c.JSON(http.StatusOK, result)
 }

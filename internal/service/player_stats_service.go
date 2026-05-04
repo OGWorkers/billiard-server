@@ -20,10 +20,10 @@ func (s *PlayerStatsService) GetOrCreate(userID, categoryID int64) (*domain.Play
 	return s.repo.FirstOrCreate(userID, categoryID)
 }
 
-func (s *PlayerStatsService) GetTop(categoryID int64, limit *int) ([]rating.RatingTopResponse, error) {
-	list, err := s.repo.GetTop(categoryID, limit)
+func (s *PlayerStatsService) GetTop(categoryID int64, limit, offset int) ([]rating.RatingTopResponse, int64, error) {
+	list, total, err := s.repo.GetTop(categoryID, limit, offset)
 	if err != nil || len(list) == 0 {
-		return list, err
+		return list, total, err
 	}
 	ids := make([]int64, len(list))
 	for i := range list {
@@ -31,7 +31,7 @@ func (s *PlayerStatsService) GetTop(categoryID int64, limit *int) ([]rating.Rati
 	}
 	agg, err := s.repo.GetRecentRatingAggregates(categoryID, ids)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	for i := range list {
 		a, ok := agg[list[i].ID]
@@ -43,7 +43,7 @@ func (s *PlayerStatsService) GetTop(categoryID int64, limit *int) ([]rating.Rati
 		t := a.LastChangeAt.UTC()
 		list[i].LastRatingChangeAt = &t
 	}
-	return list, nil
+	return list, total, nil
 }
 
 func (s *PlayerStatsService) AddPoints(userID, categoryID int64, delta int64) error {
