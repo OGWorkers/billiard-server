@@ -7,7 +7,7 @@ import (
 )
 
 func RegisterStatsRoutes(api *gin.RouterGroup, h *handler.StatsHandler) {
-	stats := api.Group("stats")
+	stats := api.Group("/stats")
 	{
 		stats.GET("", h.Get)
 	}
