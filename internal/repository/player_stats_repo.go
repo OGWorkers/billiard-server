@@ -113,15 +113,16 @@ func (r *PlayerStatsRepository) insertRatingChangeTx(tx *gorm.DB, userID, catego
 }
 
 func (r *PlayerStatsRepository) GetTop(categoryID int64, limit, offset int) ([]rating.RatingTopResponse, int64, error) {
-	var result []rating.RatingTopResponse
-
-	baseQuery := r.db.Scopes(scopes.ScopeRatingLeaderboard(categoryID))
 	var total int64
-	if err := baseQuery.Count(&total).Error; err != nil {
+	if err := r.db.
+		Table("users u").
+		Joins("INNER JOIN player_stats ps ON ps.user_id = u.id AND ps.rating_category_id = ?", categoryID).
+		Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 
-	db := baseQuery.Order("rating DESC, u.id ASC")
+	db := r.db.Scopes(scopes.ScopeRatingLeaderboard(categoryID)).
+		Order("ps.rating DESC, u.id ASC")
 	if limit > 0 {
 		db = db.Limit(limit)
 	}
@@ -129,9 +130,12 @@ func (r *PlayerStatsRepository) GetTop(categoryID int64, limit, offset int) ([]r
 		db = db.Offset(offset)
 	}
 
-	err := db.Scan(&result).Error
+	var result []rating.RatingTopResponse
+	if err := db.Scan(&result).Error; err != nil {
+		return nil, 0, err
+	}
 
-	return result, total, err
+	return result, total, nil
 }
 
 func (r *PlayerStatsRepository) FirstOrCreate(userID, categoryID int64) (*domain.PlayerStats, error) {
