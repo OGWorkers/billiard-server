@@ -22,9 +22,9 @@ func getCountriesPath() string {
 	return filepath.Join("data", "countries.json")
 }
 
-func getClubsImportSQLPath() string {
-	return filepath.Join("data", "import_clubs_from_text.sql")
-}
+// func getClubsImportSQLPath() string {
+// 	return filepath.Join("data", "import_clubs_from_text.sql")
+// }
 
 func main() {
 	_ = godotenv.Load()
@@ -38,10 +38,10 @@ func main() {
 	db := database.NewPostgres(cfg.DatabaseDSN)
 	log.Println("database connection established")
 
-	if err := database.ImportClubsFromSQLFile(db, getClubsImportSQLPath()); err != nil {
-		log.Fatal(err)
-	}
-	log.Println("clubs import sql executed")
+	// if err := database.ImportClubsFromSQLFile(db, getClubsImportSQLPath()); err != nil {
+	// 	log.Fatal(err)
+	// }
+	// log.Println("clubs import sql executed")
 
 	jwtManager := jwt.NewManager(cfg.JWTSecret)
 
