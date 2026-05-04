@@ -4,7 +4,6 @@ import (
 	"billiard-server/config"
 	"billiard-server/internal/auth/jwt"
 	"billiard-server/internal/database"
-	"billiard-server/internal/domain"
 	"billiard-server/internal/geo"
 	"billiard-server/internal/geocoding"
 	"billiard-server/internal/handler"
@@ -29,40 +28,7 @@ func main() {
 
 	geoClient := geocoding.NewClient(cfg.GeocodingUserAgent)
 
-	db := database.NewPostgres()
-
-	db.AutoMigrate(
-		&domain.User{},
-		&domain.UserSettings{},
-		&domain.Notification{},
-		&domain.Club{},
-		&domain.ClubBranch{},
-		&domain.Tournament{},
-		&domain.Match{},
-		&domain.TournamentParticipant{},
-		&domain.TournamentApplication{},
-		&domain.UserApplicationUnreadState{},
-		&domain.OrganizerTournamentApplicationSeen{},
-		&domain.Bracket{},
-		&domain.RatingCategory{},
-		&domain.PlayerStats{},
-		&domain.RatingChangeEvent{},
-		&domain.Stats{},
-		&domain.ApplicationJuridical{},
-		&domain.Announcement{},
-		&domain.AnnouncementImage{},
-		&domain.ClubManagerInvitation{},
-		&domain.Sponsor{},
-		&domain.Advertisement{},
-	)
-
-	if err := database.MigrateAnnouncementSchema(db); err != nil {
-		log.Fatal(err)
-	}
-
-	if err := database.SeedDefaults(db); err != nil {
-		log.Fatal(err)
-	}
+	db := database.NewPostgres(cfg.DatabaseDSN)
 
 	jwtManager := jwt.NewManager(cfg.JWTSecret)
 

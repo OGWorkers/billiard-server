@@ -7,9 +7,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func NewPostgres() *gorm.DB {
-	dsn := "host=localhost user=postgres password=admin dbname=billiardb port=5432 sslmode=disable"
-
+func NewPostgres(dsn string) *gorm.DB {
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
 		log.Fatal("failed to connect db:", err)

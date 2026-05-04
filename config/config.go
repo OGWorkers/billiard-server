@@ -8,6 +8,8 @@ import (
 )
 
 type Config struct {
+	DatabaseDSN string
+
 	JWTSecret  string
 	AccessTTL  time.Duration
 	RefreshTTL time.Duration
@@ -25,6 +27,8 @@ type Config struct {
 
 func Load() Config {
 	return Config{
+		DatabaseDSN: envOr("DATABASE_DSN", "host=localhost user=postgres password=admin dbname=billiardb port=5432 sslmode=disable"),
+
 		JWTSecret:  os.Getenv("JWT_SECRET"),
 		AccessTTL:  parseDuration("JWT_ACCESS_TTL", "15m"),
 		RefreshTTL: parseDuration("JWT_REFRESH_TTL", "336h"),
