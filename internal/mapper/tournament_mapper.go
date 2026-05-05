@@ -23,15 +23,17 @@ func trimCoverURL(s *string) *string {
 func ToTournamentModel(t *tournament.CreateTournamentRequest, createdAt time.Time) *domain.Tournament {
 	bid := t.BranchID
 	return &domain.Tournament{
-		Title:       t.Title,
-		Description: t.Description,
-		ClubID:      t.ClubID,
-		BranchID:    &bid,
-		CoverURL:    trimCoverURL(t.CoverURL),
-		Status:      domain.TournamentStatusUpcoming,
-		StartDate:   t.StartDate,
-		CreatedAt:   createdAt,
-		UpdatedAt:   createdAt,
+		Title:        t.Title,
+		Description:  t.Description,
+		BilliardType: t.BilliardType,
+		Scale:        t.Scale,
+		ClubID:       t.ClubID,
+		BranchID:     &bid,
+		CoverURL:     trimCoverURL(t.CoverURL),
+		Status:       domain.TournamentStatusUpcoming,
+		StartDate:    t.StartDate,
+		CreatedAt:    createdAt,
+		UpdatedAt:    createdAt,
 	}
 }
 
@@ -63,6 +65,8 @@ func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 		Slug:              t.Slug,
 		Title:             t.Title,
 		Description:       t.Description,
+		BilliardType:      t.BilliardType,
+		Scale:             t.Scale,
 		CoverURL:          t.CoverURL,
 		ClubID:            t.ClubID,
 		Club:              club,
@@ -95,6 +99,8 @@ func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
 		Slug:              t.Slug,
 		Title:             t.Title,
 		Description:       t.Description,
+		BilliardType:      t.BilliardType,
+		Scale:             t.Scale,
 		CoverURL:          t.CoverURL,
 		Club:              club,
 		BranchID:          t.BranchID,

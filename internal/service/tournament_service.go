@@ -58,6 +58,14 @@ func (s *TournamentService) CreateTournament(
 	req *tournament.CreateTournamentRequest,
 	userID int64,
 ) (*tournament.TournamentResponse, error) {
+	req.BilliardType = normalizeTournamentTextValue(req.BilliardType)
+	if !domain.IsValidBilliardType(req.BilliardType) {
+		return nil, httpx.ErrBadRequest("billiardType must be one of: russian_pyramid, american_pool, snooker, carom")
+	}
+	req.Scale = normalizeTournamentTextValue(req.Scale)
+	if !domain.IsValidTournamentScale(req.Scale) {
+		return nil, httpx.ErrBadRequest("scale must be one of: open, city, regional, national")
+	}
 
 	club, err := s.clubRepo.GetByID(req.ClubID)
 	if err != nil {
@@ -209,6 +217,20 @@ func (s *TournamentService) Update(
 
 	if req.Description != nil {
 		updates["description"] = *req.Description
+	}
+	if req.BilliardType != nil {
+		v := normalizeTournamentTextValue(*req.BilliardType)
+		if !domain.IsValidBilliardType(v) {
+			return nil, httpx.ErrBadRequest("billiardType must be one of: russian_pyramid, american_pool, snooker, carom")
+		}
+		updates["billiard_type"] = v
+	}
+	if req.Scale != nil {
+		v := normalizeTournamentTextValue(*req.Scale)
+		if !domain.IsValidTournamentScale(v) {
+			return nil, httpx.ErrBadRequest("scale must be one of: open, city, regional, national")
+		}
+		updates["scale"] = v
 	}
 
 	if req.StartDate != nil {
@@ -611,4 +633,8 @@ func loserByWinner(m *domain.Match, winnerID *int64) *int64 {
 		return m.Player2ID
 	}
 	return nil
+}
+
+func normalizeTournamentTextValue(v string) string {
+	return strings.ToLower(strings.TrimSpace(v))
 }

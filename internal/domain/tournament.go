@@ -7,8 +7,10 @@ type Tournament struct {
 
 	Slug string `gorm:"size:255;uniqueIndex"`
 
-	Title       string `gorm:"size:255;not null"`
-	Description string `gorm:"type:text"`
+	Title        string `gorm:"size:255;not null"`
+	Description  string `gorm:"type:text"`
+	BilliardType string `gorm:"size:64"`
+	Scale        string `gorm:"size:64"`
 
 	ClubID int64 `gorm:"index"`
 	Club   Club  `gorm:"foreignKey:ClubID"`
@@ -43,6 +45,38 @@ const (
 func IsValidTournamentStatus(status TournamentStatus) bool {
 	switch status {
 	case TournamentStatusUpcoming, TournamentStatusOngoing, TournamentStatusFinished:
+		return true
+	default:
+		return false
+	}
+}
+
+const (
+	BilliardTypeRussianPyramid = "russian_pyramid"
+	BilliardTypeAmericanPool   = "american_pool"
+	BilliardTypeSnooker        = "snooker"
+	BilliardTypeCarom          = "carom"
+)
+
+func IsValidBilliardType(v string) bool {
+	switch v {
+	case BilliardTypeRussianPyramid, BilliardTypeAmericanPool, BilliardTypeSnooker, BilliardTypeCarom:
+		return true
+	default:
+		return false
+	}
+}
+
+const (
+	TournamentScaleOpen     = "open"
+	TournamentScaleCity     = "city"
+	TournamentScaleRegional = "regional"
+	TournamentScaleNational = "national"
+)
+
+func IsValidTournamentScale(v string) bool {
+	switch v {
+	case TournamentScaleOpen, TournamentScaleCity, TournamentScaleRegional, TournamentScaleNational:
 		return true
 	default:
 		return false

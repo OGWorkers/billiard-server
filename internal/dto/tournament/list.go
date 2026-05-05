@@ -8,8 +8,10 @@ type TournamentListResponse struct {
 	ID   int64  `json:"id"`
 	Slug string `json:"slug"`
 
-	Title       string `json:"title"`
-	Description string `json:"description"`
+	Title        string `json:"title"`
+	Description  string `json:"description"`
+	BilliardType string `json:"billiardType"`
+	Scale        string `json:"scale"`
 
 	CoverURL *string `json:"coverUrl,omitempty"`
 
