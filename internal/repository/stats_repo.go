@@ -4,6 +4,7 @@ import (
 	"billiard-server/internal/domain"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type StatsRepository struct {
@@ -26,14 +27,11 @@ func (r *StatsRepository) Get() (*domain.Stats, error) {
 	return &stats, nil
 }
 
-func (r *StatsRepository) Update(stats *domain.Stats) error {
+func (r *StatsRepository) Upsert(stats *domain.Stats) error {
 	return r.db.
-		Model(&domain.Stats{}).
-		Where("id = ?", 1).
-		Updates(map[string]interface{}{
-			"users":       stats.Users,
-			"clubs":       stats.Clubs,
-			"tournaments": stats.Tournaments,
-			"updated_at":  gorm.Expr("NOW()"),
-		}).Error
+		Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "id"}},
+			DoUpdates: clause.AssignmentColumns([]string{"users", "clubs", "tournaments", "updated_at"}),
+		}).
+		Create(stats).Error
 }

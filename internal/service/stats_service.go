@@ -37,7 +37,7 @@ func (s *StatsService) Refresh() error {
 	clubs, _ := s.clubRepo.Count()
 	tournaments, _ := s.tournamentRepo.Count()
 
-	return s.repo.Update(&domain.Stats{
+	return s.repo.Upsert(&domain.Stats{
 		ID:          1,
 		Users:       users,
 		Clubs:       clubs,
