@@ -122,8 +122,7 @@ func main() {
 
 	ratingHandler := handler.NewPlayerStatsHandler(ratingService)
 
-	statsRepo := repository.NewStatsRepository(db)
-	statsService := service.NewStatsService(statsRepo, userRepo, clubRepo, tournamentRepo)
+	statsService := service.NewStatsService(userRepo, clubRepo, tournamentRepo)
 	statsHandler := handler.NewStatsHandler(statsService)
 
 	announcementRepo := repository.NewAnnouncementRepository(db)
@@ -143,11 +142,6 @@ func main() {
 
 	adminService := service.NewAdminService(userRepo, juridicalAppRepo, notificationRepo, clubRepo, tournamentRepo, announcementRepo, authService)
 	adminHandler := handler.NewAdminHandler(adminService)
-
-	if err := statsService.Refresh(); err != nil {
-		log.Fatal(err)
-	}
-	log.Println("stats refreshed")
 
 	r := router.SetupRouter(authHandler, userHandler, notificationHandler, geoHandler, tournamentHandler, appHandler,
 		clubHandler, geocodeHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, sponsorHandler, advertisementHandler, jwtManager,

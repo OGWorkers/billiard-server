@@ -24,7 +24,6 @@ func AutoMigrateModels(db *gorm.DB) error {
 		&domain.RatingCategory{},
 		&domain.PlayerStats{},
 		&domain.RatingChangeEvent{},
-		&domain.Stats{},
 		&domain.ApplicationJuridical{},
 		&domain.Announcement{},
 		&domain.AnnouncementImage{},
