@@ -60,7 +60,7 @@ func (s *TournamentService) CreateTournament(
 ) (*tournament.TournamentResponse, error) {
 	req.BilliardType = normalizeTournamentTextValue(req.BilliardType)
 	if !domain.IsValidBilliardType(req.BilliardType) {
-		return nil, httpx.ErrBadRequest("billiardType must be one of: russian_pyramid, american_pool, snooker, carom")
+		return nil, httpx.ErrBadRequest("billiardType must be one of: russian_pyramid, highball")
 	}
 	req.Scale = normalizeTournamentTextValue(req.Scale)
 	if !domain.IsValidTournamentScale(req.Scale) {
@@ -221,7 +221,7 @@ func (s *TournamentService) Update(
 	if req.BilliardType != nil {
 		v := normalizeTournamentTextValue(*req.BilliardType)
 		if !domain.IsValidBilliardType(v) {
-			return nil, httpx.ErrBadRequest("billiardType must be one of: russian_pyramid, american_pool, snooker, carom")
+			return nil, httpx.ErrBadRequest("billiardType must be one of: russian_pyramid, highball")
 		}
 		updates["billiard_type"] = v
 	}

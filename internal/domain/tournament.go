@@ -53,14 +53,12 @@ func IsValidTournamentStatus(status TournamentStatus) bool {
 
 const (
 	BilliardTypeRussianPyramid = "russian_pyramid"
-	BilliardTypeAmericanPool   = "american_pool"
-	BilliardTypeSnooker        = "snooker"
-	BilliardTypeCarom          = "carom"
+	BilliardTypeHighball       = "highball"
 )
 
 func IsValidBilliardType(v string) bool {
 	switch v {
-	case BilliardTypeRussianPyramid, BilliardTypeAmericanPool, BilliardTypeSnooker, BilliardTypeCarom:
+	case BilliardTypeRussianPyramid, BilliardTypeHighball:
 		return true
 	default:
 		return false
