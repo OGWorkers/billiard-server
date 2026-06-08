@@ -179,7 +179,7 @@ func (s *TournamentApplicationService) UpdateStatus(applicationID, userID int64,
 		if err := s.appRepo.UpdateStatus(applicationID, string(status)); err != nil {
 			return err
 		}
-		if err := s.rebuildOpenBracket(app.TournamentID); err != nil {
+		if err := s.clearOpenBracket(app.TournamentID); err != nil {
 			return err
 		}
 		s.publishTournamentParticipantsUpdated(app.TournamentID)
@@ -247,24 +247,13 @@ func (s *TournamentApplicationService) addApprovedPlayer(tournamentID, userID in
 		return nil
 	}
 
-	participants, err := s.tournamentRepo.GetParticipants(tournamentID)
-	if err != nil {
-		return err
-	}
-
-	matches := s.bracketBuilder.Build(participants, *bracket)
-
-	if err := s.matchRepo.ReplaceByBracketID(bracket.ID, matches); err != nil {
-		return err
-	}
-	if err := s.bracketRules.ApplyGraphLinks(*bracket, matches); err != nil {
-		return err
-	}
-	return s.bracketRules.AutoAdvanceVirtualByes(bracket.ID)
+	// Roster changed — drop generated matches so the organizer regenerates the bracket.
+	return s.matchRepo.DeleteByBracketID(bracket.ID)
 }
 
-// rebuildOpenBracket — как TournamentService.RebuildBracket: пересборка матчей при разблокированной сетке.
-func (s *TournamentApplicationService) rebuildOpenBracket(tournamentID int64) error {
+// clearOpenBracket drops generated matches of an unlocked bracket so the
+// organizer regenerates it after the roster changed.
+func (s *TournamentApplicationService) clearOpenBracket(tournamentID int64) error {
 	bracket, err := s.tournamentRepo.GetBracketByTournamentID(tournamentID)
 	if err != nil {
 		return err
@@ -274,26 +263,5 @@ func (s *TournamentApplicationService) rebuildOpenBracket(tournamentID int64) er
 		return httpx.ErrBadRequest("cannot change application: bracket is locked")
 	}
 
-	participants, err := s.tournamentRepo.GetParticipants(tournamentID)
-	if err != nil {
-		return err
-	}
-
-	matches := s.bracketBuilder.Build(participants, *bracket)
-
-	if err := s.matchRepo.DeleteByBracketID(bracket.ID); err != nil {
-		return err
-	}
-
-	if len(matches) == 0 {
-		return nil
-	}
-
-	if err := s.matchRepo.ReplaceByBracketID(bracket.ID, matches); err != nil {
-		return err
-	}
-	if err := s.bracketRules.ApplyGraphLinks(*bracket, matches); err != nil {
-		return err
-	}
-	return s.bracketRules.AutoAdvanceVirtualByes(bracket.ID)
+	return s.matchRepo.DeleteByBracketID(bracket.ID)
 }

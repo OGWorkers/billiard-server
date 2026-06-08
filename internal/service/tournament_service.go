@@ -60,7 +60,7 @@ func (s *TournamentService) CreateTournament(
 ) (*tournament.TournamentResponse, error) {
 	req.BilliardType = normalizeTournamentTextValue(req.BilliardType)
 	if !domain.IsValidBilliardType(req.BilliardType) {
-		return nil, httpx.ErrBadRequest("billiardType must be one of: russian_pyramid, highball")
+		return nil, httpx.ErrBadRequest("billiardType must be one of: russian_pyramid, heyball")
 	}
 	req.Scale = normalizeTournamentTextValue(req.Scale)
 	if !domain.IsValidTournamentScale(req.Scale) {
@@ -221,7 +221,7 @@ func (s *TournamentService) Update(
 	if req.BilliardType != nil {
 		v := normalizeTournamentTextValue(*req.BilliardType)
 		if !domain.IsValidBilliardType(v) {
-			return nil, httpx.ErrBadRequest("billiardType must be one of: russian_pyramid, highball")
+			return nil, httpx.ErrBadRequest("billiardType must be one of: russian_pyramid, heyball")
 		}
 		updates["billiard_type"] = v
 	}
@@ -328,7 +328,7 @@ func (s *TournamentService) Update(
 		if err := s.bracketRepo.Update(bracketID, bracketUpdates); err != nil {
 			return nil, err
 		}
-		if err := s.RebuildBracket(id); err != nil {
+		if err := s.clearOpenBracket(id); err != nil {
 			return nil, err
 		}
 	}
@@ -379,7 +379,7 @@ func (s *TournamentService) RegisterUser(tournamentID, userID int64) error {
 		return err
 	}
 
-	if err := s.RebuildBracket(tournamentID); err != nil {
+	if err := s.clearOpenBracket(tournamentID); err != nil {
 		return err
 	}
 
@@ -413,12 +413,68 @@ func (s *TournamentService) UnRegisterUser(tournamentID, userID int64) error {
 	}
 
 	if tour.Status == domain.TournamentStatusUpcoming {
-		if err := s.RebuildBracket(tournamentID); err != nil {
+		if err := s.clearOpenBracket(tournamentID); err != nil {
 			return err
 		}
 	}
 
 	s.publishTournamentParticipantsUpdated(tournamentID)
+
+	return nil
+}
+
+func (s *TournamentService) UpdateParticipantSeeds(tournamentID, userID int64, order []int64) error {
+	tour, err := s.getTournamentByID(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	if !isTourClubManager(tour, userID) {
+		return httpx.ErrForbidden()
+	}
+
+	if tour.Status == domain.TournamentStatusFinished {
+		return errors.New("tournament is finished")
+	}
+
+	participants, err := s.repo.GetParticipants(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	if err := validateParticipantOrder(order, participants); err != nil {
+		return err
+	}
+
+	if err := s.repo.UpdateSeeds(tournamentID, order); err != nil {
+		return err
+	}
+
+	s.publishTournamentParticipantsUpdated(tournamentID)
+
+	return nil
+}
+
+func validateParticipantOrder(order []int64, participants []domain.TournamentParticipant) error {
+	if len(order) != len(participants) {
+		return httpx.ErrBadRequest("order must contain all participants exactly once")
+	}
+
+	known := make(map[int64]bool, len(participants))
+	for _, p := range participants {
+		known[p.UserID] = true
+	}
+
+	seen := make(map[int64]bool, len(order))
+	for _, uid := range order {
+		if !known[uid] {
+			return httpx.ErrBadRequest("order contains unknown participant")
+		}
+		if seen[uid] {
+			return httpx.ErrBadRequest("order contains duplicate participant")
+		}
+		seen[uid] = true
+	}
 
 	return nil
 }
@@ -440,6 +496,14 @@ func (s *TournamentService) StartTournament(tournamentID, userID int64) error {
 	bracket, err := s.repo.GetBracketByTournamentID(tournamentID)
 	if err != nil {
 		return err
+	}
+
+	matches, err := s.repo.GetMatchesByBracketId(bracket.ID)
+	if err != nil {
+		return err
+	}
+	if len(matches) == 0 {
+		return errors.New("generate the bracket before starting the tournament")
 	}
 
 	if err := s.repo.LockBracket(bracket.ID); err != nil {
@@ -519,12 +583,74 @@ func (s *TournamentService) GetBracket(tournamentID int64) (tournament.BracketRe
 	return mapper.ToBracketResponse(bracket, matches), nil
 }
 
-func (s *TournamentService) RebuildBracket(tournamentID int64) error {
-	bracket, err := s.repo.GetBracketByTournamentID(tournamentID)
+// PreviewBracket builds an in-memory bracket for the given variant (or an
+// explicit slot layout) without persisting anything. Manager only.
+func (s *TournamentService) PreviewBracket(
+	tournamentID, userID int64,
+	variant string,
+	explicitSlots []int64,
+) (tournament.BracketResponse, []int64, error) {
+	tour, err := s.getTournamentByID(tournamentID)
+	if err != nil {
+		return tournament.BracketResponse{}, nil, err
+	}
+
+	if !isTourClubManager(tour, userID) {
+		return tournament.BracketResponse{}, nil, httpx.ErrForbidden()
+	}
+
+	if tour.Status != domain.TournamentStatusUpcoming {
+		return tournament.BracketResponse{}, nil, httpx.ErrBadRequest("bracket can be generated only before the tournament starts")
+	}
+
+	participants, err := s.repo.GetParticipants(tournamentID)
+	if err != nil {
+		return tournament.BracketResponse{}, nil, err
+	}
+
+	if len(participants) < 2 {
+		return tournament.BracketResponse{}, nil, httpx.ErrBadRequest("need at least 2 participants")
+	}
+
+	size := nextPowerOfTwo(len(participants))
+
+	var slots []int64
+	if len(explicitSlots) > 0 {
+		if err := validateSlots(explicitSlots, participants, size); err != nil {
+			return tournament.BracketResponse{}, nil, err
+		}
+		slots = explicitSlots
+	} else {
+		if !IsValidSeedVariant(variant) {
+			return tournament.BracketResponse{}, nil, httpx.ErrBadRequest("variant must be one of: strength, random, split")
+		}
+		slots = ComputeSlots(participants, SeedVariant(variant), size)
+	}
+
+	bracket := tour.Bracket
+	matches := s.bracketBuilder.BuildFromSlots(slots, bracket)
+	linkPreviewMatches(matches, bracket.Type)
+
+	return mapper.ToBracketResponse(bracket, matches), slots, nil
+}
+
+// SaveBracket persists the chosen slot layout. Manager only, before the
+// tournament starts.
+func (s *TournamentService) SaveBracket(tournamentID, userID int64, slots []int64) error {
+	tour, err := s.getTournamentByID(tournamentID)
 	if err != nil {
 		return err
 	}
 
+	if !isTourClubManager(tour, userID) {
+		return httpx.ErrForbidden()
+	}
+
+	if tour.Status != domain.TournamentStatusUpcoming {
+		return httpx.ErrBadRequest("bracket can be generated only before the tournament starts")
+	}
+
+	bracket := tour.Bracket
 	if bracket.IsLocked {
 		return errors.New("bracket is locked")
 	}
@@ -534,24 +660,85 @@ func (s *TournamentService) RebuildBracket(tournamentID int64) error {
 		return err
 	}
 
-	matches := s.bracketBuilder.Build(participants, *bracket)
+	if err := validateSlots(slots, participants, nextPowerOfTwo(len(participants))); err != nil {
+		return err
+	}
+
+	matches := s.bracketBuilder.BuildFromSlots(slots, bracket)
+	if len(matches) == 0 {
+		return httpx.ErrBadRequest("nothing to build")
+	}
 
 	if err := s.matchRepo.DeleteByBracketID(bracket.ID); err != nil {
 		return err
 	}
-
-	if len(matches) == 0 {
-		return nil
-	}
-
 	if err := s.matchRepo.ReplaceByBracketID(bracket.ID, matches); err != nil {
 		return err
 	}
-
-	if err := s.bracketRules.ApplyGraphLinks(*bracket, matches); err != nil {
+	if err := s.bracketRules.ApplyGraphLinks(bracket, matches); err != nil {
 		return err
 	}
 	if err := s.bracketRules.AutoAdvanceVirtualByes(bracket.ID); err != nil {
+		return err
+	}
+
+	s.publishTournamentBracketUpdated(tournamentID)
+
+	return nil
+}
+
+func validateSlots(slots []int64, participants []domain.TournamentParticipant, size int) error {
+	if len(slots) != size {
+		return httpx.ErrBadRequest("slots length must match the bracket size")
+	}
+
+	known := make(map[int64]bool, len(participants))
+	for _, p := range participants {
+		known[p.UserID] = true
+	}
+
+	seen := make(map[int64]bool, len(participants))
+	nonZero := 0
+	for _, uid := range slots {
+		if uid == 0 {
+			continue
+		}
+		nonZero++
+		if !known[uid] {
+			return httpx.ErrBadRequest("slots contain unknown participant")
+		}
+		if seen[uid] {
+			return httpx.ErrBadRequest("slots contain duplicate participant")
+		}
+		seen[uid] = true
+	}
+
+	if nonZero != len(participants) {
+		return httpx.ErrBadRequest("slots must contain every participant exactly once")
+	}
+
+	for i := 0; i+1 < len(slots); i += 2 {
+		if slots[i] == 0 && slots[i+1] == 0 {
+			return httpx.ErrBadRequest("a match cannot have two byes")
+		}
+	}
+
+	return nil
+}
+
+// clearOpenBracket removes generated matches of an unlocked bracket so the
+// organizer regenerates it after the roster or configuration changed.
+func (s *TournamentService) clearOpenBracket(tournamentID int64) error {
+	bracket, err := s.repo.GetBracketByTournamentID(tournamentID)
+	if err != nil {
+		return err
+	}
+
+	if bracket.IsLocked {
+		return nil
+	}
+
+	if err := s.matchRepo.DeleteByBracketID(bracket.ID); err != nil {
 		return err
 	}
 

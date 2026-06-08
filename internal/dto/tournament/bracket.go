@@ -3,9 +3,10 @@ package tournament
 import "billiard-server/internal/dto/match"
 
 type BracketResponse struct {
-	Type        string `json:"type"`
-	MatchesRule string `json:"matchesRule"`
-	TargetValue int    `json:"targetValue"`
+	Type          string `json:"type"`
+	MatchesRule   string `json:"matchesRule"`
+	TargetValue   int    `json:"targetValue"`
+	HasThirdPlace bool   `json:"hasThirdPlace"`
 
 	// single elimination
 	Rounds     []RoundResponse      `json:"rounds,omitempty"`

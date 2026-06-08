@@ -2,6 +2,7 @@ package database
 
 import (
 	"billiard-server/internal/domain"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -25,6 +26,7 @@ func AutoMigrateModels(db *gorm.DB) error {
 		&domain.PlayerStats{},
 		&domain.RatingChangeEvent{},
 		&domain.ApplicationJuridical{},
+		&domain.Subscription{},
 		&domain.Announcement{},
 		&domain.AnnouncementImage{},
 		&domain.ClubManagerInvitation{},
@@ -38,5 +40,44 @@ func RunDataMigrations(db *gorm.DB) error {
 	if err := MigrateAnnouncementSchema(db); err != nil {
 		return err
 	}
+	if err := GrandfatherJuridicalSubscriptions(db); err != nil {
+		return err
+	}
+	return nil
+}
+
+// GrandfatherJuridicalSubscriptions выдаёт существующим юр.лицам активную
+// бессрочную подписку (без даты окончания), чтобы они не потеряли доступ при
+// переходе на подписочную модель.
+func GrandfatherJuridicalSubscriptions(db *gorm.DB) error {
+	var users []domain.User
+	if err := db.Where("type = ?", domain.UserTypeJuridical).Find(&users).Error; err != nil {
+		return err
+	}
+
+	now := time.Now()
+	for _, u := range users {
+		var cnt int64
+		if err := db.Model(&domain.Subscription{}).Where("user_id = ?", u.ID).Count(&cnt).Error; err != nil {
+			return err
+		}
+		if cnt > 0 {
+			continue
+		}
+
+		sub := domain.Subscription{
+			UserID:           u.ID,
+			Status:           domain.SubscriptionActive,
+			OrganizationName: u.OrganizationName,
+			OrganizationType: u.OrganizationType,
+			OrganizationCode: u.OrganizationCode,
+			StartedAt:        now,
+			// ExpiresAt = nil — бессрочно (grandfather).
+		}
+		if err := db.Create(&sub).Error; err != nil {
+			return err
+		}
+	}
+
 	return nil
 }

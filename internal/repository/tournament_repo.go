@@ -103,12 +103,16 @@ func (r *TournamentRepository) GetAll(q tournament.ListQuery) ([]domain.Tourname
 	return tournaments, total, nil
 }
 
+func participantsBySeed(db *gorm.DB) *gorm.DB {
+	return db.Order("seed ASC")
+}
+
 func (r *TournamentRepository) GetByID(id int64) (*domain.Tournament, error) {
 	var t domain.Tournament
 	err := r.db.
 		Preload("Club").Preload("Club.Managers").
 		Preload("Branch").
-		Preload("Participants").Preload("Participants.User").
+		Preload("Participants", participantsBySeed).Preload("Participants.User").
 		Preload("Bracket").First(&t, id).
 		Error
 	return &t, err
@@ -119,7 +123,7 @@ func (r *TournamentRepository) GetBySlug(slug string) (*domain.Tournament, error
 	err := r.db.
 		Preload("Club").Preload("Club.Managers").
 		Preload("Branch").
-		Preload("Participants").Preload("Participants.User").
+		Preload("Participants", participantsBySeed).Preload("Participants.User").
 		Preload("Bracket").
 		Where("slug = ?", slug).First(&t).
 		Error
@@ -193,6 +197,19 @@ func (r *TournamentRepository) RemovePlayer(tournamentID, userID int64) error {
 			}
 		}
 
+		return nil
+	})
+}
+
+func (r *TournamentRepository) UpdateSeeds(tournamentID int64, orderedUserIDs []int64) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		for i, uid := range orderedUserIDs {
+			if err := tx.Model(&domain.TournamentParticipant{}).
+				Where("tournament_id = ? AND user_id = ?", tournamentID, uid).
+				Update("seed", i+1).Error; err != nil {
+				return err
+			}
+		}
 		return nil
 	})
 }

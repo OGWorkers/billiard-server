@@ -201,6 +201,82 @@ func (h *TournamentHandler) UnRegisterUser(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "unregistered"})
 }
 
+func (h *TournamentHandler) UpdateSeeds(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	var req tournament.UpdateSeedsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		return
+	}
+
+	if err := h.service.UpdateParticipantSeeds(id, userID, req.Order); err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "seeds updated"})
+}
+
+func (h *TournamentHandler) PreviewBracket(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	var req tournament.PreviewBracketRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		return
+	}
+
+	bracket, slots, err := h.service.PreviewBracket(id, userID, req.Variant, req.Slots)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, tournament.PreviewBracketResponse{Slots: slots, Bracket: bracket})
+}
+
+func (h *TournamentHandler) SaveBracket(c *gin.Context) {
+	id, ok := httpx.ParseID(c)
+	if !ok {
+		return
+	}
+
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	var req tournament.SaveBracketRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		return
+	}
+
+	if err := h.service.SaveBracket(id, userID, req.Slots); err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "bracket saved"})
+}
+
 // Lifecycle
 
 func (h *TournamentHandler) StartTournament(c *gin.Context) {

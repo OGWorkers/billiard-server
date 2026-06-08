@@ -24,6 +24,7 @@ type UserService struct {
 	clubRepo        *repository.ClubRepository
 	geoService      *geo.GeoService
 	playerStatsRepo *repository.PlayerStatsRepository
+	subscriptionRepo *repository.SubscriptionRepository
 }
 
 func NewUserService(
@@ -32,6 +33,7 @@ func NewUserService(
 	clubRepo *repository.ClubRepository,
 	geo *geo.GeoService,
 	playerStats *repository.PlayerStatsRepository,
+	subscriptionRepo *repository.SubscriptionRepository,
 ) *UserService {
 	return &UserService{
 		repo:            r,
@@ -39,7 +41,58 @@ func NewUserService(
 		clubRepo:        clubRepo,
 		geoService:      geo,
 		playerStatsRepo: playerStats,
+		subscriptionRepo: subscriptionRepo,
 	}
+}
+
+// resolveSubscription загружает подписку пользователя и лениво обрабатывает
+// истечение: если срок прошёл — помечает подписку expired и снимает бизнес-тип.
+func (s *UserService) resolveSubscription(u *domain.User) *domain.Subscription {
+	if s.subscriptionRepo == nil {
+		return nil
+	}
+	sub, err := s.subscriptionRepo.GetByUserID(u.ID)
+	if err != nil || sub == nil {
+		return nil
+	}
+
+	now := time.Now()
+	if !sub.IsActive(now) &&
+		sub.Status != domain.SubscriptionExpired &&
+		sub.Status != domain.SubscriptionCancelled {
+		_ = s.subscriptionRepo.UpdateStatus(u.ID, domain.SubscriptionExpired)
+		sub.Status = domain.SubscriptionExpired
+		if u.Type == domain.UserTypeJuridical {
+			_ = s.repo.Update(u.ID, map[string]interface{}{"type": domain.UserTypePhysical})
+			u.Type = domain.UserTypePhysical
+		}
+	}
+
+	return sub
+}
+
+func buildSubscriptionResponse(sub *domain.Subscription) *user.SubscriptionResponse {
+	if sub == nil {
+		return nil
+	}
+	now := time.Now()
+	resp := &user.SubscriptionResponse{
+		Status:           string(sub.Status),
+		IsActive:         sub.IsActive(now),
+		TrialEndsAt:      sub.TrialEndsAt,
+		ExpiresAt:        sub.ExpiresAt,
+		OrganizationName: sub.OrganizationName,
+		OrganizationType: sub.OrganizationType,
+		OrganizationCode: sub.OrganizationCode,
+	}
+	if sub.ExpiresAt != nil {
+		days := int(sub.ExpiresAt.Sub(now).Hours() / 24)
+		if days < 0 {
+			days = 0
+		}
+		resp.DaysLeft = &days
+	}
+	return resp
 }
 
 func (s *UserService) CreateUser(req auth_dto.RegisterRequest, passwordHash string) (user.UserProfileResponse, error) {
@@ -89,7 +142,10 @@ func (s *UserService) GetByID(id int64) (user.UserProfileResponse, error) {
 		return user.UserProfileResponse{}, err
 	}
 
+	sub := s.resolveSubscription(u)
+
 	resp := mapper.ToUserProfile(*u, countryName, recent)
+	resp.Subscription = buildSubscriptionResponse(sub)
 
 	return resp, nil
 }

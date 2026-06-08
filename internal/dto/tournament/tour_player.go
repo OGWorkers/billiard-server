@@ -6,4 +6,5 @@ type TournamentParticipantDTO struct {
 	FirstName string  `json:"firstName"`
 	LastName  string  `json:"lastName"`
 	PhotoURL  *string `json:"photoUrl,omitempty"`
+	Seed      int     `json:"seed"`
 }

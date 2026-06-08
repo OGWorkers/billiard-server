@@ -24,6 +24,11 @@ func RegisterTournamentRoutes(api *gin.RouterGroup, h *handler.TournamentHandler
 		authTours.POST("/:id/players", h.RegisterUser)
 		authTours.DELETE("/:id/players", h.UnRegisterUser)
 
+		authTours.PATCH("/:id/seeds", h.UpdateSeeds)
+
+		authTours.POST("/:id/bracket/preview", h.PreviewBracket)
+		authTours.POST("/:id/bracket", h.SaveBracket)
+
 		authTours.POST("/:id/start", h.StartTournament)
 		authTours.POST("/:id/finish", h.FinishTournament)
 	}

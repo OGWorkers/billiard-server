@@ -87,6 +87,7 @@ func ToTournamentPlayer(tp domain.TournamentParticipant) tournament.TournamentPa
 		FirstName: tp.User.FirstName,
 		LastName:  tp.User.LastName,
 		PhotoURL:  tp.User.PhotoURL,
+		Seed:      tp.Seed,
 	}
 }
 
@@ -139,10 +140,14 @@ func ToMatchResponses(matches []domain.Match) []match.MatchResponse {
 }
 
 func ToBracketResponse(bracket domain.Bracket, matches []domain.Match) tournament.BracketResponse {
+	var resp tournament.BracketResponse
 	if bracket.Type == domain.BracketDoubleElimination {
-		return toDoubleEliminationResponse(bracket, matches)
+		resp = toDoubleEliminationResponse(bracket, matches)
+	} else {
+		resp = toSingleEliminationResponse(bracket, matches)
 	}
-	return toSingleEliminationResponse(bracket, matches)
+	resp.HasThirdPlace = bracket.HasThirdPlace
+	return resp
 }
 
 func toSingleEliminationResponse(bracket domain.Bracket, matches []domain.Match) tournament.BracketResponse {

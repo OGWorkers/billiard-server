@@ -2,12 +2,16 @@ package service
 
 import (
 	"fmt"
+	"time"
 
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/admin"
 	"billiard-server/internal/mapper"
 	"billiard-server/internal/repository"
 )
+
+// trialDays — длительность бесплатного пробного периода подписки.
+const trialDays = 14
 
 type AdminService struct {
 	repo             *repository.UserRepository
@@ -16,6 +20,7 @@ type AdminService struct {
 	clubRepo         *repository.ClubRepository
 	tournamentRepo   *repository.TournamentRepository
 	announcementRepo *repository.AnnouncementRepository
+	subscriptionRepo *repository.SubscriptionRepository
 	auth             *AuthService
 }
 
@@ -26,6 +31,7 @@ func NewAdminService(
 	clubRepo *repository.ClubRepository,
 	tournamentRepo *repository.TournamentRepository,
 	announcementRepo *repository.AnnouncementRepository,
+	subscriptionRepo *repository.SubscriptionRepository,
 	auth *AuthService,
 ) *AdminService {
 	return &AdminService{
@@ -35,6 +41,7 @@ func NewAdminService(
 		clubRepo:         clubRepo,
 		tournamentRepo:   tournamentRepo,
 		announcementRepo: announcementRepo,
+		subscriptionRepo: subscriptionRepo,
 		auth:             auth,
 	}
 }
@@ -160,11 +167,27 @@ func (s *AdminService) ApproveApplication(appID int64) error {
 
 		tx := txRepo.GetDB()
 
+		now := time.Now()
+		trialEnd := now.AddDate(0, 0, trialDays)
+		sub := &domain.Subscription{
+			UserID:           app.UserID,
+			Status:           domain.SubscriptionTrialing,
+			OrganizationName: app.OrganizationName,
+			OrganizationType: app.OrganizationType,
+			OrganizationCode: app.OrganizationCode,
+			StartedAt:        now,
+			TrialEndsAt:      &trialEnd,
+			ExpiresAt:        &trialEnd,
+		}
+		if err := s.subscriptionRepo.UpsertTx(tx, sub); err != nil {
+			return err
+		}
+
 		if err := s.appRepo.UpdateStatusTx(tx, appID, domain.AppStatusApproved); err != nil {
 			return err
 		}
 
-		notifyBody = "Ваш аккаунт переведён в статус юридического лица."
+		notifyBody = fmt.Sprintf("Подписка оформлена: %d дней бесплатно, далее помесячно.", trialDays)
 		if app.ClubID != nil {
 			clubName := ""
 			if app.Club != nil && app.Club.Name != "" {

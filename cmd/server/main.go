@@ -53,8 +53,9 @@ func main() {
 	clubRepo := repository.NewClubRepository(db)
 	branchRepo := repository.NewClubBranchRepository(db)
 	ratingRepo := repository.NewPlayerStatsRepository(db)
+	subscriptionRepo := repository.NewSubscriptionRepository(db)
 	ratingService := service.NewPlayerStatsService(ratingRepo)
-	userService := service.NewUserService(userRepo, juridicalAppRepo, clubRepo, geoService, ratingRepo)
+	userService := service.NewUserService(userRepo, juridicalAppRepo, clubRepo, geoService, ratingRepo, subscriptionRepo)
 	notificationService := service.NewNotificationService(notificationRepo)
 
 	authService := service.NewAuthService(userRepo, userService, geoService, jwtManager, &cfg)
@@ -140,7 +141,7 @@ func main() {
 	advertisementService := service.NewAdvertisementService(advertisementRepo)
 	advertisementHandler := handler.NewAdvertisementHandler(advertisementService)
 
-	adminService := service.NewAdminService(userRepo, juridicalAppRepo, notificationRepo, clubRepo, tournamentRepo, announcementRepo, authService)
+	adminService := service.NewAdminService(userRepo, juridicalAppRepo, notificationRepo, clubRepo, tournamentRepo, announcementRepo, subscriptionRepo, authService)
 	adminHandler := handler.NewAdminHandler(adminService)
 
 	r := router.SetupRouter(authHandler, userHandler, notificationHandler, geoHandler, tournamentHandler, appHandler,

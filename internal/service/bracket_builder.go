@@ -13,6 +13,7 @@ func NewBracketBuilder() *BracketBuilder {
 	return &BracketBuilder{}
 }
 
+// Build builds a bracket from participants using standard seeding by Seed.
 func (b *BracketBuilder) Build(
 	participants []domain.TournamentParticipant,
 	bracket domain.Bracket,
@@ -25,28 +26,53 @@ func (b *BracketBuilder) Build(
 		return participants[i].Seed < participants[j].Seed
 	})
 
-	if bracket.Type == domain.BracketDoubleElimination {
-		return b.buildDoubleElimination(participants, bracket)
+	order := make([]int64, len(participants))
+	for i, p := range participants {
+		order[i] = p.UserID
 	}
 
-	return b.buildSingleElimination(participants, bracket)
+	slots := SlotsFromOrder(order, nextPowerOfTwo(len(participants)))
+	return b.BuildFromSlots(slots, bracket)
 }
 
-func (b *BracketBuilder) buildSingleElimination(
-	participants []domain.TournamentParticipant,
+// BuildFromSlots builds a bracket from an explicit round-1 slot layout.
+// slots length must be a power of two; a 0 entry means a BYE.
+func (b *BracketBuilder) BuildFromSlots(slots []int64, bracket domain.Bracket) []domain.Match {
+	if len(slots) < 2 {
+		return nil
+	}
+	if bracket.Type == domain.BracketDoubleElimination {
+		return b.buildDoubleFromSlots(slots, bracket)
+	}
+	return b.buildSingleFromSlots(slots, bracket)
+}
+
+// SlotsFromOrder maps an ordered participant list (seed order, strongest first)
+// to a size-length round-1 slot layout using classic bracket seeding.
+// Positions whose seed exceeds the participant count become BYEs (0).
+func SlotsFromOrder(order []int64, size int) []int64 {
+	positions := buildSeeds(size)
+	slots := make([]int64, size)
+	n := len(order)
+	for i, seed := range positions {
+		if seed <= n {
+			slots[i] = order[seed-1]
+		}
+	}
+	return slots
+}
+
+func (b *BracketBuilder) buildSingleFromSlots(
+	slots []int64,
 	bracket domain.Bracket,
 ) []domain.Match {
-
-	n := len(participants)
-	size := nextPowerOfTwo(n)
+	size := len(slots)
 	rounds := int(math.Log2(float64(size)))
 
 	grid := make([][]*domain.Match, rounds)
-
 	for r := 0; r < rounds; r++ {
 		count := size >> (r + 1)
 		grid[r] = make([]*domain.Match, count)
-
 		for i := 0; i < count; i++ {
 			grid[r][i] = &domain.Match{
 				BracketID:  bracket.ID,
@@ -58,58 +84,8 @@ func (b *BracketBuilder) buildSingleElimination(
 		}
 	}
 
-	for r := 0; r < rounds-1; r++ {
-		for i := 0; i < len(grid[r]); i++ {
-			_ = grid[r+1][i/2]
-		}
-	}
-
-	// Classic tree-based bracket seeding by bracket positions.
-	// Missing seeds (seed > n) become BYE (nil player).
-	seedToUserID := make(map[int]int64, n)
-	for i := 0; i < n; i++ {
-		seedToUserID[i+1] = participants[i].UserID
-	}
-
-	positions := buildSeeds(size)
-	for i, seed := range positions {
-		if uid, ok := seedToUserID[seed]; ok {
-			uidCopy := uid
-			if i%2 == 0 {
-				grid[0][i/2].Player1ID = &uidCopy
-			} else {
-				grid[0][i/2].Player2ID = &uidCopy
-			}
-		}
-	}
-
-	// Auto-win only genuine R1 bye matches. Later rounds may have one slot
-	// already filled by a bye winner and the other still TBD — those must
-	// not be auto-won at build time.
-	for r := 0; r < rounds; r++ {
-		for i := 0; i < len(grid[r]); i++ {
-			m := grid[r][i]
-
-			if r == 0 {
-				if m.Player1ID != nil && m.Player2ID == nil {
-					m.WinnerID = m.Player1ID
-					m.Status = domain.MatchStatusFinished
-				} else if m.Player2ID != nil && m.Player1ID == nil {
-					m.WinnerID = m.Player2ID
-					m.Status = domain.MatchStatusFinished
-				}
-			}
-
-			if m.WinnerID != nil && r+1 < rounds {
-				next := grid[r+1][i/2]
-				if i%2 == 0 {
-					next.Player1ID = m.WinnerID
-				} else {
-					next.Player2ID = m.WinnerID
-				}
-			}
-		}
-	}
+	placeRoundOne(grid[0], slots)
+	autoAdvanceByes(grid, rounds)
 
 	var result []domain.Match
 	for r := 0; r < rounds; r++ {
@@ -117,6 +93,7 @@ func (b *BracketBuilder) buildSingleElimination(
 			result = append(result, *grid[r][i])
 		}
 	}
+
 	if bracket.HasThirdPlace && rounds >= 2 {
 		result = append(result, domain.Match{
 			BracketID:  bracket.ID,
@@ -130,15 +107,13 @@ func (b *BracketBuilder) buildSingleElimination(
 	return result
 }
 
-func (b *BracketBuilder) buildDoubleElimination(
-	participants []domain.TournamentParticipant,
+func (b *BracketBuilder) buildDoubleFromSlots(
+	slots []int64,
 	bracket domain.Bracket,
 ) []domain.Match {
-	n := len(participants)
-	size := nextPowerOfTwo(n)
+	size := len(slots)
 	wbRounds := int(math.Log2(float64(size)))
 
-	// Winners bracket has the same round structure as single elimination.
 	winners := make([][]*domain.Match, wbRounds)
 	for r := 0; r < wbRounds; r++ {
 		count := size >> (r + 1)
@@ -154,48 +129,8 @@ func (b *BracketBuilder) buildDoubleElimination(
 		}
 	}
 
-	seedToUserID := make(map[int]int64, n)
-	for i := 0; i < n; i++ {
-		seedToUserID[i+1] = participants[i].UserID
-	}
-	positions := buildSeeds(size)
-	for i, seed := range positions {
-		if uid, ok := seedToUserID[seed]; ok {
-			uidCopy := uid
-			if i%2 == 0 {
-				winners[0][i/2].Player1ID = &uidCopy
-			} else {
-				winners[0][i/2].Player2ID = &uidCopy
-			}
-		}
-	}
-
-	// Auto-progress only genuine WB round-1 BYE matches.
-	// Later WB rounds may temporarily contain one participant and one empty slot.
-	// They must stay pending until an actual opponent arrives.
-	for r := 0; r < wbRounds; r++ {
-		for i := 0; i < len(winners[r]); i++ {
-			m := winners[r][i]
-			if r == 0 {
-				if m.Player1ID != nil && m.Player2ID == nil {
-					m.WinnerID = m.Player1ID
-					m.Status = domain.MatchStatusFinished
-				} else if m.Player2ID != nil && m.Player1ID == nil {
-					m.WinnerID = m.Player2ID
-					m.Status = domain.MatchStatusFinished
-				}
-			}
-
-			if m.WinnerID != nil && r+1 < wbRounds {
-				next := winners[r+1][i/2]
-				if i%2 == 0 {
-					next.Player1ID = m.WinnerID
-				} else {
-					next.Player2ID = m.WinnerID
-				}
-			}
-		}
-	}
+	placeRoundOne(winners[0], slots)
+	autoAdvanceByes(winners, wbRounds)
 
 	// LB round counts are deterministic from WB rounds.
 	// Example: WB rounds=4 -> LB rounds counts [4,4,2,2,1,1].
@@ -232,6 +167,50 @@ func (b *BracketBuilder) buildDoubleElimination(
 	return result
 }
 
+// placeRoundOne fills the first round from the slot layout. Slot position i maps
+// to match i/2, player1 (even) or player2 (odd). A 0 slot stays empty (BYE).
+func placeRoundOne(roundOne []*domain.Match, slots []int64) {
+	for i := 0; i < len(slots); i++ {
+		if slots[i] == 0 {
+			continue
+		}
+		uid := slots[i]
+		if i%2 == 0 {
+			roundOne[i/2].Player1ID = &uid
+		} else {
+			roundOne[i/2].Player2ID = &uid
+		}
+	}
+}
+
+// autoAdvanceByes resolves genuine round-1 BYE matches and propagates the lone
+// player to the next round. Later rounds keep pending until both slots arrive.
+func autoAdvanceByes(grid [][]*domain.Match, rounds int) {
+	for r := 0; r < rounds; r++ {
+		for i := 0; i < len(grid[r]); i++ {
+			m := grid[r][i]
+			if r == 0 {
+				if m.Player1ID != nil && m.Player2ID == nil {
+					m.WinnerID = m.Player1ID
+					m.Status = domain.MatchStatusFinished
+				} else if m.Player2ID != nil && m.Player1ID == nil {
+					m.WinnerID = m.Player2ID
+					m.Status = domain.MatchStatusFinished
+				}
+			}
+
+			if m.WinnerID != nil && r+1 < rounds {
+				next := grid[r+1][i/2]
+				if i%2 == 0 {
+					next.Player1ID = m.WinnerID
+				} else {
+					next.Player2ID = m.WinnerID
+				}
+			}
+		}
+	}
+}
+
 func (b *BracketBuilder) buildLosersRounds(
 	wbRounds int,
 	bracketID int64,
@@ -262,6 +241,7 @@ func (b *BracketBuilder) buildLosersRounds(
 
 	return lbRounds
 }
+
 func nextPowerOfTwo(n int) int {
 	p := 1
 	for p < n {

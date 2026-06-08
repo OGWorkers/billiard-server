@@ -25,4 +25,19 @@ type UserProfileResponse struct {
 	Clubs []UserClubResponse `json:"clubs,omitempty"`
 
 	Ratings []UserRatingResponse `json:"ratings,omitempty"`
+
+	Subscription *SubscriptionResponse `json:"subscription,omitempty"`
+}
+
+type SubscriptionResponse struct {
+	Status   string `json:"status"`
+	IsActive bool   `json:"isActive"`
+
+	TrialEndsAt *time.Time `json:"trialEndsAt,omitempty"`
+	ExpiresAt   *time.Time `json:"expiresAt,omitempty"`
+	DaysLeft    *int       `json:"daysLeft,omitempty"`
+
+	OrganizationName string `json:"organizationName,omitempty"`
+	OrganizationType string `json:"organizationType,omitempty"`
+	OrganizationCode string `json:"organizationCode,omitempty"`
 }
