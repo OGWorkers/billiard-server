@@ -32,6 +32,7 @@ func AutoMigrateModels(db *gorm.DB) error {
 		&domain.ClubManagerInvitation{},
 		&domain.Sponsor{},
 		&domain.Advertisement{},
+		&domain.SiteContactSettings{},
 	)
 }
 

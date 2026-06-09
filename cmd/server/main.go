@@ -141,11 +141,15 @@ func main() {
 	advertisementService := service.NewAdvertisementService(advertisementRepo)
 	advertisementHandler := handler.NewAdvertisementHandler(advertisementService)
 
+	siteContactRepo := repository.NewSiteContactRepository(db)
+	siteContactService := service.NewSiteContactService(siteContactRepo)
+	siteContactHandler := handler.NewSiteContactHandler(siteContactService)
+
 	adminService := service.NewAdminService(userRepo, juridicalAppRepo, notificationRepo, clubRepo, tournamentRepo, announcementRepo, subscriptionRepo, authService)
 	adminHandler := handler.NewAdminHandler(adminService)
 
 	r := router.SetupRouter(authHandler, userHandler, notificationHandler, geoHandler, tournamentHandler, appHandler,
-		clubHandler, geocodeHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, sponsorHandler, advertisementHandler, jwtManager,
+		clubHandler, geocodeHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, sponsorHandler, advertisementHandler, siteContactHandler, jwtManager,
 		adminHandler, wsHandler, cfg.UploadsDir, cfg.UploadsURLPrefix, cfg.MaxUploadSize)
 
 	port := os.Getenv("PORT")

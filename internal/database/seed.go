@@ -22,6 +22,10 @@ func SeedDefaults(db *gorm.DB) error {
 		return err
 	}
 
+	if err := seedSiteContactSettings(db); err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -119,6 +123,27 @@ func backfillAnnouncementSlugs(db *gorm.DB) error {
 		}
 	}
 	return nil
+}
+
+func seedSiteContactSettings(db *gorm.DB) error {
+	var settings domain.SiteContactSettings
+
+	err := db.First(&settings, domain.SiteContactSettingsID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return db.Create(&domain.SiteContactSettings{
+			ID:          domain.SiteContactSettingsID,
+			TelegramURL: strPtr("https://t.me/billiard_support"),
+			WhatsAppURL: strPtr("https://wa.me/77000000000"),
+			Phone:       strPtr("+7 (700) 000-00-00"),
+			Email:       strPtr("support@billiard.kz"),
+		}).Error
+	}
+
+	return err
+}
+
+func strPtr(s string) *string {
+	return &s
 }
 
 func seedRatingCategories(db *gorm.DB) error {

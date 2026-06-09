@@ -19,11 +19,11 @@ import (
 )
 
 type UserService struct {
-	repo            *repository.UserRepository
-	appRepo         *repository.ApplicationRepository
-	clubRepo        *repository.ClubRepository
-	geoService      *geo.GeoService
-	playerStatsRepo *repository.PlayerStatsRepository
+	repo             *repository.UserRepository
+	appRepo          *repository.ApplicationRepository
+	clubRepo         *repository.ClubRepository
+	geoService       *geo.GeoService
+	playerStatsRepo  *repository.PlayerStatsRepository
 	subscriptionRepo *repository.SubscriptionRepository
 }
 
@@ -36,11 +36,11 @@ func NewUserService(
 	subscriptionRepo *repository.SubscriptionRepository,
 ) *UserService {
 	return &UserService{
-		repo:            r,
-		appRepo:         appRepo,
-		clubRepo:        clubRepo,
-		geoService:      geo,
-		playerStatsRepo: playerStats,
+		repo:             r,
+		appRepo:          appRepo,
+		clubRepo:         clubRepo,
+		geoService:       geo,
+		playerStatsRepo:  playerStats,
 		subscriptionRepo: subscriptionRepo,
 	}
 }
