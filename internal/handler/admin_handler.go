@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -73,7 +74,7 @@ func (h *AdminHandler) UpdateRequestStatus(c *gin.Context) {
 	}
 
 	var body struct {
-		Status  string `json:"status"`
+		Action  string `json:"action"`
 		Comment string `json:"comment"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
@@ -81,18 +82,14 @@ func (h *AdminHandler) UpdateRequestStatus(c *gin.Context) {
 		return
 	}
 
-	switch body.Status {
-	case "approved":
-		err = h.adminService.ApproveApplication(id)
-	case "rejected":
-		err = h.adminService.RejectApplication(id, body.Comment)
-	default:
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid status"})
+	if body.Action == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "action is required"})
 		return
 	}
 
+	err = h.adminService.UpdateApplication(id, body.Action, body.Comment)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		httpx.HandleError(c, err)
 		return
 	}
 

@@ -1,13 +1,17 @@
 package service
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/admin"
 	"billiard-server/internal/mapper"
+	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/repository"
+
+	"gorm.io/gorm"
 )
 
 // trialDays — длительность бесплатного пробного периода подписки.
@@ -140,13 +144,65 @@ func (s *AdminService) Login(email, password string) (string, error) {
 	return s.auth.AdminLogin(email, password)
 }
 
-func (s *AdminService) ApproveApplication(appID int64) error {
+func (s *AdminService) UpdateApplication(appID int64, action, comment string) error {
+	switch action {
+	case "approve_data":
+		return s.ApproveApplicationData(appID)
+	case "reject":
+		return s.RejectApplication(appID, comment)
+	case "confirm_payment":
+		return s.ConfirmApplicationPayment(appID, comment)
+	case "reject_payment":
+		return s.RejectApplicationPayment(appID, comment)
+	default:
+		return httpx.ErrBadRequest("invalid action")
+	}
+}
+
+func (s *AdminService) ApproveApplicationData(appID int64) error {
 	app, err := s.appRepo.GetByID(appID)
 	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return httpx.ErrNotFound("application")
+		}
 		return err
 	}
+	if app.Status != domain.AppStatusPendingReview {
+		return httpx.ErrBadRequest("заявка не на проверке данных")
+	}
 
-	var notifyTitle = "Заявка одобрена"
+	return s.repo.Transaction(func(txRepo *repository.UserRepository) error {
+		tx := txRepo.GetDB()
+
+		if err := s.appRepo.UpdateStatusTx(tx, appID, domain.AppStatusAwaitingPayment); err != nil {
+			return err
+		}
+
+		return s.notificationRepo.CreateTx(
+			tx,
+			app.UserID,
+			"Данные одобрены",
+			"Данные одобрены, оплатите подписку по QR-коду.",
+		)
+	})
+}
+
+func (s *AdminService) ConfirmApplicationPayment(appID int64, comment string) error {
+	app, err := s.appRepo.GetByID(appID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return httpx.ErrNotFound("application")
+		}
+		return err
+	}
+	if app.Status != domain.AppStatusPaymentPending {
+		return httpx.ErrBadRequest("заявка не ожидает подтверждения оплаты")
+	}
+
+	existingSub, _ := s.subscriptionRepo.GetByUserID(app.UserID)
+	isFirstPayment := existingSub == nil
+
+	var notifyTitle = "Подписка активирована"
 	var notifyBody string
 
 	return s.repo.Transaction(func(txRepo *repository.UserRepository) error {
@@ -166,28 +222,42 @@ func (s *AdminService) ApproveApplication(appID int64) error {
 		}
 
 		tx := txRepo.GetDB()
-
 		now := time.Now()
-		trialEnd := now.AddDate(0, 0, trialDays)
+
 		sub := &domain.Subscription{
 			UserID:           app.UserID,
-			Status:           domain.SubscriptionTrialing,
 			OrganizationName: app.OrganizationName,
 			OrganizationType: app.OrganizationType,
 			OrganizationCode: app.OrganizationCode,
 			StartedAt:        now,
-			TrialEndsAt:      &trialEnd,
-			ExpiresAt:        &trialEnd,
 		}
+
+		if isFirstPayment {
+			trialEnd := now.AddDate(0, 0, trialDays)
+			sub.Status = domain.SubscriptionTrialing
+			sub.TrialEndsAt = &trialEnd
+			sub.ExpiresAt = &trialEnd
+			notifyBody = fmt.Sprintf("Подписка оформлена: %d дней бесплатно, далее помесячно.", trialDays)
+		} else {
+			expiresAt := now.AddDate(0, 1, 0)
+			sub.Status = domain.SubscriptionActive
+			sub.TrialEndsAt = existingSub.TrialEndsAt
+			sub.ExpiresAt = &expiresAt
+			notifyBody = "Оплата подтверждена. Подписка продлена на 1 месяц."
+		}
+
 		if err := s.subscriptionRepo.UpsertTx(tx, sub); err != nil {
 			return err
 		}
 
-		if err := s.appRepo.UpdateStatusTx(tx, appID, domain.AppStatusApproved); err != nil {
+		updates := map[string]interface{}{"status": domain.AppStatusApproved}
+		if comment != "" {
+			updates["admin_comment"] = comment
+		}
+		if err := tx.Model(&domain.ApplicationJuridical{}).Where("id = ?", appID).Updates(updates).Error; err != nil {
 			return err
 		}
 
-		notifyBody = fmt.Sprintf("Подписка оформлена: %d дней бесплатно, далее помесячно.", trialDays)
 		if app.ClubID != nil {
 			clubName := ""
 			if app.Club != nil && app.Club.Name != "" {
@@ -200,24 +270,51 @@ func (s *AdminService) ApproveApplication(appID int64) error {
 			}
 			if clubName != "" {
 				notifyBody += fmt.Sprintf(" Вы добавлены в клуб «%s».", clubName)
-			} else {
-				notifyBody += " Вы прикреплены к клубу, указанному в заявке."
 			}
 		}
 
-		return s.notificationRepo.CreateTx(
-			tx,
-			app.UserID,
-			notifyTitle,
-			notifyBody,
-		)
+		return s.notificationRepo.CreateTx(tx, app.UserID, notifyTitle, notifyBody)
+	})
+}
+
+func (s *AdminService) RejectApplicationPayment(appID int64, comment string) error {
+	app, err := s.appRepo.GetByID(appID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return httpx.ErrNotFound("application")
+		}
+		return err
+	}
+	if app.Status != domain.AppStatusPaymentPending {
+		return httpx.ErrBadRequest("заявка не ожидает подтверждения оплаты")
+	}
+
+	msg := comment
+	if msg == "" {
+		msg = "Оплата не найдена. Проверьте реквизиты и попробуйте снова."
+	}
+
+	return s.repo.Transaction(func(txRepo *repository.UserRepository) error {
+		tx := txRepo.GetDB()
+
+		if err := s.appRepo.UpdateStatusWithCommentTx(tx, appID, domain.AppStatusPaymentRejected, comment); err != nil {
+			return err
+		}
+
+		return s.notificationRepo.CreateTx(tx, app.UserID, "Оплата не подтверждена", msg)
 	})
 }
 
 func (s *AdminService) RejectApplication(appID int64, comment string) error {
 	app, err := s.appRepo.GetByID(appID)
 	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return httpx.ErrNotFound("application")
+		}
 		return err
+	}
+	if app.Status != domain.AppStatusPendingReview {
+		return httpx.ErrBadRequest("заявку можно отклонить только на этапе проверки данных")
 	}
 
 	return s.repo.Transaction(func(txRepo *repository.UserRepository) error {

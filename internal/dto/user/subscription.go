@@ -1,0 +1,32 @@
+package user
+
+import "time"
+
+type MySubscriptionResponse struct {
+	Status      string     `json:"status"`
+	IsActive    bool       `json:"isActive"`
+	CanPay      bool       `json:"canPay"`
+	PaymentFlow string     `json:"paymentFlow,omitempty"`
+	TrialEndsAt *time.Time `json:"trialEndsAt,omitempty"`
+	ExpiresAt   *time.Time `json:"expiresAt,omitempty"`
+	DaysLeft    *int       `json:"daysLeft,omitempty"`
+
+	OrganizationName string `json:"organizationName,omitempty"`
+	OrganizationType string `json:"organizationType,omitempty"`
+	OrganizationCode string `json:"organizationCode,omitempty"`
+
+	ApplicationStatus string `json:"applicationStatus,omitempty"`
+	AdminComment      string `json:"adminComment,omitempty"`
+}
+
+type MyApplicationResponse struct {
+	ID               int64     `json:"id"`
+	Status           string    `json:"status"`
+	OrganizationName string    `json:"organizationName"`
+	OrganizationType string    `json:"organizationType"`
+	OrganizationCode string    `json:"organizationCode"`
+	ClubID           *int64    `json:"clubId,omitempty"`
+	AdminComment     string    `json:"adminComment,omitempty"`
+	CreatedAt        time.Time `json:"createdAt"`
+	UpdatedAt        time.Time `json:"updatedAt"`
+}

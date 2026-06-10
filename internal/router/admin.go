@@ -8,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RegisterAdminRoutes(r *gin.RouterGroup, h *handler.AdminHandler, sponsor *handler.SponsorHandler, advertisement *handler.AdvertisementHandler, siteContact *handler.SiteContactHandler, jwt *jwt.Manager) {
+func RegisterAdminRoutes(r *gin.RouterGroup, h *handler.AdminHandler, sponsor *handler.SponsorHandler, advertisement *handler.AdvertisementHandler, siteContact *handler.SiteContactHandler, subscriptionPayment *handler.SubscriptionPaymentHandler, jwt *jwt.Manager) {
 	admin := r.Group("/admin")
 
 	admin.POST("/login", h.Login)
@@ -32,5 +32,7 @@ func RegisterAdminRoutes(r *gin.RouterGroup, h *handler.AdminHandler, sponsor *h
 
 		protected.GET("/site-contact", siteContact.GetAdmin)
 		protected.PATCH("/site-contact", siteContact.Update)
+
+		RegisterAdminSubscriptionPaymentRoutes(protected, subscriptionPayment)
 	}
 }

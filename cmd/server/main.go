@@ -14,6 +14,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -145,11 +146,18 @@ func main() {
 	siteContactService := service.NewSiteContactService(siteContactRepo)
 	siteContactHandler := handler.NewSiteContactHandler(siteContactService)
 
+	subscriptionPaymentRepo := repository.NewSubscriptionPaymentRepository(db)
+	subscriptionPaymentService := service.NewSubscriptionPaymentService(subscriptionPaymentRepo)
+	subscriptionPaymentHandler := handler.NewSubscriptionPaymentHandler(subscriptionPaymentService)
+
+	subscriptionExpiryService := service.NewSubscriptionExpiryService(subscriptionRepo, time.Hour)
+	subscriptionExpiryService.Start()
+
 	adminService := service.NewAdminService(userRepo, juridicalAppRepo, notificationRepo, clubRepo, tournamentRepo, announcementRepo, subscriptionRepo, authService)
 	adminHandler := handler.NewAdminHandler(adminService)
 
 	r := router.SetupRouter(authHandler, userHandler, notificationHandler, geoHandler, tournamentHandler, appHandler,
-		clubHandler, geocodeHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, sponsorHandler, advertisementHandler, siteContactHandler, jwtManager,
+		clubHandler, geocodeHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, sponsorHandler, advertisementHandler, siteContactHandler, subscriptionPaymentHandler, jwtManager,
 		adminHandler, wsHandler, cfg.UploadsDir, cfg.UploadsURLPrefix, cfg.MaxUploadSize)
 
 	port := os.Getenv("PORT")

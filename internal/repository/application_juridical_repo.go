@@ -65,10 +65,17 @@ func (r *ApplicationRepository) CountApplications(status string) (int64, error) 
 	return n, err
 }
 
-// CancelPendingApplicationForUser — переводит единственную pending-заявку пользователя в cancelled.
+var activeApplicationStatuses = []domain.AppStatus{
+	domain.AppStatusPendingReview,
+	domain.AppStatusAwaitingPayment,
+	domain.AppStatusPaymentPending,
+	domain.AppStatusPaymentRejected,
+}
+
+// CancelPendingApplicationForUser — отменяет заявку на этапе проверки данных.
 func (r *ApplicationRepository) CancelPendingApplicationForUser(userID int64) error {
 	res := r.db.Model(&domain.ApplicationJuridical{}).
-		Where("user_id = ? AND status = ?", userID, domain.AppStatusPending).
+		Where("user_id = ? AND status = ?", userID, domain.AppStatusPendingReview).
 		Updates(map[string]interface{}{
 			"status":     domain.AppStatusCancelled,
 			"updated_at": gorm.Expr("NOW()"),
@@ -82,15 +89,38 @@ func (r *ApplicationRepository) CancelPendingApplicationForUser(userID int64) er
 	return nil
 }
 
-func (r *ApplicationRepository) HasPendingByUser(userID int64) (bool, error) {
+func (r *ApplicationRepository) HasActiveApplicationByUser(userID int64) (bool, error) {
 	var count int64
 	err := r.db.Model(&domain.ApplicationJuridical{}).
-		Where("user_id = ? AND status = ?", userID, domain.AppStatusPending).
+		Where("user_id = ? AND status IN ?", userID, activeApplicationStatuses).
 		Count(&count).Error
 	if err != nil {
 		return false, err
 	}
 	return count > 0, nil
+}
+
+func (r *ApplicationRepository) GetLatestByUserID(userID int64) (*domain.ApplicationJuridical, error) {
+	var app domain.ApplicationJuridical
+	err := r.db.Preload("Club").
+		Where("user_id = ?", userID).
+		Order("id DESC").
+		First(&app).Error
+	if err != nil {
+		return nil, err
+	}
+	return &app, nil
+}
+
+func (r *ApplicationRepository) GetApprovedByUserID(userID int64) (*domain.ApplicationJuridical, error) {
+	var app domain.ApplicationJuridical
+	err := r.db.Where("user_id = ? AND status = ?", userID, domain.AppStatusApproved).
+		Order("id DESC").
+		First(&app).Error
+	if err != nil {
+		return nil, err
+	}
+	return &app, nil
 }
 
 func (r *ApplicationRepository) UpdateStatusWithComment(id int64, status domain.AppStatus, comment string) error {

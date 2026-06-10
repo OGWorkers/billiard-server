@@ -124,7 +124,7 @@ func (s *AuthService) Register(req auth_dto.RegisterRequest) (user.UserProfileRe
 				OrganizationType: req.OrganizationType,
 				OrganizationCode: req.OrganizationCode,
 				ClubID:           clubIDPtr,
-				Status:           domain.AppStatusPending,
+				Status:           domain.AppStatusPendingReview,
 			}
 			if err := txRepo.CreateApplication(application); err != nil {
 				return err

@@ -26,6 +26,10 @@ func SeedDefaults(db *gorm.DB) error {
 		return err
 	}
 
+	if err := seedSubscriptionPaymentSettings(db); err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -123,6 +127,24 @@ func backfillAnnouncementSlugs(db *gorm.DB) error {
 		}
 	}
 	return nil
+}
+
+func seedSubscriptionPaymentSettings(db *gorm.DB) error {
+	var settings domain.SubscriptionPaymentSettings
+
+	err := db.First(&settings, domain.SubscriptionPaymentSettingsID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return db.Create(&domain.SubscriptionPaymentSettings{
+			ID:           domain.SubscriptionPaymentSettingsID,
+			QRImageURL:   "/static/uploads/subscription-qr.png",
+			Amount:       5000,
+			Currency:     "KZT",
+			PeriodLabel:  "1 месяц",
+			Instructions: "Отсканируйте QR в приложении Kaspi и переведите указанную сумму.",
+		}).Error
+	}
+
+	return err
 }
 
 func seedSiteContactSettings(db *gorm.DB) error {

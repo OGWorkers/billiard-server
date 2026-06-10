@@ -5,10 +5,16 @@ import "time"
 type AppStatus string
 
 const (
-	AppStatusPending   AppStatus = "pending"
-	AppStatusApproved  AppStatus = "approved"
-	AppStatusRejected  AppStatus = "rejected"
-	AppStatusCancelled AppStatus = "cancelled"
+	AppStatusPendingReview   AppStatus = "pending_review"
+	AppStatusAwaitingPayment AppStatus = "awaiting_payment"
+	AppStatusPaymentPending  AppStatus = "payment_pending"
+	AppStatusPaymentRejected AppStatus = "payment_rejected"
+	AppStatusApproved        AppStatus = "approved"
+	AppStatusRejected        AppStatus = "rejected"
+	AppStatusCancelled       AppStatus = "cancelled"
+
+	// AppStatusPending — устаревший алиас, оставлен для обратной совместимости в миграциях.
+	AppStatusPending AppStatus = "pending"
 )
 
 type ApplicationJuridical struct {

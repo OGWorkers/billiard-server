@@ -140,6 +140,50 @@ func (h *UserHandler) SubmitApplication(c *gin.Context) {
 	c.JSON(http.StatusCreated, app)
 }
 
+func (h *UserHandler) GetMyApplication(c *gin.Context) {
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	res, err := h.service.GetMyApplication(userID)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *UserHandler) GetMySubscription(c *gin.Context) {
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	res, err := h.service.GetMySubscription(userID)
+	if err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+func (h *UserHandler) MarkSubscriptionPaid(c *gin.Context) {
+	userID, ok := httpx.RequireUserID(c)
+	if !ok {
+		return
+	}
+
+	if err := h.service.MarkSubscriptionPaid(userID); err != nil {
+		httpx.HandleError(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
 func (h *UserHandler) CancelMyJuridicalApplication(c *gin.Context) {
 	userID, ok := httpx.RequireUserID(c)
 	if !ok {

@@ -24,8 +24,11 @@ func RegisterUserRoutes(api *gin.RouterGroup, h *handler.UserHandler, inv *handl
 		protected.POST("/me/application-unread/mark-seen", h.MarkApplicationUnreadSeen)
 		protected.PATCH("/me", h.Update)
 		protected.PATCH("/me/settings", h.UpdateSettings)
+		protected.GET("/me/application", h.GetMyApplication)
 		protected.POST("/me/application", h.SubmitApplication)
 		protected.DELETE("/me/application", h.CancelMyJuridicalApplication)
+		protected.GET("/me/subscription", h.GetMySubscription)
+		protected.POST("/me/subscription/mark-paid", h.MarkSubscriptionPaid)
 	}
 
 	users.GET("/:id", h.GetByID)

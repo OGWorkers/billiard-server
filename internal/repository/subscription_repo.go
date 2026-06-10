@@ -1,8 +1,10 @@
 package repository
 
 import (
-	"billiard-server/internal/domain"
 	"errors"
+	"time"
+
+	"billiard-server/internal/domain"
 
 	"gorm.io/gorm"
 )
@@ -55,4 +57,15 @@ func (r *SubscriptionRepository) UpdateStatus(userID int64, status domain.Subscr
 	return r.db.Model(&domain.Subscription{}).
 		Where("user_id = ?", userID).
 		Update("status", status).Error
+}
+
+// ExpireDueSubscriptions помечает истёкшие trialing/active подписки как expired.
+func (r *SubscriptionRepository) ExpireDueSubscriptions(now time.Time) (int64, error) {
+	res := r.db.Model(&domain.Subscription{}).
+		Where("status IN ? AND expires_at IS NOT NULL AND expires_at < ?",
+			[]domain.SubscriptionStatus{domain.SubscriptionTrialing, domain.SubscriptionActive},
+			now,
+		).
+		Update("status", domain.SubscriptionExpired)
+	return res.RowsAffected, res.Error
 }

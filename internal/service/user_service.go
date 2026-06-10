@@ -62,10 +62,6 @@ func (s *UserService) resolveSubscription(u *domain.User) *domain.Subscription {
 		sub.Status != domain.SubscriptionCancelled {
 		_ = s.subscriptionRepo.UpdateStatus(u.ID, domain.SubscriptionExpired)
 		sub.Status = domain.SubscriptionExpired
-		if u.Type == domain.UserTypeJuridical {
-			_ = s.repo.Update(u.ID, map[string]interface{}{"type": domain.UserTypePhysical})
-			u.Type = domain.UserTypePhysical
-		}
 	}
 
 	return sub
@@ -225,11 +221,11 @@ func (s *UserService) SubmitApplication(userID int64, req user.ApplicationReques
 		return nil, errors.New("only physical users can apply")
 	}
 
-	hasPending, err := s.appRepo.HasPendingByUser(userID)
+	hasActive, err := s.appRepo.HasActiveApplicationByUser(userID)
 	if err != nil {
 		return nil, err
 	}
-	if hasPending {
+	if hasActive {
 		return nil, errors.New("pending application already exists")
 	}
 
@@ -297,7 +293,7 @@ func (s *UserService) SubmitApplication(userID int64, req user.ApplicationReques
 		OrganizationCode: req.OrganizationCode,
 		OrganizationType: req.OrganizationType,
 		ClubID:           clubID,
-		Status:           domain.AppStatusPending,
+		Status:           domain.AppStatusPendingReview,
 	}
 
 	err = s.repo.WithTx(func(tx *gorm.DB) error {
@@ -324,6 +320,144 @@ func (s *UserService) CancelMyJuridicalApplication(userID int64) error {
 		return err
 	}
 	return nil
+}
+
+func (s *UserService) GetMyApplication(userID int64) (*user.MyApplicationResponse, error) {
+	app, err := s.appRepo.GetLatestByUserID(userID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, httpx.ErrNotFound("application")
+		}
+		return nil, err
+	}
+
+	return &user.MyApplicationResponse{
+		ID:               app.ID,
+		Status:           string(app.Status),
+		OrganizationName: app.OrganizationName,
+		OrganizationType: app.OrganizationType,
+		OrganizationCode: app.OrganizationCode,
+		ClubID:           app.ClubID,
+		AdminComment:     app.AdminComment,
+		CreatedAt:        app.CreatedAt,
+		UpdatedAt:        app.UpdatedAt,
+	}, nil
+}
+
+func (s *UserService) GetMySubscription(userID int64) (*user.MySubscriptionResponse, error) {
+	u, err := s.repo.GetByID(userID)
+	if err != nil {
+		return nil, err
+	}
+
+	sub := s.resolveSubscription(u)
+	app, _ := s.appRepo.GetLatestByUserID(userID)
+
+	resp := &user.MySubscriptionResponse{
+		CanPay:      false,
+		PaymentFlow: "",
+	}
+
+	if app != nil {
+		resp.ApplicationStatus = string(app.Status)
+		resp.AdminComment = app.AdminComment
+	}
+
+	if sub != nil {
+		now := time.Now()
+		resp.Status = string(sub.Status)
+		resp.IsActive = sub.IsActive(now)
+		resp.TrialEndsAt = sub.TrialEndsAt
+		resp.ExpiresAt = sub.ExpiresAt
+		resp.OrganizationName = sub.OrganizationName
+		resp.OrganizationType = sub.OrganizationType
+		resp.OrganizationCode = sub.OrganizationCode
+		if sub.ExpiresAt != nil {
+			days := int(sub.ExpiresAt.Sub(now).Hours() / 24)
+			if days < 0 {
+				days = 0
+			}
+			resp.DaysLeft = &days
+		}
+
+		if sub.Status == domain.SubscriptionExpired {
+			resp.CanPay = true
+			resp.PaymentFlow = "renewal"
+		}
+	} else if app != nil {
+		switch app.Status {
+		case domain.AppStatusAwaitingPayment, domain.AppStatusPaymentRejected:
+			resp.CanPay = true
+			resp.PaymentFlow = "initial"
+		}
+	}
+
+	return resp, nil
+}
+
+func (s *UserService) MarkSubscriptionPaid(userID int64) error {
+	u, err := s.repo.GetByID(userID)
+	if err != nil {
+		return err
+	}
+
+	app, err := s.appRepo.GetLatestByUserID(userID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return httpx.ErrBadRequest("нет заявки для оплаты")
+		}
+		return err
+	}
+
+	sub := s.resolveSubscription(u)
+
+	switch {
+	case app.Status == domain.AppStatusAwaitingPayment || app.Status == domain.AppStatusPaymentRejected:
+		return s.markInitialPaymentPending(app.ID, userID)
+	case app.Status == domain.AppStatusApproved && sub != nil && sub.Status == domain.SubscriptionExpired:
+		return s.markRenewalPaymentPending(app.ID, userID)
+	default:
+		return httpx.ErrBadRequest("оплата сейчас недоступна")
+	}
+}
+
+func (s *UserService) markInitialPaymentPending(appID, userID int64) error {
+	return s.repo.WithTx(func(tx *gorm.DB) error {
+		res := tx.Model(&domain.ApplicationJuridical{}).
+			Where("id = ? AND status IN ?", appID, []domain.AppStatus{
+				domain.AppStatusAwaitingPayment,
+				domain.AppStatusPaymentRejected,
+			}).
+			Updates(map[string]interface{}{
+				"status":     domain.AppStatusPaymentPending,
+				"updated_at": gorm.Expr("NOW()"),
+			})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return httpx.ErrBadRequest("оплата сейчас недоступна")
+		}
+		return nil
+	})
+}
+
+func (s *UserService) markRenewalPaymentPending(appID, userID int64) error {
+	return s.repo.WithTx(func(tx *gorm.DB) error {
+		res := tx.Model(&domain.ApplicationJuridical{}).
+			Where("id = ? AND status = ?", appID, domain.AppStatusApproved).
+			Updates(map[string]interface{}{
+				"status":     domain.AppStatusPaymentPending,
+				"updated_at": gorm.Expr("NOW()"),
+			})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return httpx.ErrBadRequest("оплата сейчас недоступна")
+		}
+		return nil
+	})
 }
 
 func (s *UserService) SearchUsersByName(query string) ([]club.UserSearchItem, error) {

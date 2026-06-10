@@ -33,6 +33,7 @@ func AutoMigrateModels(db *gorm.DB) error {
 		&domain.Sponsor{},
 		&domain.Advertisement{},
 		&domain.SiteContactSettings{},
+		&domain.SubscriptionPaymentSettings{},
 	)
 }
 
@@ -44,7 +45,15 @@ func RunDataMigrations(db *gorm.DB) error {
 	if err := GrandfatherJuridicalSubscriptions(db); err != nil {
 		return err
 	}
+	if err := MigrateApplicationStatuses(db); err != nil {
+		return err
+	}
 	return nil
+}
+
+// MigrateApplicationStatuses переводит устаревший статус pending в pending_review.
+func MigrateApplicationStatuses(db *gorm.DB) error {
+	return db.Exec(`UPDATE application_juridicals SET status = 'pending_review' WHERE status = 'pending'`).Error
 }
 
 // GrandfatherJuridicalSubscriptions выдаёт существующим юр.лицам активную

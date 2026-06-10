@@ -26,6 +26,7 @@ func SetupRouter(
 	sponsor *handler.SponsorHandler,
 	advertisement *handler.AdvertisementHandler,
 	siteContact *handler.SiteContactHandler,
+	subscriptionPayment *handler.SubscriptionPaymentHandler,
 	jwt *jwt.Manager,
 	adminHandler *handler.AdminHandler,
 	wsHandler *handler.WSHandler,
@@ -59,8 +60,9 @@ func SetupRouter(
 	RegisterSponsorRoutes(api, sponsor)
 	RegisterAdvertisementRoutes(api, advertisement)
 	RegisterSiteContactRoutes(api, siteContact)
+	RegisterSubscriptionRoutes(api, subscriptionPayment)
 
-	RegisterAdminRoutes(api, adminHandler, sponsor, advertisement, siteContact, jwt)
+	RegisterAdminRoutes(api, adminHandler, sponsor, advertisement, siteContact, subscriptionPayment, jwt)
 
 	RegisterGeoRoutes(api, geo)
 
