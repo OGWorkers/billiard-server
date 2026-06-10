@@ -25,19 +25,40 @@ func (r *ClubManagerInvitationRepository) GetByID(id int64) (*domain.ClubManager
 	return &inv, err
 }
 
-// CountUnreadIncomingPending — входящие приглашения руководителем: pending, не истекшие;
-// при seenAt != nil считаются только созданные позже этой отметки (бейдж «новые»).
-func (r *ClubManagerInvitationRepository) CountUnreadIncomingPending(recipientID int64, seenAt *time.Time, now time.Time) (int64, error) {
-	q := r.db.Model(&domain.ClubManagerInvitation{}).
-		Where("recipient_id = ?", recipientID).
-		Where("status = ?", domain.ClubManagerInvitationPending).
-		Where("expires_at > ?", now)
-	if seenAt != nil {
-		q = q.Where("created_at > ?", *seenAt)
+// CountManagerInvitationsUnreadAfter — приглашения руководителем клуба для бейджа «Мои заявки»:
+// входящие pending (не истекшие) и исходящие с ответом получателя после просмотра.
+func (r *ClubManagerInvitationRepository) CountManagerInvitationsUnreadAfter(userID int64, seenAt *time.Time, now time.Time) (int64, error) {
+	resolved := []domain.ClubManagerInvitationStatus{
+		domain.ClubManagerInvitationApproved,
+		domain.ClubManagerInvitationRejected,
 	}
-	var n int64
-	err := q.Count(&n).Error
-	return n, err
+
+	var count int64
+	var err error
+	if seenAt == nil {
+		err = r.db.Model(&domain.ClubManagerInvitation{}).
+			Where(`(
+				recipient_id = ? AND status = ? AND expires_at > ?
+			) OR (
+				sender_id = ? AND status IN ?
+			)`,
+				userID, domain.ClubManagerInvitationPending, now,
+				userID, resolved,
+			).
+			Count(&count).Error
+	} else {
+		err = r.db.Model(&domain.ClubManagerInvitation{}).
+			Where(`(
+				recipient_id = ? AND status = ? AND expires_at > ? AND created_at > ?
+			) OR (
+				sender_id = ? AND status IN ? AND updated_at > ?
+			)`,
+				userID, domain.ClubManagerInvitationPending, now, *seenAt,
+				userID, resolved, *seenAt,
+			).
+			Count(&count).Error
+	}
+	return count, err
 }
 
 func (r *ClubManagerInvitationRepository) HasActivePending(clubID, recipientID int64, now time.Time) (bool, error) {

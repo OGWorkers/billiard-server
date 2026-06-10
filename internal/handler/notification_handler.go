@@ -25,7 +25,13 @@ func (h *NotificationHandler) List(c *gin.Context) {
 		return
 	}
 
-	items, err := h.service.ListByUser(userID)
+	var items any
+	var err error
+	if c.Query("scope") == "subscription_application" {
+		items, err = h.service.ListSubscriptionApplicationsByUser(userID)
+	} else {
+		items, err = h.service.ListByUser(userID)
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

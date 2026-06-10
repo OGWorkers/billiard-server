@@ -19,6 +19,8 @@ type CreateApplicationRequest struct {
 type ApplicationResponse struct {
 	ID           int64      `json:"id"`
 	TournamentID int64      `json:"tournamentId"`
+	TournamentTitle string  `json:"tournamentTitle,omitempty"`
+	TournamentSlug  string  `json:"tournamentSlug,omitempty"`
 	UserID       int64      `json:"userId"`
 	FirstName    string     `json:"firstName"`
 	LastName     string     `json:"lastName"`

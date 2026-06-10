@@ -74,7 +74,7 @@ func ToTournamentResponse(t *domain.Tournament) tournament.TournamentResponse {
 		Branch:            ToTournamentBranchDTO(t.Branch),
 		StartDate:         t.StartDate,
 		EndDate:           t.EndDate,
-		ParticipantsCount: len(t.Participants),
+		ParticipantsCount: tournamentParticipantsCount(t),
 		Status:            string(t.Status),
 		Players:           participants,
 	}
@@ -89,6 +89,13 @@ func ToTournamentPlayer(tp domain.TournamentParticipant) tournament.TournamentPa
 		PhotoURL:  tp.User.PhotoURL,
 		Seed:      tp.Seed,
 	}
+}
+
+func tournamentParticipantsCount(t *domain.Tournament) int {
+	if len(t.Participants) > 0 {
+		return len(t.Participants)
+	}
+	return t.ParticipantsCount
 }
 
 func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
@@ -109,7 +116,7 @@ func ToTournamentList(t *domain.Tournament) tournament.TournamentListResponse {
 		StartDate:         t.StartDate,
 		EndDate:           t.EndDate,
 		Status:            string(t.Status),
-		ParticipantsCount: len(t.Participants),
+		ParticipantsCount: tournamentParticipantsCount(t),
 	}
 }
 
@@ -262,9 +269,11 @@ func ToApplicationModel(req *tournament.CreateApplicationRequest, userID int64) 
 
 func ToApplicationResponse(app *domain.TournamentApplication) tournament.ApplicationResponse {
 	return tournament.ApplicationResponse{
-		ID:           app.ID,
-		TournamentID: app.TournamentID,
-		UserID:       app.UserID,
+		ID:              app.ID,
+		TournamentID:    app.TournamentID,
+		TournamentTitle: "",
+		TournamentSlug:  "",
+		UserID:          app.UserID,
 		FirstName:    app.FirstName,
 		LastName:     app.LastName,
 		MiddleName:   app.MiddleName,

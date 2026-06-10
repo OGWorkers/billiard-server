@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 	"strconv"
+	"strings"
 
 	"billiard-server/internal/dto/announcement"
 	"billiard-server/internal/net/httpx"
@@ -174,6 +175,14 @@ func parseAnnouncementListQuery(c *gin.Context) (announcement.ListQuery, bool) {
 	q.Page = page
 	q.Limit = limit
 
+	if idsRaw := strings.TrimSpace(c.Query("ids")); idsRaw != "" {
+		ids, ok := parseCommaSeparatedIDs(c, idsRaw)
+		if !ok {
+			return q, false
+		}
+		q.IDs = ids
+	}
+
 	sellerID, ok := httpx.ParseOptionalID(c, "sellerId")
 	if !ok {
 		return q, false
@@ -230,6 +239,28 @@ func parseAnnouncementListQuery(c *gin.Context) (announcement.ListQuery, bool) {
 	announcement.NormalizeListQueryCategory(&q)
 
 	return q, true
+}
+
+func parseCommaSeparatedIDs(c *gin.Context, raw string) ([]int64, bool) {
+	parts := strings.Split(raw, ",")
+	ids := make([]int64, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		id, err := strconv.ParseInt(part, 10, 64)
+		if err != nil || id <= 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "ids must be a comma-separated list of positive integers"})
+			return nil, false
+		}
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ids must contain at least one valid id"})
+		return nil, false
+	}
+	return ids, true
 }
 
 func parseOptionalFloat(c *gin.Context, key string) (*float64, bool) {

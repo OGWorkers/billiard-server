@@ -12,6 +12,7 @@ type ListQuery struct {
 
 	ClubID        *int64
 	ParticipantID *int64
+	ManagerID     *int64
 
 	Status *domain.TournamentStatus
 

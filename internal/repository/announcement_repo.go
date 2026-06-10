@@ -170,6 +170,10 @@ func (r *AnnouncementRepository) ReplaceImages(announcementID int64, urls []stri
 }
 
 func applyFilters(db *gorm.DB, q announcement.ListQuery) *gorm.DB {
+	if len(q.IDs) > 0 {
+		db = db.Where("id IN ?", q.IDs)
+	}
+
 	if q.SellerID != nil {
 		db = db.Where("seller_id = ?", *q.SellerID)
 	}

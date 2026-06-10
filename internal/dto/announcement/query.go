@@ -4,6 +4,9 @@ type ListQuery struct {
 	Page  int
 	Limit int
 
+	// IDs — batch-выборка по id (GET /announcements?ids=1,2,3).
+	IDs []int64
+
 	SellerID *int64
 
 	Category    *string

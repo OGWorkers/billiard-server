@@ -99,6 +99,12 @@ func parseTournamentListQuery(c *gin.Context) (tournament.ListQuery, bool) {
 	}
 	q.ParticipantID = participantID
 
+	managerID, ok := httpx.ParseOptionalID(c, "managerId")
+	if !ok {
+		return q, false
+	}
+	q.ManagerID = managerID
+
 	status, ok := parseTournamentStatus(c)
 	if !ok {
 		return q, false

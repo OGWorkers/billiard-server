@@ -22,6 +22,9 @@ type Tournament struct {
 	Status       TournamentStatus        `gorm:"index"`
 	Participants []TournamentParticipant `gorm:"foreignKey:TournamentID"`
 
+	// ParticipantsCount заполняется в list-запросах без Preload Participants.
+	ParticipantsCount int `gorm:"-"`
+
 	StartDate *time.Time
 	EndDate   *time.Time
 

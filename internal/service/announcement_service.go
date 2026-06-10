@@ -429,6 +429,17 @@ func normalizeCueCompositionOnCharacteristics(subcategory string, ch *announceme
 }
 
 func normalizePagination(q *announcement.ListQuery) {
+	if len(q.IDs) > 0 {
+		q.Page = 1
+		if q.Limit < len(q.IDs) {
+			q.Limit = len(q.IDs)
+		}
+		if q.Limit > 200 {
+			q.Limit = 200
+		}
+		return
+	}
+
 	if q.Page < 1 {
 		q.Page = 1
 	}

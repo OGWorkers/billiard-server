@@ -61,6 +61,46 @@ func (r *TournamentApplicationRepository) GetByUserID(userID int64) ([]domain.To
 	return apps, err
 }
 
+// TournamentApplicationWithTournament — заявка с полями турнира для списка «Мои заявки».
+type TournamentApplicationWithTournament struct {
+	domain.TournamentApplication
+	TournamentTitle string `gorm:"column:tournament_title"`
+	TournamentSlug  string `gorm:"column:tournament_slug"`
+}
+
+func (r *TournamentApplicationRepository) GetByUserIDWithTournament(userID int64) ([]TournamentApplicationWithTournament, error) {
+	var rows []TournamentApplicationWithTournament
+	err := r.db.
+		Table("tournament_applications").
+		Select("tournament_applications.*, tournaments.title AS tournament_title, tournaments.slug AS tournament_slug").
+		Joins("JOIN tournaments ON tournaments.id = tournament_applications.tournament_id").
+		Where("tournament_applications.user_id = ?", userID).
+		Order("tournament_applications.created_at DESC").
+		Scan(&rows).Error
+	return rows, err
+}
+
+type OrganizerUnreadRow struct {
+	TournamentID int64 `gorm:"column:tournament_id"`
+	UnreadCount  int64 `gorm:"column:unread_count"`
+}
+
+// CountOrganizerUnreadByManager — pending-заявки по турнирам менеджера, не просмотренные организатором.
+func (r *TournamentApplicationRepository) CountOrganizerUnreadByManager(userID int64) ([]OrganizerUnreadRow, error) {
+	var rows []OrganizerUnreadRow
+	err := r.db.Table("tournament_applications AS ta").
+		Select("ta.tournament_id, COUNT(*) AS unread_count").
+		Joins("INNER JOIN tournaments t ON t.id = ta.tournament_id").
+		Joins("INNER JOIN club_managers cm ON cm.club_id = t.club_id AND cm.user_id = ?", userID).
+		Joins("LEFT JOIN organizer_tournament_application_seen otas ON otas.user_id = ? AND otas.tournament_id = ta.tournament_id", userID).
+		Where("ta.status = ?", domain.ApplicationStatusPending).
+		Where("otas.seen_at IS NULL OR ta.created_at > otas.seen_at").
+		Group("ta.tournament_id").
+		Having("COUNT(*) > 0").
+		Scan(&rows).Error
+	return rows, err
+}
+
 func (r *TournamentApplicationRepository) GetByID(id int64) (*domain.TournamentApplication, error) {
 	var app domain.TournamentApplication
 	err := r.db.First(&app, id).Error
@@ -82,17 +122,39 @@ func (r *TournamentApplicationRepository) CountByTournamentAndUser(tournamentID,
 	return count, err
 }
 
-// CountRespondedApplicationsAfter — заявки пользователя со статусом approved/rejected,
-// обновлённые позже seenAt (для бейджа «Мои заявки»). При seenAt == nil считаются все такие заявки.
-func (r *TournamentApplicationRepository) CountRespondedApplicationsAfter(userID int64, seenAt *time.Time) (int64, error) {
-	q := r.db.Model(&domain.TournamentApplication{}).
-		Where("user_id = ?", userID).
-		Where("status IN ?", []string{string(domain.ApplicationStatusApproved), string(domain.ApplicationStatusRejected)})
-	if seenAt != nil {
-		q = q.Where("updated_at > ?", *seenAt)
+// CountMyApplicationsUnreadAfter — заявки пользователя на турниры для бейджа «Мои заявки»:
+// pending (новые/ожидающие) и решения (approved/rejected/cancelled) после просмотра.
+func (r *TournamentApplicationRepository) CountMyApplicationsUnreadAfter(userID int64, seenAt *time.Time) (int64, error) {
+	activeStatuses := []string{
+		string(domain.ApplicationStatusPending),
+		string(domain.ApplicationStatusApproved),
+		string(domain.ApplicationStatusRejected),
 	}
+	resolvedStatuses := []string{
+		string(domain.ApplicationStatusApproved),
+		string(domain.ApplicationStatusRejected),
+		string(domain.ApplicationStatusCancelled),
+	}
+
 	var count int64
-	err := q.Count(&count).Error
+	var err error
+	if seenAt == nil {
+		err = r.db.Model(&domain.TournamentApplication{}).
+			Where("user_id = ?", userID).
+			Where("status IN ?", activeStatuses).
+			Count(&count).Error
+	} else {
+		err = r.db.Model(&domain.TournamentApplication{}).
+			Where("user_id = ?", userID).
+			Where(
+				"(status = ? AND created_at > ?) OR (status IN ? AND updated_at > ?)",
+				domain.ApplicationStatusPending,
+				*seenAt,
+				resolvedStatuses,
+				*seenAt,
+			).
+			Count(&count).Error
+	}
 	return count, err
 }
 

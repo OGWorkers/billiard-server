@@ -22,6 +22,7 @@ type ApplicationUnreadService struct {
 	appRepo        *repository.TournamentApplicationRepository
 	tournamentRepo *repository.TournamentRepository
 	invRepo        *repository.ClubManagerInvitationRepository
+	notifRepo      *repository.NotificationRepository
 }
 
 func NewApplicationUnreadService(
@@ -29,12 +30,14 @@ func NewApplicationUnreadService(
 	appRepo *repository.TournamentApplicationRepository,
 	tournamentRepo *repository.TournamentRepository,
 	invRepo *repository.ClubManagerInvitationRepository,
+	notifRepo *repository.NotificationRepository,
 ) *ApplicationUnreadService {
 	return &ApplicationUnreadService{
 		unreadRepo:     unreadRepo,
 		appRepo:        appRepo,
 		tournamentRepo: tournamentRepo,
 		invRepo:        invRepo,
+		notifRepo:      notifRepo,
 	}
 }
 
@@ -44,41 +47,36 @@ func (s *ApplicationUnreadService) GetSummary(userID int64) (*user.ApplicationUn
 		return nil, err
 	}
 
-	myCount, err := s.appRepo.CountRespondedApplicationsAfter(userID, seenMy)
+	myTournamentCount, err := s.appRepo.CountMyApplicationsUnreadAfter(userID, seenMy)
 	if err != nil {
 		return nil, err
 	}
+	mySubscriptionCount, err := s.notifRepo.CountSubscriptionApplicationNotificationsAfter(userID, seenMy)
+	if err != nil {
+		return nil, err
+	}
+	myCount := myTournamentCount + mySubscriptionCount
 
 	seenInv, err := s.unreadRepo.GetManagerInvitationsSeenAt(userID)
 	if err != nil {
 		return nil, err
 	}
-	invCount, err := s.invRepo.CountUnreadIncomingPending(userID, seenInv, time.Now().UTC())
+	invCount, err := s.invRepo.CountManagerInvitationsUnreadAfter(userID, seenInv, time.Now().UTC())
 	if err != nil {
 		return nil, err
 	}
 
-	tournamentIDs, err := s.tournamentRepo.ListManagedTournamentIDs(userID)
+	organizerRows, err := s.appRepo.CountOrganizerUnreadByManager(userID)
 	if err != nil {
 		return nil, err
 	}
 
-	organizer := make([]user.OrganizerUnreadEntry, 0)
-	for _, tid := range tournamentIDs {
-		seenT, err := s.unreadRepo.GetOrganizerSeenAt(userID, tid)
-		if err != nil {
-			return nil, err
-		}
-		n, err := s.appRepo.CountPendingApplicationsCreatedAfter(tid, seenT)
-		if err != nil {
-			return nil, err
-		}
-		if n > 0 {
-			organizer = append(organizer, user.OrganizerUnreadEntry{
-				TournamentID: tid,
-				UnreadCount:  n,
-			})
-		}
+	organizer := make([]user.OrganizerUnreadEntry, 0, len(organizerRows))
+	for _, row := range organizerRows {
+		organizer = append(organizer, user.OrganizerUnreadEntry{
+			TournamentID: row.TournamentID,
+			UnreadCount:  row.UnreadCount,
+		})
 	}
 
 	return &user.ApplicationUnreadSummaryResponse{

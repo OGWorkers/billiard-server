@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"time"
+
 	"billiard-server/internal/domain"
 
 	"gorm.io/gorm"
@@ -32,6 +34,16 @@ func (r *NotificationRepository) ListByUser(userID int64) ([]domain.Notification
 	return items, err
 }
 
+func (r *NotificationRepository) ListSubscriptionApplicationsByUser(userID int64) ([]domain.Notification, error) {
+	var items []domain.Notification
+	err := r.db.
+		Where("user_id = ?", userID).
+		Where("title IN ?", domain.SubscriptionApplicationNotificationTitles).
+		Order("created_at DESC, id DESC").
+		Find(&items).Error
+	return items, err
+}
+
 func (r *NotificationRepository) MarkAsRead(id int64) error {
 	return r.db.Model(&domain.Notification{}).Where("id = ?", id).Update("is_read", true).Error
 }
@@ -47,4 +59,17 @@ func (r *NotificationRepository) GetByID(id int64) (*domain.Notification, error)
 		return nil, err
 	}
 	return &item, nil
+}
+
+// CountSubscriptionApplicationNotificationsAfter — уведомления по заявке на подписку для бейджа «Мои заявки».
+func (r *NotificationRepository) CountSubscriptionApplicationNotificationsAfter(userID int64, seenAt *time.Time) (int64, error) {
+	q := r.db.Model(&domain.Notification{}).
+		Where("user_id = ?", userID).
+		Where("title IN ?", domain.SubscriptionApplicationNotificationTitles)
+	if seenAt != nil {
+		q = q.Where("created_at > ?", *seenAt)
+	}
+	var count int64
+	err := q.Count(&count).Error
+	return count, err
 }

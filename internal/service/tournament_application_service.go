@@ -93,14 +93,17 @@ func (s *TournamentApplicationService) GetByTournament(tournamentID, userID int6
 }
 
 func (s *TournamentApplicationService) GetMy(userID int64) ([]tournament.ApplicationResponse, error) {
-	apps, err := s.appRepo.GetByUserID(userID)
+	rows, err := s.appRepo.GetByUserIDWithTournament(userID)
 	if err != nil {
 		return nil, err
 	}
 
-	result := make([]tournament.ApplicationResponse, 0, len(apps))
-	for i := range apps {
-		result = append(result, mapper.ToApplicationResponse(&apps[i]))
+	result := make([]tournament.ApplicationResponse, 0, len(rows))
+	for i := range rows {
+		res := mapper.ToApplicationResponse(&rows[i].TournamentApplication)
+		res.TournamentTitle = rows[i].TournamentTitle
+		res.TournamentSlug = rows[i].TournamentSlug
+		result = append(result, res)
 	}
 
 	return result, nil

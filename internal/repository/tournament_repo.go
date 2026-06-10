@@ -40,6 +40,10 @@ func applyTournamentFilters(db *gorm.DB, q tournament.ListQuery) *gorm.DB {
 		db = db.Scopes(scopes.ByParticipant(*q.ParticipantID))
 	}
 
+	if q.ManagerID != nil {
+		db = db.Joins("JOIN club_managers cm ON cm.club_id = tournaments.club_id AND cm.user_id = ?", *q.ManagerID)
+	}
+
 	if q.Status != nil {
 		db = db.Where("tournaments.status = ?", *q.Status)
 	}
@@ -90,7 +94,6 @@ func (r *TournamentRepository) GetAll(q tournament.ListQuery) ([]domain.Tourname
 	err := applyTournamentFilters(r.db, q).
 		Preload("Club").
 		Preload("Branch").
-		Preload("Participants").
 		Order(buildTournamentOrder(q)).
 		Offset(offset).
 		Limit(q.Limit).
@@ -100,7 +103,49 @@ func (r *TournamentRepository) GetAll(q tournament.ListQuery) ([]domain.Tourname
 		return nil, 0, err
 	}
 
+	if len(tournaments) > 0 {
+		ids := make([]int64, len(tournaments))
+		for i := range tournaments {
+			ids[i] = tournaments[i].ID
+		}
+		counts, err := r.CountParticipantsByTournamentIDs(ids)
+		if err != nil {
+			return nil, 0, err
+		}
+		for i := range tournaments {
+			tournaments[i].ParticipantsCount = counts[tournaments[i].ID]
+		}
+	}
+
 	return tournaments, total, nil
+}
+
+func (r *TournamentRepository) CountParticipantsByTournamentIDs(ids []int64) (map[int64]int, error) {
+	result := make(map[int64]int, len(ids))
+	if len(ids) == 0 {
+		return result, nil
+	}
+
+	type countRow struct {
+		TournamentID int64
+		Count        int64
+	}
+
+	var rows []countRow
+	err := r.db.Model(&domain.TournamentParticipant{}).
+		Select("tournament_id, COUNT(*) AS count").
+		Where("tournament_id IN ?", ids).
+		Group("tournament_id").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+
+	for _, row := range rows {
+		result[row.TournamentID] = int(row.Count)
+	}
+
+	return result, nil
 }
 
 func participantsBySeed(db *gorm.DB) *gorm.DB {
