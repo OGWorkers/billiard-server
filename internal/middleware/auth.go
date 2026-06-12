@@ -16,7 +16,7 @@ func AuthMiddleware(jwtManager *jwt.Manager) gin.HandlerFunc {
 		authHeader := c.GetHeader("Authorization")
 
 		if authHeader == "" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing token"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Отсутствует токен авторизации"})
 			return
 		}
 
@@ -24,7 +24,7 @@ func AuthMiddleware(jwtManager *jwt.Manager) gin.HandlerFunc {
 
 		claims, err := jwtManager.Parse(tokenStr)
 		if err != nil || claims.Type != "access" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Сессия истекла. Войдите снова."})
 			return
 		}
 
@@ -40,7 +40,7 @@ func AdminOnly() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		role, _ := c.Get("role")
 		if role != string(domain.RoleAdmin) {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "Недостаточно прав для выполнения этого действия"})
 			return
 		}
 		c.Next()
@@ -56,7 +56,7 @@ func RequireAbility(ability abilities.Ability) gin.HandlerFunc {
 		userTypeStr, _ := userType.(string)
 
 		if !abilities.Can(domain.UserType(userTypeStr), domain.UserRole(roleStr), ability) {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "Недостаточно прав для выполнения этого действия"})
 			return
 		}
 

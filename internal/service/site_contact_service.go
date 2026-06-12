@@ -77,7 +77,7 @@ func (s *SiteContactService) Update(req site_contact.UpdateSiteContactRequest) (
 	}
 
 	if len(updates) == 0 {
-		return site_contact.SiteContactResponse{}, httpx.ErrBadRequest("nothing to update")
+		return site_contact.SiteContactResponse{}, httpx.ErrBadRequest("Нет данных для обновления")
 	}
 
 	if err := s.repo.Update(updates); err != nil {
@@ -118,7 +118,7 @@ func validateHTTPSURL(field string) stringValidator {
 
 		parsed, err := url.Parse(*value)
 		if err != nil || parsed.Scheme != "https" || parsed.Host == "" {
-			return httpx.ErrBadRequest(field + " must be a valid https URL")
+			return httpx.ErrBadRequest(field + " должен быть корректным https-адресом")
 		}
 
 		return nil
@@ -131,7 +131,7 @@ func validateEmail(value *string) error {
 	}
 
 	if _, err := mail.ParseAddress(*value); err != nil {
-		return httpx.ErrBadRequest("email must be a valid email address")
+		return httpx.ErrBadRequest("Укажите корректный email")
 	}
 
 	return nil
@@ -143,7 +143,7 @@ func validatePhone(value *string) error {
 	}
 
 	if utf8.RuneCountInString(*value) > 32 {
-		return httpx.ErrBadRequest("phone must be at most 32 characters")
+		return httpx.ErrBadRequest("Телефон должен содержать не более 32 символов")
 	}
 
 	return nil
@@ -157,7 +157,7 @@ func validateINN(value *string) error {
 	}
 
 	if !digitsOnly.MatchString(*value) || (len(*value) != 10 && len(*value) != 12) {
-		return httpx.ErrBadRequest("inn must be 10 or 12 digits")
+		return httpx.ErrBadRequest("ИНН должен содержать 10 или 12 цифр")
 	}
 
 	return nil
@@ -169,7 +169,7 @@ func validateKPP(value *string) error {
 	}
 
 	if !digitsOnly.MatchString(*value) || len(*value) != 9 {
-		return httpx.ErrBadRequest("kpp must be 9 digits")
+		return httpx.ErrBadRequest("КПП должен содержать 9 цифр")
 	}
 
 	return nil
@@ -181,7 +181,7 @@ func validateOGRN(value *string) error {
 	}
 
 	if !digitsOnly.MatchString(*value) || (len(*value) != 13 && len(*value) != 15) {
-		return httpx.ErrBadRequest("ogrn must be 13 or 15 digits")
+		return httpx.ErrBadRequest("ОГРН должен содержать 13 или 15 цифр")
 	}
 
 	return nil
@@ -193,7 +193,7 @@ func validateBIK(value *string) error {
 	}
 
 	if !digitsOnly.MatchString(*value) || len(*value) != 9 {
-		return httpx.ErrBadRequest("bik must be 9 digits")
+		return httpx.ErrBadRequest("БИК должен содержать 9 цифр")
 	}
 
 	return nil
@@ -205,7 +205,7 @@ func validateBankAccount(value *string) error {
 	}
 
 	if !digitsOnly.MatchString(*value) || len(*value) != 20 {
-		return httpx.ErrBadRequest("account must be 20 digits")
+		return httpx.ErrBadRequest("Расчётный счёт должен содержать 20 цифр")
 	}
 
 	return nil

@@ -218,7 +218,7 @@ func (s *UserService) SubmitApplication(userID int64, req user.ApplicationReques
 	}
 
 	if u.Type != domain.UserTypePhysical {
-		return nil, errors.New("only physical users can apply")
+		return nil, errors.New("Подать заявку могут только физические лица")
 	}
 
 	hasActive, err := s.appRepo.HasActiveApplicationByUser(userID)
@@ -226,7 +226,7 @@ func (s *UserService) SubmitApplication(userID int64, req user.ApplicationReques
 		return nil, err
 	}
 	if hasActive {
-		return nil, errors.New("pending application already exists")
+		return nil, errors.New("У вас уже есть заявка на рассмотрении")
 	}
 
 	emailTrim := strings.TrimSpace(req.Email)
@@ -315,7 +315,7 @@ func (s *UserService) CancelMyJuridicalApplication(userID int64) error {
 	err := s.appRepo.CancelPendingApplicationForUser(userID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return httpx.ErrBadRequest("no pending application")
+			return httpx.ErrBadRequest("Нет заявки на рассмотрении")
 		}
 		return err
 	}

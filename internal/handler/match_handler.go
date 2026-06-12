@@ -21,7 +21,7 @@ func (h *MatchHandler) UpdateScores(c *gin.Context) {
 	var req match.UpdateMatchRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 

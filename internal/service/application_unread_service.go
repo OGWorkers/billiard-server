@@ -96,7 +96,7 @@ func (s *ApplicationUnreadService) MarkSeen(userID int64, req *user.MarkApplicat
 
 	case applicationUnreadScopeTournamentApplications:
 		if req.TournamentID == nil {
-			return httpx.ErrBadRequest("tournamentId is required for tournament_applications scope")
+			return httpx.ErrBadRequest("Для области tournament_applications требуется tournamentId")
 		}
 		tour, err := s.tournamentRepo.GetByID(*req.TournamentID)
 		if err != nil {
@@ -111,6 +111,6 @@ func (s *ApplicationUnreadService) MarkSeen(userID int64, req *user.MarkApplicat
 		return s.unreadRepo.UpsertOrganizerSeen(userID, *req.TournamentID, time.Now().UTC())
 
 	default:
-		return httpx.ErrBadRequest("scope must be my_applications, manager_invitations or tournament_applications")
+		return httpx.ErrBadRequest("scope должен быть: my_applications, manager_invitations или tournament_applications")
 	}
 }

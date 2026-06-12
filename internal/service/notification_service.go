@@ -1,9 +1,8 @@
 package service
 
 import (
-	"errors"
-
 	"billiard-server/internal/domain"
+	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/repository"
 )
 
@@ -29,7 +28,7 @@ func (s *NotificationService) MarkAsRead(userID, id int64) error {
 		return err
 	}
 	if item.UserID != userID {
-		return errors.New("forbidden")
+		return httpx.ErrForbidden()
 	}
 	return s.repo.MarkAsRead(id)
 }

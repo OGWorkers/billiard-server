@@ -54,7 +54,7 @@ func (h *AdminHandler) Login(c *gin.Context) {
 		Password string `json:"password"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
@@ -69,7 +69,7 @@ func (h *AdminHandler) Login(c *gin.Context) {
 func (h *AdminHandler) UpdateRequestStatus(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Некорректный идентификатор"})
 		return
 	}
 
@@ -78,12 +78,12 @@ func (h *AdminHandler) UpdateRequestStatus(c *gin.Context) {
 		Comment string `json:"comment"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
 	if body.Action == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "action is required"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Укажите действие"})
 		return
 	}
 

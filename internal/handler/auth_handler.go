@@ -54,7 +54,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	var req auth_dto.RegisterRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
@@ -71,7 +71,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	var req auth_dto.LoginRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
@@ -92,7 +92,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 func (h *AuthHandler) Refresh(c *gin.Context) {
 	refreshToken, err := c.Cookie("refresh_token")
 	if err != nil || refreshToken == "" {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "missing refresh token"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Отсутствует токен обновления сессии"})
 		return
 	}
 
@@ -114,7 +114,7 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 	var req auth_dto.ChangePasswordRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 

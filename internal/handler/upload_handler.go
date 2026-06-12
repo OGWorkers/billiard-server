@@ -22,7 +22,7 @@ func (h *UploadHandler) UploadImage(c *gin.Context) {
 
 	fh, err := c.FormFile("file")
 	if err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest("file is required"))
+		httpx.HandleError(c, httpx.ErrBadRequest("Необходимо загрузить файл"))
 		return
 	}
 

@@ -32,7 +32,7 @@ func (h *UserHandler) GetByID(c *gin.Context) {
 
 	res, err := h.service.GetByID(id)
 	if err != nil {
-		c.JSON(404, gin.H{"error": "user not found"})
+		c.JSON(404, gin.H{"error": "Пользователь не найден"})
 		return
 	}
 
@@ -47,7 +47,7 @@ func (h *UserHandler) GetMySettings(c *gin.Context) {
 
 	res, err := h.service.GetMySettings(userID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Пользователь не найден"})
 		return
 	}
 
@@ -58,7 +58,7 @@ func (h *UserHandler) UpdateSettings(c *gin.Context) {
 	var req user_settings.UserSettingsUpdateRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
@@ -69,7 +69,7 @@ func (h *UserHandler) UpdateSettings(c *gin.Context) {
 
 	res, err := h.service.UpdateSettings(userID, req)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Пользователь не найден"})
 		return
 	}
 
@@ -80,7 +80,7 @@ func (h *UserHandler) Update(c *gin.Context) {
 	var req user.UserUpdateRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
@@ -91,7 +91,7 @@ func (h *UserHandler) Update(c *gin.Context) {
 
 	res, err := h.service.Update(userID, req)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Пользователь не найден"})
 		return
 	}
 
@@ -106,7 +106,7 @@ func (h *UserHandler) Me(c *gin.Context) {
 
 	res, err := h.service.GetByID(userID)
 	if err != nil {
-		c.JSON(404, gin.H{"error": "user not found"})
+		c.JSON(404, gin.H{"error": "Пользователь не найден"})
 		return
 	}
 
@@ -117,7 +117,7 @@ func (h *UserHandler) SubmitApplication(c *gin.Context) {
 	var req user.ApplicationRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
@@ -243,7 +243,7 @@ func (h *UserHandler) MarkApplicationUnreadSeen(c *gin.Context) {
 
 	var req user.MarkApplicationSeenRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 

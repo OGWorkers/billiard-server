@@ -23,7 +23,7 @@ func (h *SponsorHandler) Create(c *gin.Context) {
 	var req sponsor.CreateSponsorRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 
@@ -71,7 +71,7 @@ func (h *SponsorHandler) Update(c *gin.Context) {
 
 	var req sponsor.UpdateSponsorRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 

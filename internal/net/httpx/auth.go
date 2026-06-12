@@ -23,7 +23,7 @@ func GetUserID(c *gin.Context) (int64, bool) {
 func RequireUserID(c *gin.Context) (int64, bool) {
 	userID, ok := GetUserID(c)
 	if !ok {
-		c.JSON(401, gin.H{"error": "unauthorized"})
+		c.JSON(401, gin.H{"error": "Требуется авторизация"})
 		return 0, false
 	}
 

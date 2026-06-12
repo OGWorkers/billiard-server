@@ -29,7 +29,7 @@ func (h *ClubManagerInvitationHandler) Create(c *gin.Context) {
 	}
 	var body club.CreateManagerInvitationBody
 	if err := c.ShouldBindJSON(&body); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 	res, err := h.service.Create(clubID, senderID, body.UserID)
@@ -51,7 +51,7 @@ func (h *ClubManagerInvitationHandler) Respond(c *gin.Context) {
 	}
 	var body club.RespondManagerInvitationBody
 	if err := c.ShouldBindJSON(&body); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 	var st domain.ClubManagerInvitationStatus
@@ -63,7 +63,7 @@ func (h *ClubManagerInvitationHandler) Respond(c *gin.Context) {
 	case "rejected":
 		st = domain.ClubManagerInvitationRejected
 	default:
-		c.JSON(http.StatusBadRequest, gin.H{"error": "status must be approved or rejected"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Статус должен быть approved или rejected"})
 		return
 	}
 	if err := h.service.Respond(invitationID, actingUserID, st); err != nil {

@@ -54,11 +54,12 @@ func (h *NotificationHandler) MarkAsRead(c *gin.Context) {
 	err := h.service.MarkAsRead(userID, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "notification not found"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "Уведомление не найдено"})
 			return
 		}
-		if err.Error() == "forbidden" {
-			c.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+		var appErr *httpx.AppError
+		if errors.As(err, &appErr) {
+			httpx.HandleError(c, err)
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

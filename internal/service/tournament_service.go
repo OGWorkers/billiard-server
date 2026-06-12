@@ -60,11 +60,11 @@ func (s *TournamentService) CreateTournament(
 ) (*tournament.TournamentResponse, error) {
 	req.BilliardType = normalizeTournamentTextValue(req.BilliardType)
 	if !domain.IsValidBilliardType(req.BilliardType) {
-		return nil, httpx.ErrBadRequest("billiardType must be one of: russian_pyramid, heyball")
+		return nil, httpx.ErrBadRequest("Тип бильярда должен быть: russian_pyramid или heyball")
 	}
 	req.Scale = normalizeTournamentTextValue(req.Scale)
 	if !domain.IsValidTournamentScale(req.Scale) {
-		return nil, httpx.ErrBadRequest("scale must be one of: open, city, regional, national")
+		return nil, httpx.ErrBadRequest("Масштаб турнира должен быть: open, city, regional или national")
 	}
 
 	club, err := s.clubRepo.GetByID(req.ClubID)
@@ -206,7 +206,7 @@ func (s *TournamentService) Update(
 	}
 
 	if tour.Status != domain.TournamentStatusUpcoming {
-		return nil, errors.New("tournament cannot be updated")
+		return nil, errors.New("Турнир нельзя изменить")
 	}
 
 	updates := map[string]interface{}{}
@@ -221,14 +221,14 @@ func (s *TournamentService) Update(
 	if req.BilliardType != nil {
 		v := normalizeTournamentTextValue(*req.BilliardType)
 		if !domain.IsValidBilliardType(v) {
-			return nil, httpx.ErrBadRequest("billiardType must be one of: russian_pyramid, heyball")
+			return nil, httpx.ErrBadRequest("Тип бильярда должен быть: russian_pyramid или heyball")
 		}
 		updates["billiard_type"] = v
 	}
 	if req.Scale != nil {
 		v := normalizeTournamentTextValue(*req.Scale)
 		if !domain.IsValidTournamentScale(v) {
-			return nil, httpx.ErrBadRequest("scale must be one of: open, city, regional, national")
+			return nil, httpx.ErrBadRequest("Масштаб турнира должен быть: open, city, regional или national")
 		}
 		updates["scale"] = v
 	}
@@ -308,7 +308,7 @@ func (s *TournamentService) Update(
 	}
 
 	if (len(updates) + len(bracketUpdates)) == 0 {
-		return nil, errors.New("nothing to update")
+		return nil, errors.New("Нет данных для обновления")
 	}
 
 	if len(updates) != 0 {
@@ -362,7 +362,7 @@ func (s *TournamentService) RegisterUser(tournamentID, userID int64) error {
 	}
 
 	if tour.Status != domain.TournamentStatusUpcoming {
-		return errors.New("tournament registration is closed")
+		return errors.New("Регистрация на турнир закрыта")
 	}
 
 	var count int64
@@ -372,7 +372,7 @@ func (s *TournamentService) RegisterUser(tournamentID, userID int64) error {
 	}
 
 	if count > 0 {
-		return errors.New("already registered")
+		return errors.New("Вы уже зарегистрированы на этот турнир")
 	}
 
 	if err := s.repo.AddPlayer(tournamentID, userID); err != nil {
@@ -395,7 +395,7 @@ func (s *TournamentService) UnRegisterUser(tournamentID, userID int64) error {
 	}
 
 	if tour.Status == domain.TournamentStatusFinished {
-		return errors.New("tournament is finished")
+		return errors.New("Турнир завершён")
 	}
 
 	var count int64
@@ -405,7 +405,7 @@ func (s *TournamentService) UnRegisterUser(tournamentID, userID int64) error {
 	}
 
 	if count == 0 {
-		return errors.New("user is not registered")
+		return errors.New("Вы не зарегистрированы на этот турнир")
 	}
 
 	if err := s.repo.RemovePlayer(tournamentID, userID); err != nil {
@@ -434,7 +434,7 @@ func (s *TournamentService) UpdateParticipantSeeds(tournamentID, userID int64, o
 	}
 
 	if tour.Status == domain.TournamentStatusFinished {
-		return errors.New("tournament is finished")
+		return errors.New("Турнир завершён")
 	}
 
 	participants, err := s.repo.GetParticipants(tournamentID)
@@ -457,7 +457,7 @@ func (s *TournamentService) UpdateParticipantSeeds(tournamentID, userID int64, o
 
 func validateParticipantOrder(order []int64, participants []domain.TournamentParticipant) error {
 	if len(order) != len(participants) {
-		return httpx.ErrBadRequest("order must contain all participants exactly once")
+		return httpx.ErrBadRequest("Порядок должен содержать всех участников ровно один раз")
 	}
 
 	known := make(map[int64]bool, len(participants))
@@ -468,10 +468,10 @@ func validateParticipantOrder(order []int64, participants []domain.TournamentPar
 	seen := make(map[int64]bool, len(order))
 	for _, uid := range order {
 		if !known[uid] {
-			return httpx.ErrBadRequest("order contains unknown participant")
+			return httpx.ErrBadRequest("Порядок содержит неизвестного участника")
 		}
 		if seen[uid] {
-			return httpx.ErrBadRequest("order contains duplicate participant")
+			return httpx.ErrBadRequest("Порядок содержит дубликат участника")
 		}
 		seen[uid] = true
 	}
@@ -490,7 +490,7 @@ func (s *TournamentService) StartTournament(tournamentID, userID int64) error {
 	}
 
 	if tour.Status != domain.TournamentStatusUpcoming {
-		return errors.New("tournament cannot be started")
+		return errors.New("Турнир нельзя запустить")
 	}
 
 	bracket, err := s.repo.GetBracketByTournamentID(tournamentID)
@@ -503,7 +503,7 @@ func (s *TournamentService) StartTournament(tournamentID, userID int64) error {
 		return err
 	}
 	if len(matches) == 0 {
-		return errors.New("generate the bracket before starting the tournament")
+		return errors.New("Сгенерируйте сетку перед запуском турнира")
 	}
 
 	if err := s.repo.LockBracket(bracket.ID); err != nil {
@@ -530,7 +530,7 @@ func (s *TournamentService) FinishTournament(tournamentID, userID int64) (*tourn
 	}
 
 	if tour.Status != domain.TournamentStatusOngoing {
-		return nil, errors.New("tournament cannot be finished")
+		return nil, errors.New("Турнир нельзя завершить")
 	}
 
 	bracket := tour.Bracket
@@ -562,7 +562,7 @@ func (s *TournamentService) FinishTournament(tournamentID, userID int64) (*tourn
 func (s *TournamentService) getTournamentByID(tournamentID int64) (*domain.Tournament, error) {
 	tour, err := s.repo.GetByID(tournamentID)
 	if err != nil {
-		return nil, errors.New("tournament not found")
+		return nil, errors.New("Турнир не найден")
 	}
 	return tour, nil
 }
@@ -600,7 +600,7 @@ func (s *TournamentService) PreviewBracket(
 	}
 
 	if tour.Status != domain.TournamentStatusUpcoming {
-		return tournament.BracketResponse{}, nil, httpx.ErrBadRequest("bracket can be generated only before the tournament starts")
+		return tournament.BracketResponse{}, nil, httpx.ErrBadRequest("Сетку можно сгенерировать только до начала турнира")
 	}
 
 	participants, err := s.repo.GetParticipants(tournamentID)
@@ -609,7 +609,7 @@ func (s *TournamentService) PreviewBracket(
 	}
 
 	if len(participants) < 2 {
-		return tournament.BracketResponse{}, nil, httpx.ErrBadRequest("need at least 2 participants")
+		return tournament.BracketResponse{}, nil, httpx.ErrBadRequest("необходимо как минимум 2 участника")
 	}
 
 	size := nextPowerOfTwo(len(participants))
@@ -622,7 +622,7 @@ func (s *TournamentService) PreviewBracket(
 		slots = explicitSlots
 	} else {
 		if !IsValidSeedVariant(variant) {
-			return tournament.BracketResponse{}, nil, httpx.ErrBadRequest("variant must be one of: strength, random, split")
+			return tournament.BracketResponse{}, nil, httpx.ErrBadRequest("Вариант должен быть: strength, random или split")
 		}
 		slots = ComputeSlots(participants, SeedVariant(variant), size)
 	}
@@ -647,12 +647,12 @@ func (s *TournamentService) SaveBracket(tournamentID, userID int64, slots []int6
 	}
 
 	if tour.Status != domain.TournamentStatusUpcoming {
-		return httpx.ErrBadRequest("bracket can be generated only before the tournament starts")
+		return httpx.ErrBadRequest("Сетку можно сгенерировать только до начала турнира")
 	}
 
 	bracket := tour.Bracket
 	if bracket.IsLocked {
-		return errors.New("bracket is locked")
+		return errors.New("Сетка заблокирована")
 	}
 
 	participants, err := s.repo.GetParticipants(tournamentID)
@@ -666,7 +666,7 @@ func (s *TournamentService) SaveBracket(tournamentID, userID int64, slots []int6
 
 	matches := s.bracketBuilder.BuildFromSlots(slots, bracket)
 	if len(matches) == 0 {
-		return httpx.ErrBadRequest("nothing to build")
+		return httpx.ErrBadRequest("Нет данных для построения сетки")
 	}
 
 	if err := s.matchRepo.DeleteByBracketID(bracket.ID); err != nil {
@@ -689,7 +689,7 @@ func (s *TournamentService) SaveBracket(tournamentID, userID int64, slots []int6
 
 func validateSlots(slots []int64, participants []domain.TournamentParticipant, size int) error {
 	if len(slots) != size {
-		return httpx.ErrBadRequest("slots length must match the bracket size")
+		return httpx.ErrBadRequest("Количество слотов должно соответствовать размеру сетки")
 	}
 
 	known := make(map[int64]bool, len(participants))
@@ -705,21 +705,21 @@ func validateSlots(slots []int64, participants []domain.TournamentParticipant, s
 		}
 		nonZero++
 		if !known[uid] {
-			return httpx.ErrBadRequest("slots contain unknown participant")
+			return httpx.ErrBadRequest("Слоты содержат неизвестного участника")
 		}
 		if seen[uid] {
-			return httpx.ErrBadRequest("slots contain duplicate participant")
+			return httpx.ErrBadRequest("Слоты содержат дубликат участника")
 		}
 		seen[uid] = true
 	}
 
 	if nonZero != len(participants) {
-		return httpx.ErrBadRequest("slots must contain every participant exactly once")
+		return httpx.ErrBadRequest("Слоты должны содержать каждого участника ровно один раз")
 	}
 
 	for i := 0; i+1 < len(slots); i += 2 {
 		if slots[i] == 0 && slots[i+1] == 0 {
-			return httpx.ErrBadRequest("a match cannot have two byes")
+			return httpx.ErrBadRequest("В матче не может быть двух пропусков")
 		}
 	}
 

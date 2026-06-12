@@ -22,7 +22,7 @@ func (h *ClubHandler) Create(c *gin.Context) {
 	var t club.CreateClubRequest
 
 	if err := c.ShouldBindJSON(&t); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
@@ -98,7 +98,7 @@ func (h *ClubHandler) GetByID(c *gin.Context) {
 		res, err = h.service.GetByID(id)
 	}
 	if err != nil {
-		c.JSON(404, gin.H{"error": "club not found"})
+		c.JSON(404, gin.H{"error": "Клуб не найден"})
 		return
 	}
 
@@ -118,7 +118,7 @@ func (h *ClubHandler) Update(c *gin.Context) {
 
 	var req club.UpdateClubRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(400, gin.H{"error": err.Error()})
+		c.JSON(400, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
@@ -170,7 +170,7 @@ func (h *ClubHandler) CreateBranch(c *gin.Context) {
 	}
 	var req club.CreateBranchRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 	userID, ok := httpx.RequireUserID(c)
@@ -192,7 +192,7 @@ func (h *ClubHandler) UpdateBranch(c *gin.Context) {
 	}
 	var req club.UpdateBranchRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 	userID, ok := httpx.RequireUserID(c)

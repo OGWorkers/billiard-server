@@ -26,7 +26,7 @@ func (h *TournamentApplicationHandler) Create(c *gin.Context) {
 
 	var req tournament.CreateApplicationRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 
@@ -106,7 +106,7 @@ func (h *TournamentApplicationHandler) UpdateStatus(c *gin.Context) {
 
 	var req tournament.UpdateApplicationStatusRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 

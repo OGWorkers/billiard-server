@@ -41,7 +41,7 @@ func (h *SiteContactHandler) GetAdmin(c *gin.Context) {
 func (h *SiteContactHandler) Update(c *gin.Context) {
 	var req site_contact.UpdateSiteContactRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 

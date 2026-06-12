@@ -163,7 +163,7 @@ func (s *AnnouncementService) Update(id, userID int64, req announcement.UpdateAn
 	if req.PriceType != nil {
 		pt := domain.PriceType(*req.PriceType)
 		if !domain.IsValidPriceType(pt) {
-			return nil, httpx.ErrBadRequest("invalid priceType")
+			return nil, httpx.ErrBadRequest("Недопустимый тип цены")
 		}
 		updates["price_type"] = pt
 	}
@@ -173,7 +173,7 @@ func (s *AnnouncementService) Update(id, userID int64, req announcement.UpdateAn
 	if req.Category != nil {
 		cat := domain.AnnouncementCategory(*req.Category)
 		if !domain.IsValidAnnouncementCategory(cat) {
-			return nil, httpx.ErrBadRequest("invalid category")
+			return nil, httpx.ErrBadRequest("Недопустимая категория")
 		}
 		updates["category"] = cat
 	}
@@ -203,7 +203,7 @@ func (s *AnnouncementService) Update(id, userID int64, req announcement.UpdateAn
 	if req.Condition != nil {
 		cond := domain.AnnouncementCondition(*req.Condition)
 		if !domain.IsValidAnnouncementCondition(cond) {
-			return nil, httpx.ErrBadRequest("invalid condition")
+			return nil, httpx.ErrBadRequest("Недопустимое состояние")
 		}
 		updates["condition"] = cond
 	}
@@ -218,7 +218,7 @@ func (s *AnnouncementService) Update(id, userID int64, req announcement.UpdateAn
 			subcategory = *req.Subcategory
 		}
 		if !domain.IsValidSubcategory(category, subcategory) {
-			return nil, httpx.ErrBadRequest("invalid subcategory for category")
+			return nil, httpx.ErrBadRequest("Недопустимая подкатегория для выбранной категории")
 		}
 	}
 
@@ -248,7 +248,7 @@ func (s *AnnouncementService) Update(id, userID int64, req announcement.UpdateAn
 	mapper.ApplyCharacteristicsUpdates(updates, req.Characteristics)
 
 	if len(updates) == 0 && req.Images == nil {
-		return nil, httpx.ErrBadRequest("nothing to update")
+		return nil, httpx.ErrBadRequest("Нет данных для обновления")
 	}
 
 	if len(updates) > 0 {
@@ -279,7 +279,7 @@ func (s *AnnouncementService) UpdateStatus(id, userID int64, status string) erro
 
 	st := domain.AnnouncementStatus(status)
 	if !domain.IsValidAnnouncementStatus(st) {
-		return httpx.ErrBadRequest("invalid status")
+		return httpx.ErrBadRequest("Недопустимый статус")
 	}
 
 	return s.repo.UpdateStatus(id, st)
@@ -301,30 +301,30 @@ func (s *AnnouncementService) Delete(id, userID int64) error {
 func validateCreate(req *announcement.CreateAnnouncementRequest) error {
 	priceType := domain.PriceType(req.PriceType)
 	if !domain.IsValidPriceType(priceType) {
-		return httpx.ErrBadRequest("invalid priceType")
+		return httpx.ErrBadRequest("Недопустимый тип цены")
 	}
 
 	if priceType != domain.PriceTypeNegotiable {
 		if req.Price <= 0 {
-			return httpx.ErrBadRequest("price is required")
+			return httpx.ErrBadRequest("Укажите цену")
 		}
 		if req.Currency == "" {
-			return httpx.ErrBadRequest("currency is required")
+			return httpx.ErrBadRequest("Укажите валюту")
 		}
 	}
 
 	category := domain.AnnouncementCategory(req.Category)
 	if !domain.IsValidAnnouncementCategory(category) {
-		return httpx.ErrBadRequest("invalid category")
+		return httpx.ErrBadRequest("Недопустимая категория")
 	}
 
 	if !domain.IsValidSubcategory(category, req.Subcategory) {
-		return httpx.ErrBadRequest("invalid subcategory for category")
+		return httpx.ErrBadRequest("Недопустимая подкатегория для выбранной категории")
 	}
 
 	if category == domain.AnnouncementCategoryEquipment {
 		if !domain.IsValidAnnouncementCondition(domain.AnnouncementCondition(req.Condition)) {
-			return httpx.ErrBadRequest("invalid condition")
+			return httpx.ErrBadRequest("Недопустимое состояние")
 		}
 	}
 
@@ -343,7 +343,7 @@ func ensureConditionForCreate(req *announcement.CreateAnnouncementRequest) {
 
 func validateAnnouncementImages(urls []string) error {
 	if len(urls) > 5 {
-		return httpx.ErrBadRequest("at most 5 images allowed")
+		return httpx.ErrBadRequest("Можно загрузить не более 5 изображений")
 	}
 	return nil
 }
@@ -352,11 +352,11 @@ func validateUpdateDescriptionAndImages(req *announcement.UpdateAnnouncementRequ
 	if req.Description != nil {
 		t := strings.TrimSpace(*req.Description)
 		if len(t) < 10 || len(t) > 5000 {
-			return httpx.ErrBadRequest("description must be 10–5000 characters")
+			return httpx.ErrBadRequest("Описание должно содержать от 10 до 5000 символов")
 		}
 	}
 	if req.Images != nil && len(req.Images) > 5 {
-		return httpx.ErrBadRequest("at most 5 images allowed")
+		return httpx.ErrBadRequest("Можно загрузить не более 5 изображений")
 	}
 	return nil
 }
@@ -422,7 +422,7 @@ func normalizeCueCompositionOnCharacteristics(subcategory string, ch *announceme
 	}
 	canon, ok := domain.CanonicalCueComposition(*ch.CueComposition)
 	if !ok {
-		return httpx.ErrBadRequest("invalid cueComposition: two_piece, three_piece, shortened, one_piece, four_piece")
+		return httpx.ErrBadRequest("cueComposition должен быть: two_piece, three_piece, shortened, one_piece или four_piece")
 	}
 	ch.CueComposition = &canon
 	return nil

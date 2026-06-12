@@ -23,7 +23,7 @@ func (h *AdvertisementHandler) Create(c *gin.Context) {
 	var req advertisement.CreateAdvertisementRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 
@@ -71,7 +71,7 @@ func (h *AdvertisementHandler) Update(c *gin.Context) {
 
 	var req advertisement.UpdateAdvertisementRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 

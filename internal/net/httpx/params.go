@@ -15,7 +15,7 @@ func ParseIDParam(c *gin.Context, key string) (int64, bool) {
 
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		c.JSON(400, gin.H{"error": "invalid " + key})
+		c.JSON(400, gin.H{"error": "Некорректный параметр: " + key})
 		return 0, false
 	}
 

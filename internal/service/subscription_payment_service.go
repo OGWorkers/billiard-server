@@ -34,37 +34,37 @@ func (s *SubscriptionPaymentService) UpdateSettings(req subscription.UpdatePayme
 
 	if req.QRImageURL != nil {
 		if *req.QRImageURL == "" {
-			return subscription.PaymentInfoResponse{}, httpx.ErrBadRequest("qrImageUrl is required")
+			return subscription.PaymentInfoResponse{}, httpx.ErrBadRequest("Укажите qrImageUrl")
 		}
 		updates["qr_image_url"] = *req.QRImageURL
 	}
 	if req.Amount != nil {
 		if *req.Amount <= 0 {
-			return subscription.PaymentInfoResponse{}, httpx.ErrBadRequest("amount must be positive")
+			return subscription.PaymentInfoResponse{}, httpx.ErrBadRequest("Сумма должна быть положительной")
 		}
 		updates["amount"] = *req.Amount
 	}
 	if req.Currency != nil {
 		if *req.Currency == "" {
-			return subscription.PaymentInfoResponse{}, httpx.ErrBadRequest("currency is required")
+			return subscription.PaymentInfoResponse{}, httpx.ErrBadRequest("Укажите валюту")
 		}
 		updates["currency"] = *req.Currency
 	}
 	if req.PeriodLabel != nil {
 		if *req.PeriodLabel == "" {
-			return subscription.PaymentInfoResponse{}, httpx.ErrBadRequest("periodLabel is required")
+			return subscription.PaymentInfoResponse{}, httpx.ErrBadRequest("Укажите periodLabel")
 		}
 		updates["period_label"] = *req.PeriodLabel
 	}
 	if req.Instructions != nil {
 		if *req.Instructions == "" {
-			return subscription.PaymentInfoResponse{}, httpx.ErrBadRequest("instructions is required")
+			return subscription.PaymentInfoResponse{}, httpx.ErrBadRequest("Укажите инструкцию по оплате")
 		}
 		updates["instructions"] = *req.Instructions
 	}
 
 	if len(updates) == 0 {
-		return subscription.PaymentInfoResponse{}, httpx.ErrBadRequest("nothing to update")
+		return subscription.PaymentInfoResponse{}, httpx.ErrBadRequest("Нет данных для обновления")
 	}
 
 	if err := s.repo.Update(updates); err != nil {

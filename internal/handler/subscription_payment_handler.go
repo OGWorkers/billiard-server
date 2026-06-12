@@ -39,7 +39,7 @@ func (h *SubscriptionPaymentHandler) GetAdminSettings(c *gin.Context) {
 func (h *SubscriptionPaymentHandler) UpdateAdminSettings(c *gin.Context) {
 	var req subscription_dto.UpdatePaymentSettingsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 

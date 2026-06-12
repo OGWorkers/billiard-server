@@ -21,11 +21,11 @@ func NewSponsorService(r *repository.SponsorRepository) *SponsorService {
 
 func (s *SponsorService) Create(req *sponsor.CreateSponsorRequest) (*sponsor.SponsorResponse, error) {
 	if !domain.IsValidSponsorCurrency(domain.SponsorCurrency(req.Currency)) {
-		return nil, httpx.ErrBadRequest("invalid currency")
+		return nil, httpx.ErrBadRequest("Недопустимая валюта")
 	}
 
 	if req.Tier != nil && !domain.IsValidSponsorTier(domain.SponsorTier(*req.Tier)) {
-		return nil, httpx.ErrBadRequest("invalid tier")
+		return nil, httpx.ErrBadRequest("Недопустимый уровень спонсорства")
 	}
 
 	model := mapper.ToSponsorModel(*req, time.Now())
@@ -96,20 +96,20 @@ func (s *SponsorService) Update(id int64, req sponsor.UpdateSponsorRequest) (*sp
 	if req.Currency != nil {
 		cur := domain.SponsorCurrency(*req.Currency)
 		if !domain.IsValidSponsorCurrency(cur) {
-			return nil, httpx.ErrBadRequest("invalid currency")
+			return nil, httpx.ErrBadRequest("Недопустимая валюта")
 		}
 		updates["currency"] = cur
 	}
 	if req.Tier != nil {
 		tier := domain.SponsorTier(*req.Tier)
 		if !domain.IsValidSponsorTier(tier) {
-			return nil, httpx.ErrBadRequest("invalid tier")
+			return nil, httpx.ErrBadRequest("Недопустимый уровень спонсорства")
 		}
 		updates["tier"] = tier
 	}
 
 	if len(updates) == 0 {
-		return nil, httpx.ErrBadRequest("nothing to update")
+		return nil, httpx.ErrBadRequest("Нет данных для обновления")
 	}
 
 	updates["updated_at"] = gorm.Expr("NOW()")

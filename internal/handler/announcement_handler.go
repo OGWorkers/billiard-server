@@ -24,7 +24,7 @@ func (h *AnnouncementHandler) Create(c *gin.Context) {
 	var req announcement.CreateAnnouncementRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
@@ -110,7 +110,7 @@ func (h *AnnouncementHandler) Update(c *gin.Context) {
 
 	var req announcement.UpdateAnnouncementRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
@@ -136,7 +136,7 @@ func (h *AnnouncementHandler) UpdateStatus(c *gin.Context) {
 
 	var req announcement.UpdateStatusRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
@@ -251,13 +251,13 @@ func parseCommaSeparatedIDs(c *gin.Context, raw string) ([]int64, bool) {
 		}
 		id, err := strconv.ParseInt(part, 10, 64)
 		if err != nil || id <= 0 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "ids must be a comma-separated list of positive integers"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "ids должен быть списком положительных чисел через запятую"})
 			return nil, false
 		}
 		ids = append(ids, id)
 	}
 	if len(ids) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "ids must contain at least one valid id"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Укажите хотя бы один корректный id"})
 		return nil, false
 	}
 	return ids, true
@@ -271,7 +271,7 @@ func parseOptionalFloat(c *gin.Context, key string) (*float64, bool) {
 
 	f, err := strconv.ParseFloat(val, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": key + " must be a number"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": key + " должен быть числом"})
 		return nil, false
 	}
 

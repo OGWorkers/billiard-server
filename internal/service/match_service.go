@@ -39,7 +39,7 @@ func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Scor
 	}
 
 	if match.Player1ID == nil || match.Player2ID == nil {
-		return errors.New("players not set")
+		return errors.New("Игроки не назначены")
 	}
 
 	bracket, err := s.bracketRepo.GetByID(match.BracketID)
@@ -50,7 +50,7 @@ func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Scor
 	target := bracket.TargetValue
 
 	if p1Score < 0 || p2Score < 0 {
-		return errors.New("scores must be non-negative")
+		return errors.New("Счёт не может быть отрицательным")
 	}
 	neededWins, err := requiredWins(bracket.MatchesRule, target)
 	if err != nil {
@@ -74,7 +74,7 @@ func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Scor
 		} else if p2Score > p1Score {
 			updates["winner_id"] = *match.Player2ID
 		} else {
-			return errors.New("draw is not allowed")
+			return errors.New("Ничья не допускается")
 		}
 
 		updates["status"] = domain.MatchStatusFinished
@@ -118,12 +118,12 @@ func (s *MatchService) UpdateScores(matchID int64, userID int64, p1Score, p2Scor
 
 func requiredWins(rule domain.MatchesRule, target int) (int, error) {
 	if target <= 0 {
-		return 0, errors.New("invalid bracket target value")
+		return 0, errors.New("Недопустимое целевое значение сетки")
 	}
 	switch rule {
 	case domain.MatchRuleBestOf:
 		if target%2 == 0 {
-			return 0, errors.New("best_of target value must be odd")
+			return 0, errors.New("Целевое значение best_of должно быть нечётным")
 		}
 		return (target / 2) + 1, nil
 	case domain.MatchRuleRaceTo:
@@ -138,14 +138,14 @@ func validateScoreRange(rule domain.MatchesRule, target, neededWins, p1Score, p2
 	switch rule {
 	case domain.MatchRuleBestOf:
 		if p1Score > neededWins || p2Score > neededWins {
-			return errors.New("score cannot exceed wins required for best_of")
+			return errors.New("Счёт не может превышать число побед для best_of")
 		}
 		if p1Score+p2Score > target {
-			return errors.New("total games cannot exceed best_of target value")
+			return errors.New("Общее число игр не может превышать целевое значение best_of")
 		}
 	case domain.MatchRuleRaceTo:
 		if p1Score > target || p2Score > target {
-			return errors.New("score cannot exceed target value for race_to")
+			return errors.New("Счёт не может превышать целевое значение для race_to")
 		}
 	}
 	return nil
@@ -177,7 +177,7 @@ func (s *MatchService) guardManager(matchID int64, userID int64) (*domain.Match,
 	}
 
 	if tour.Status != domain.TournamentStatusOngoing {
-		return nil, nil, errors.New("tournament should be ongoing")
+		return nil, nil, errors.New("Турнир должен быть в процессе")
 	}
 
 	return match, tour, nil
@@ -190,7 +190,7 @@ func (s *MatchService) StartMatch(matchID int64, userID int64) error {
 	}
 
 	if match.Status != domain.MatchStatusUpcoming {
-		return errors.New("match already started")
+		return errors.New("Матч уже начат")
 	}
 
 	if err := s.matchRepo.UpdateStatus(matchID, domain.MatchStatusOngoing); err != nil {
@@ -212,7 +212,7 @@ func (s *MatchService) PauseMatch(matchID int64, userID int64) error {
 	}
 
 	if match.Status != domain.MatchStatusOngoing {
-		return errors.New("only ongoing match can be paused")
+		return errors.New("Приостановить можно только текущий матч")
 	}
 
 	if err := s.matchRepo.UpdateStatus(matchID, domain.MatchStatusPaused); err != nil {
@@ -234,7 +234,7 @@ func (s *MatchService) ResumeMatch(matchID int64, userID int64) error {
 	}
 
 	if match.Status != domain.MatchStatusPaused {
-		return errors.New("only paused match can be resumed")
+		return errors.New("Возобновить можно только приостановленный матч")
 	}
 
 	if err := s.matchRepo.UpdateStatus(matchID, domain.MatchStatusOngoing); err != nil {

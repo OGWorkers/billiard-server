@@ -20,7 +20,7 @@ func NewGeocodeHandler(client *geocoding.Client) *GeocodeHandler {
 func (h *GeocodeHandler) Geocode(c *gin.Context) {
 	var req geocode_dto.Request
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 

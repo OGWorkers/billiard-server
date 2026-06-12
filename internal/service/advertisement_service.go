@@ -125,7 +125,7 @@ func (s *AdvertisementService) Update(id int64, req advertisement.UpdateAdvertis
 	}
 
 	if len(updates) == 0 {
-		return nil, httpx.ErrBadRequest("nothing to update")
+		return nil, httpx.ErrBadRequest("Нет данных для обновления")
 	}
 
 	updates["updated_at"] = gorm.Expr("NOW()")

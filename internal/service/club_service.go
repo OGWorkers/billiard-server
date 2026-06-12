@@ -54,7 +54,7 @@ func (s *ClubService) CreateClub(req *club.CreateClubRequest, creatorID int64) (
 	city := strings.TrimSpace(req.City)
 
 	if !s.geoService.IsValid(countryCode, city) {
-		return nil, httpx.ErrBadRequest("location is not valid")
+		return nil, httpx.ErrBadRequest("Указано некорректное местоположение")
 	}
 	country := s.geoService.GetCountryName(countryCode)
 
@@ -334,7 +334,7 @@ func (s *ClubService) Update(id int64, userID int64, req club.UpdateClubRequest)
 	if req.CountryCode != nil {
 		cc := strings.TrimSpace(*req.CountryCode)
 		if !s.geoService.IsValid(cc, mergedCity) {
-			return nil, httpx.ErrBadRequest("location is not valid")
+			return nil, httpx.ErrBadRequest("Указано некорректное местоположение")
 		}
 		mergedCountry = s.geoService.GetCountryName(cc)
 	}
@@ -395,7 +395,7 @@ func (s *ClubService) Update(id int64, userID int64, req club.UpdateClubRequest)
 	}
 
 	if len(updates) == 0 {
-		return nil, httpx.ErrBadRequest("nothing to update")
+		return nil, httpx.ErrBadRequest("Нет данных для обновления")
 	}
 
 	updates["updated_at"] = gorm.Expr("NOW()")
@@ -572,7 +572,7 @@ func (s *ClubService) UpdateBranch(branchID int64, userID int64, req club.Update
 	}
 
 	if len(updates) == 0 {
-		return nil, httpx.ErrBadRequest("nothing to update")
+		return nil, httpx.ErrBadRequest("Нет данных для обновления")
 	}
 
 	updates["updated_at"] = gorm.Expr("NOW()")

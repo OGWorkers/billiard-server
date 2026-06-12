@@ -38,7 +38,7 @@ func NewClubManagerInvitationService(
 
 func (s *ClubManagerInvitationService) Create(clubID, senderID, recipientID int64) (*club.ManagerInvitationResponse, error) {
 	if senderID == recipientID {
-		return nil, httpx.ErrBadRequest("cannot invite yourself")
+		return nil, httpx.ErrBadRequest("Нельзя пригласить самого себя")
 	}
 
 	clubRow, err := s.clubRepo.GetByID(clubID)
@@ -62,7 +62,7 @@ func (s *ClubManagerInvitationService) Create(clubID, senderID, recipientID int6
 	}
 
 	if userManagesClub(clubRow, recipientID) {
-		return nil, httpx.ErrBadRequest("user is already a club manager")
+		return nil, httpx.ErrBadRequest("Пользователь уже является менеджером клуба")
 	}
 
 	now := time.Now()
@@ -71,7 +71,7 @@ func (s *ClubManagerInvitationService) Create(clubID, senderID, recipientID int6
 		return nil, err
 	}
 	if active {
-		return nil, httpx.ErrBadRequest("active invitation for this user and club already exists")
+		return nil, httpx.ErrBadRequest("Активное приглашение для этого пользователя и клуба уже существует")
 	}
 
 	expiresAt := now.Add(clubManagerInvitationTTL)
@@ -118,7 +118,7 @@ func userManagesClub(c *domain.Club, userID int64) bool {
 
 func (s *ClubManagerInvitationService) Respond(invitationID, actingUserID int64, status domain.ClubManagerInvitationStatus) error {
 	if !domain.IsValidClubManagerInvitationRecipientResponse(status) {
-		return httpx.ErrBadRequest("status must be approved or rejected")
+		return httpx.ErrBadRequest("Статус должен быть approved или rejected")
 	}
 
 	inv, err := s.invRepo.GetByID(invitationID)
@@ -134,12 +134,12 @@ func (s *ClubManagerInvitationService) Respond(invitationID, actingUserID int64,
 	}
 
 	if inv.Status != domain.ClubManagerInvitationPending {
-		return httpx.ErrBadRequest("invitation already processed")
+		return httpx.ErrBadRequest("Приглашение уже обработано")
 	}
 
 	now := time.Now()
 	if now.After(inv.ExpiresAt) {
-		return httpx.ErrBadRequest("invitation has expired")
+		return httpx.ErrBadRequest("Срок действия приглашения истёк")
 	}
 
 	clubName := inv.Club.Name
@@ -209,7 +209,7 @@ func (s *ClubManagerInvitationService) Revoke(invitationID, senderID int64) erro
 	}
 
 	if inv.Status != domain.ClubManagerInvitationPending {
-		return httpx.ErrBadRequest("invitation already processed")
+		return httpx.ErrBadRequest("Приглашение уже обработано")
 	}
 
 	return s.invRepo.UpdateStatus(invitationID, domain.ClubManagerInvitationCancelled)

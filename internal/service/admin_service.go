@@ -155,7 +155,7 @@ func (s *AdminService) UpdateApplication(appID int64, action, comment string) er
 	case "reject_payment":
 		return s.RejectApplicationPayment(appID, comment)
 	default:
-		return httpx.ErrBadRequest("invalid action")
+		return httpx.ErrBadRequest("Недопустимое действие")
 	}
 }
 

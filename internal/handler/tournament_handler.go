@@ -28,7 +28,7 @@ func (h *TournamentHandler) Create(c *gin.Context) {
 	var req tournament.CreateTournamentRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 
@@ -57,7 +57,7 @@ func (h *TournamentHandler) GetByID(c *gin.Context) {
 		tour, err = h.service.GetByID(id)
 	}
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "tournament not found"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Турнир не найден"})
 		return
 	}
 
@@ -135,7 +135,7 @@ func (h *TournamentHandler) Update(c *gin.Context) {
 
 	var req tournament.UpdateTournamentRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(400, gin.H{"error": err.Error()})
+		c.JSON(400, gin.H{"error": httpx.LocalizeBindError(err)})
 		return
 	}
 
@@ -220,7 +220,7 @@ func (h *TournamentHandler) UpdateSeeds(c *gin.Context) {
 
 	var req tournament.UpdateSeedsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 
@@ -245,7 +245,7 @@ func (h *TournamentHandler) PreviewBracket(c *gin.Context) {
 
 	var req tournament.PreviewBracketRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 
@@ -271,7 +271,7 @@ func (h *TournamentHandler) SaveBracket(c *gin.Context) {
 
 	var req tournament.SaveBracketRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.HandleError(c, httpx.ErrBadRequest(err.Error()))
+		httpx.HandleError(c, httpx.ErrBadRequest(httpx.LocalizeBindError(err)))
 		return
 	}
 
@@ -332,7 +332,7 @@ func (h *TournamentHandler) GetBracket(c *gin.Context) {
 
 	bracket, err := h.service.GetBracket(id)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "bracket not found"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "Сетка не найдена"})
 		return
 	}
 
@@ -352,7 +352,7 @@ func parseTournamentStatus(c *gin.Context) (*domain.TournamentStatus, bool) {
 
 	status := domain.TournamentStatus(rawStatus)
 	if !domain.IsValidTournamentStatus(status) {
-		httpx.HandleError(c, httpx.ErrBadRequest("status must be one of: upcoming, ongoing, finished"))
+		httpx.HandleError(c, httpx.ErrBadRequest("status должен быть: upcoming, ongoing или finished"))
 		return nil, false
 	}
 

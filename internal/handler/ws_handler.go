@@ -32,13 +32,13 @@ func NewWSHandler(hub *ws.Hub, jwtManager *jwt.Manager) *WSHandler {
 func (h *WSHandler) Handle(c *gin.Context) {
 	token := c.Query("token")
 	if token == "" {
-		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing token"})
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Отсутствует токен авторизации"})
 		return
 	}
 
 	claims, err := h.jwtManager.Parse(token)
 	if err != nil || claims.Type != "access" {
-		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Сессия истекла. Войдите снова."})
 		return
 	}
 
