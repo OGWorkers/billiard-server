@@ -44,6 +44,16 @@ func (r *NotificationRepository) ListSubscriptionApplicationsByUser(userID int64
 	return items, err
 }
 
+func (r *NotificationRepository) ListTournamentApplicationsByUser(userID int64) ([]domain.Notification, error) {
+	var items []domain.Notification
+	err := r.db.
+		Where("user_id = ?", userID).
+		Where("title IN ?", domain.TournamentApplicationNotificationTitles).
+		Order("created_at DESC, id DESC").
+		Find(&items).Error
+	return items, err
+}
+
 func (r *NotificationRepository) MarkAsRead(id int64) error {
 	return r.db.Model(&domain.Notification{}).Where("id = ?", id).Update("is_read", true).Error
 }

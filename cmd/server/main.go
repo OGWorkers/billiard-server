@@ -115,6 +115,7 @@ func main() {
 	appService := service.NewTournamentApplicationService(
 		appRepo,
 		tournamentRepo,
+		notificationRepo,
 		bracketBuilder,
 		bracketRules,
 		bracketRepo,

@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"fmt"
 
 	"billiard-server/internal/domain"
 	"billiard-server/internal/dto/tournament"
@@ -16,6 +17,7 @@ import (
 type TournamentApplicationService struct {
 	appRepo        *repository.TournamentApplicationRepository
 	tournamentRepo *repository.TournamentRepository
+	notifRepo      *repository.NotificationRepository
 	bracketBuilder *BracketBuilder
 	bracketRules   *BracketRulesService
 	bracketRepo    *repository.BracketRepository
@@ -26,6 +28,7 @@ type TournamentApplicationService struct {
 func NewTournamentApplicationService(
 	appRepo *repository.TournamentApplicationRepository,
 	tournamentRepo *repository.TournamentRepository,
+	notifRepo *repository.NotificationRepository,
 	bracketBuilder *BracketBuilder,
 	bracketRules *BracketRulesService,
 	bracketRepo *repository.BracketRepository,
@@ -35,6 +38,7 @@ func NewTournamentApplicationService(
 	return &TournamentApplicationService{
 		appRepo:        appRepo,
 		tournamentRepo: tournamentRepo,
+		notifRepo:      notifRepo,
 		bracketBuilder: bracketBuilder,
 		bracketRules:   bracketRules,
 		bracketRepo:    bracketRepo,
@@ -185,6 +189,28 @@ func (s *TournamentApplicationService) UpdateStatus(applicationID, userID int64,
 		if err := s.clearOpenBracket(app.TournamentID); err != nil {
 			return err
 		}
+		if err := s.notifyApplicationStatusChange(app.UserID, tour, status); err != nil {
+			return err
+		}
+		s.publishTournamentParticipantsUpdated(app.TournamentID)
+		s.publishTournamentBracketUpdated(app.TournamentID)
+		return nil
+	}
+
+	// Одобрение после отказа: rejected → approved, только пока турнир ещё не начат (upcoming).
+	if app.Status == domain.ApplicationStatusRejected && status == domain.ApplicationStatusApproved {
+		if tour.Status != domain.TournamentStatusUpcoming {
+			return httpx.ErrBadRequest("Нельзя изменить решение после начала турнира")
+		}
+		if err := s.appRepo.UpdateStatus(applicationID, string(status)); err != nil {
+			return err
+		}
+		if err := s.addApprovedPlayer(app.TournamentID, app.UserID); err != nil {
+			return err
+		}
+		if err := s.notifyApplicationStatusChange(app.UserID, tour, status); err != nil {
+			return err
+		}
 		s.publishTournamentParticipantsUpdated(app.TournamentID)
 		s.publishTournamentBracketUpdated(app.TournamentID)
 		return nil
@@ -206,6 +232,37 @@ func (s *TournamentApplicationService) UpdateStatus(applicationID, userID int64,
 		s.publishTournamentBracketUpdated(app.TournamentID)
 	}
 
+	if err := s.notifyApplicationStatusChange(app.UserID, tour, status); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (s *TournamentApplicationService) notifyApplicationStatusChange(
+	userID int64,
+	tour *domain.Tournament,
+	status domain.ApplicationStatus,
+) error {
+	if s.notifRepo == nil {
+		return nil
+	}
+
+	var title, message string
+	switch status {
+	case domain.ApplicationStatusApproved:
+		title = domain.TournamentApplicationApprovedTitle
+		message = fmt.Sprintf("Ваша заявка на участие в турнире «%s» была одобрена", tour.Title)
+	case domain.ApplicationStatusRejected:
+		title = domain.TournamentApplicationRejectedTitle
+		message = fmt.Sprintf("Ваша заявка на участие в турнире «%s» была отклонена", tour.Title)
+	default:
+		return nil
+	}
+
+	if err := s.notifRepo.Create(userID, title, message); err != nil {
+		return err
+	}
 	return nil
 }
 

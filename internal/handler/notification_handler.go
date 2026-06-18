@@ -27,9 +27,12 @@ func (h *NotificationHandler) List(c *gin.Context) {
 
 	var items any
 	var err error
-	if c.Query("scope") == "subscription_application" {
+	switch c.Query("scope") {
+	case "subscription_application":
 		items, err = h.service.ListSubscriptionApplicationsByUser(userID)
-	} else {
+	case "tournament_application":
+		items, err = h.service.ListTournamentApplicationsByUser(userID)
+	default:
 		items, err = h.service.ListByUser(userID)
 	}
 	if err != nil {
