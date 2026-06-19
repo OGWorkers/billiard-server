@@ -16,6 +16,7 @@ type MySubscriptionResponse struct {
 	OrganizationCode string `json:"organizationCode,omitempty"`
 
 	ApplicationStatus string `json:"applicationStatus,omitempty"`
+	ApplicationPlan   string `json:"applicationPlan,omitempty"`
 	AdminComment      string `json:"adminComment,omitempty"`
 }
 

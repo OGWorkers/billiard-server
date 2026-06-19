@@ -171,6 +171,10 @@ func (s *AdminService) ApproveApplicationData(appID int64) error {
 		return httpx.ErrBadRequest("заявка не на проверке данных")
 	}
 
+	if app.Plan == domain.AppPlanTrial {
+		return s.approveTrialApplication(app)
+	}
+
 	return s.repo.Transaction(func(txRepo *repository.UserRepository) error {
 		tx := txRepo.GetDB()
 
@@ -187,6 +191,31 @@ func (s *AdminService) ApproveApplicationData(appID int64) error {
 	})
 }
 
+// approveTrialApplication активирует бесплатный пробный период сразу после
+// одобрения данных — без шага QR-оплаты. Доступно только новым пользователям.
+func (s *AdminService) approveTrialApplication(app *domain.ApplicationJuridical) error {
+	existingSub, _ := s.subscriptionRepo.GetByUserID(app.UserID)
+	if existingSub != nil {
+		return httpx.ErrBadRequest("пробный период доступен только новым пользователям")
+	}
+
+	now := time.Now()
+	trialEnd := now.AddDate(0, 0, trialDays)
+	sub := &domain.Subscription{
+		UserID:           app.UserID,
+		OrganizationName: app.OrganizationName,
+		OrganizationType: app.OrganizationType,
+		OrganizationCode: app.OrganizationCode,
+		StartedAt:        now,
+		Status:           domain.SubscriptionTrialing,
+		TrialEndsAt:      &trialEnd,
+		ExpiresAt:        &trialEnd,
+	}
+	notifyBody := fmt.Sprintf("Заявка одобрена. Пробный период активирован: %d дней бесплатно.", trialDays)
+
+	return s.activateSubscription(app, sub, "", "Пробный период активирован", notifyBody)
+}
+
 func (s *AdminService) ConfirmApplicationPayment(appID int64, comment string) error {
 	app, err := s.appRepo.GetByID(appID)
 	if err != nil {
@@ -200,11 +229,36 @@ func (s *AdminService) ConfirmApplicationPayment(appID int64, comment string) er
 	}
 
 	existingSub, _ := s.subscriptionRepo.GetByUserID(app.UserID)
-	isFirstPayment := existingSub == nil
 
-	var notifyTitle = "Подписка активирована"
-	var notifyBody string
+	now := time.Now()
+	expiresAt := now.AddDate(0, 1, 0)
+	sub := &domain.Subscription{
+		UserID:           app.UserID,
+		OrganizationName: app.OrganizationName,
+		OrganizationType: app.OrganizationType,
+		OrganizationCode: app.OrganizationCode,
+		StartedAt:        now,
+		Status:           domain.SubscriptionActive,
+		ExpiresAt:        &expiresAt,
+	}
 
+	notifyBody := "Оплата подтверждена. Подписка оформлена на 1 месяц."
+	if existingSub != nil {
+		sub.TrialEndsAt = existingSub.TrialEndsAt
+		notifyBody = "Оплата подтверждена. Подписка продлена на 1 месяц."
+	}
+
+	return s.activateSubscription(app, sub, comment, "Подписка активирована", notifyBody)
+}
+
+// activateSubscription переводит заявителя в юрлицо, привязывает клуб, создаёт
+// или обновляет подписку и одобряет заявку. Используется и пробным периодом
+// (на этапе одобрения данных), и подтверждением оплаты.
+func (s *AdminService) activateSubscription(
+	app *domain.ApplicationJuridical,
+	sub *domain.Subscription,
+	comment, notifyTitle, notifyBody string,
+) error {
 	return s.repo.Transaction(func(txRepo *repository.UserRepository) error {
 		if err := txRepo.Update(app.UserID, map[string]interface{}{
 			"type":              domain.UserTypeJuridical,
@@ -222,29 +276,6 @@ func (s *AdminService) ConfirmApplicationPayment(appID int64, comment string) er
 		}
 
 		tx := txRepo.GetDB()
-		now := time.Now()
-
-		sub := &domain.Subscription{
-			UserID:           app.UserID,
-			OrganizationName: app.OrganizationName,
-			OrganizationType: app.OrganizationType,
-			OrganizationCode: app.OrganizationCode,
-			StartedAt:        now,
-		}
-
-		if isFirstPayment {
-			trialEnd := now.AddDate(0, 0, trialDays)
-			sub.Status = domain.SubscriptionTrialing
-			sub.TrialEndsAt = &trialEnd
-			sub.ExpiresAt = &trialEnd
-			notifyBody = fmt.Sprintf("Подписка оформлена: %d дней бесплатно, далее помесячно.", trialDays)
-		} else {
-			expiresAt := now.AddDate(0, 1, 0)
-			sub.Status = domain.SubscriptionActive
-			sub.TrialEndsAt = existingSub.TrialEndsAt
-			sub.ExpiresAt = &expiresAt
-			notifyBody = "Оплата подтверждена. Подписка продлена на 1 месяц."
-		}
 
 		if err := s.subscriptionRepo.UpsertTx(tx, sub); err != nil {
 			return err
@@ -254,7 +285,7 @@ func (s *AdminService) ConfirmApplicationPayment(appID int64, comment string) er
 		if comment != "" {
 			updates["admin_comment"] = comment
 		}
-		if err := tx.Model(&domain.ApplicationJuridical{}).Where("id = ?", appID).Updates(updates).Error; err != nil {
+		if err := tx.Model(&domain.ApplicationJuridical{}).Where("id = ?", app.ID).Updates(updates).Error; err != nil {
 			return err
 		}
 

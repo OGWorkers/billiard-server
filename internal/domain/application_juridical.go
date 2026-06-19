@@ -17,6 +17,14 @@ const (
 	AppStatusPending AppStatus = "pending"
 )
 
+// AppPlan — выбранный заявителем способ оформления подписки.
+type AppPlan string
+
+const (
+	AppPlanPaid  AppPlan = "paid"
+	AppPlanTrial AppPlan = "trial"
+)
+
 type ApplicationJuridical struct {
 	ID int64 `gorm:"primaryKey"`
 	UserID int64 `gorm:"not null"`
@@ -30,6 +38,8 @@ type ApplicationJuridical struct {
 	Club   *Club  `gorm:"foreignKey:ClubID"`
 
 	Status AppStatus `gorm:"type:varchar(20);default:'pending'"`
+
+	Plan AppPlan `gorm:"type:varchar(10);default:'paid'"`
 
 	AdminComment string `gorm:"size:100"`
 	

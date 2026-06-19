@@ -229,6 +229,20 @@ func (s *UserService) SubmitApplication(userID int64, req user.ApplicationReques
 		return nil, errors.New("У вас уже есть заявка на рассмотрении")
 	}
 
+	plan := domain.AppPlan(strings.TrimSpace(req.Plan))
+	if plan == "" {
+		plan = domain.AppPlanPaid
+	}
+	if plan == domain.AppPlanTrial {
+		existingSub, err := s.subscriptionRepo.GetByUserID(userID)
+		if err != nil {
+			return nil, err
+		}
+		if existingSub != nil {
+			return nil, httpx.ErrBadRequest("Пробный период доступен только тем, кто ещё не оформлял подписку")
+		}
+	}
+
 	emailTrim := strings.TrimSpace(req.Email)
 	if emailTrim != "" {
 		existing, _ := s.repo.GetByEmail(emailTrim)
@@ -294,6 +308,7 @@ func (s *UserService) SubmitApplication(userID int64, req user.ApplicationReques
 		OrganizationType: req.OrganizationType,
 		ClubID:           clubID,
 		Status:           domain.AppStatusPendingReview,
+		Plan:             plan,
 	}
 
 	err = s.repo.WithTx(func(tx *gorm.DB) error {
@@ -360,6 +375,7 @@ func (s *UserService) GetMySubscription(userID int64) (*user.MySubscriptionRespo
 
 	if app != nil {
 		resp.ApplicationStatus = string(app.Status)
+		resp.ApplicationPlan = string(app.Plan)
 		resp.AdminComment = app.AdminComment
 	}
 
