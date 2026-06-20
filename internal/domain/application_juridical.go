@@ -41,6 +41,8 @@ type ApplicationJuridical struct {
 
 	Plan AppPlan `gorm:"type:varchar(10);default:'paid'"`
 
+	PayerName string `gorm:"size:100"`
+
 	AdminComment string `gorm:"size:100"`
 	
 	CreatedAt time.Time

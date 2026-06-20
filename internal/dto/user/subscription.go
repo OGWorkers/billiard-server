@@ -27,6 +27,7 @@ type MyApplicationResponse struct {
 	OrganizationName string    `json:"organizationName"`
 	OrganizationType string    `json:"organizationType"`
 	OrganizationCode string    `json:"organizationCode"`
+	PayerName        string    `json:"payerName,omitempty"`
 	ClubID           *int64    `json:"clubId,omitempty"`
 	AdminComment     string    `json:"adminComment,omitempty"`
 	CreatedAt        time.Time `json:"createdAt"`

@@ -8,6 +8,8 @@ type ApplicationRequest struct {
 	OrganizationType string `json:"organizationType" binding:"required"`
 	// Plan — способ оформления: trial (пробный период) или paid (оплата по QR).
 	Plan string `json:"plan" binding:"omitempty,oneof=trial paid"`
+	// PayerName — ФИО плательщика, указывается при оплате по QR (plan=paid).
+	PayerName string `json:"payerName"`
 	// clubId или club — число или строка с числом; если заданы оба, приоритет у clubId.
 	ClubID jsontypes.OptionalClubID `json:"clubId"`
 	Club   jsontypes.OptionalClubID `json:"club"`

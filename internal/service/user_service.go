@@ -233,6 +233,7 @@ func (s *UserService) SubmitApplication(userID int64, req user.ApplicationReques
 	if plan == "" {
 		plan = domain.AppPlanPaid
 	}
+	payerName := strings.TrimSpace(req.PayerName)
 	if plan == domain.AppPlanTrial {
 		existingSub, err := s.subscriptionRepo.GetByUserID(userID)
 		if err != nil {
@@ -241,6 +242,17 @@ func (s *UserService) SubmitApplication(userID int64, req user.ApplicationReques
 		if existingSub != nil {
 			return nil, httpx.ErrBadRequest("Пробный период доступен только тем, кто ещё не оформлял подписку")
 		}
+	}
+	if plan == domain.AppPlanPaid && payerName == "" {
+		return nil, httpx.ErrBadRequest("Укажите ФИО плательщика")
+	}
+
+	// Способ оформления определяет начальный статус заявки: пробный период уходит
+	// на проверку данных, оплата по QR — сразу на проверку оплаты (данные и оплату
+	// администратор проверяет одним действием).
+	initialStatus := domain.AppStatusPendingReview
+	if plan == domain.AppPlanPaid {
+		initialStatus = domain.AppStatusPaymentPending
 	}
 
 	emailTrim := strings.TrimSpace(req.Email)
@@ -307,8 +319,9 @@ func (s *UserService) SubmitApplication(userID int64, req user.ApplicationReques
 		OrganizationCode: req.OrganizationCode,
 		OrganizationType: req.OrganizationType,
 		ClubID:           clubID,
-		Status:           domain.AppStatusPendingReview,
+		Status:           initialStatus,
 		Plan:             plan,
+		PayerName:        payerName,
 	}
 
 	err = s.repo.WithTx(func(tx *gorm.DB) error {
@@ -353,6 +366,7 @@ func (s *UserService) GetMyApplication(userID int64) (*user.MyApplicationRespons
 		OrganizationName: app.OrganizationName,
 		OrganizationType: app.OrganizationType,
 		OrganizationCode: app.OrganizationCode,
+		PayerName:        app.PayerName,
 		ClubID:           app.ClubID,
 		AdminComment:     app.AdminComment,
 		CreatedAt:        app.CreatedAt,
@@ -416,7 +430,7 @@ func (s *UserService) GetMySubscription(userID int64) (*user.MySubscriptionRespo
 	return resp, nil
 }
 
-func (s *UserService) MarkSubscriptionPaid(userID int64) error {
+func (s *UserService) MarkSubscriptionPaid(userID int64, payerName string) error {
 	u, err := s.repo.GetByID(userID)
 	if err != nil {
 		return err
@@ -430,20 +444,25 @@ func (s *UserService) MarkSubscriptionPaid(userID int64) error {
 		return err
 	}
 
+	payer := strings.TrimSpace(payerName)
+	if payer == "" {
+		return httpx.ErrBadRequest("Укажите ФИО плательщика")
+	}
+
 	sub := s.resolveSubscription(u)
 
 	switch {
 	case app.Status == domain.AppStatusAwaitingPayment || app.Status == domain.AppStatusPaymentRejected:
-		return s.markInitialPaymentPending(app.ID, userID)
+		return s.markInitialPaymentPending(app.ID, payer)
 	case app.Status == domain.AppStatusApproved && sub != nil &&
 		(sub.Status == domain.SubscriptionExpired || sub.Status == domain.SubscriptionTrialing):
-		return s.markRenewalPaymentPending(app.ID, userID)
+		return s.markRenewalPaymentPending(app.ID, payer)
 	default:
 		return httpx.ErrBadRequest("оплата сейчас недоступна")
 	}
 }
 
-func (s *UserService) markInitialPaymentPending(appID, userID int64) error {
+func (s *UserService) markInitialPaymentPending(appID int64, payerName string) error {
 	return s.repo.WithTx(func(tx *gorm.DB) error {
 		res := tx.Model(&domain.ApplicationJuridical{}).
 			Where("id = ? AND status IN ?", appID, []domain.AppStatus{
@@ -452,6 +471,7 @@ func (s *UserService) markInitialPaymentPending(appID, userID int64) error {
 			}).
 			Updates(map[string]interface{}{
 				"status":     domain.AppStatusPaymentPending,
+				"payer_name": payerName,
 				"updated_at": gorm.Expr("NOW()"),
 			})
 		if res.Error != nil {
@@ -464,12 +484,13 @@ func (s *UserService) markInitialPaymentPending(appID, userID int64) error {
 	})
 }
 
-func (s *UserService) markRenewalPaymentPending(appID, userID int64) error {
+func (s *UserService) markRenewalPaymentPending(appID int64, payerName string) error {
 	return s.repo.WithTx(func(tx *gorm.DB) error {
 		res := tx.Model(&domain.ApplicationJuridical{}).
 			Where("id = ? AND status = ?", appID, domain.AppStatusApproved).
 			Updates(map[string]interface{}{
 				"status":     domain.AppStatusPaymentPending,
+				"payer_name": payerName,
 				"updated_at": gorm.Expr("NOW()"),
 			})
 		if res.Error != nil {

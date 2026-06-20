@@ -14,6 +14,7 @@ func ToJuridicalApplicationItem(app *domain.ApplicationJuridical) admin.Juridica
 		OrganizationName: app.OrganizationName,
 		OrganizationType: app.OrganizationType,
 		OrganizationCode: app.OrganizationCode,
+		PayerName:        app.PayerName,
 		ClubID:           app.ClubID,
 		AdminComment:     app.AdminComment,
 		CreatedAt:        app.CreatedAt,

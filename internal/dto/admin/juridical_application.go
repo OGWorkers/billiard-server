@@ -12,6 +12,7 @@ type JuridicalApplicationItem struct {
 	OrganizationName   string    `json:"organizationName"`
 	OrganizationType string     `json:"organizationType"`
 	OrganizationCode string     `json:"organizationCode"`
+	PayerName        string     `json:"payerName,omitempty"`
 	ClubID           *int64     `json:"clubId"`
 	ClubName         *string    `json:"clubName,omitempty"`
 	AdminComment     string     `json:"adminComment,omitempty"`

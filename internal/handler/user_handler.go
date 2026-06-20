@@ -176,7 +176,12 @@ func (h *UserHandler) MarkSubscriptionPaid(c *gin.Context) {
 		return
 	}
 
-	if err := h.service.MarkSubscriptionPaid(userID); err != nil {
+	var req struct {
+		PayerName string `json:"payerName"`
+	}
+	_ = c.ShouldBindJSON(&req)
+
+	if err := h.service.MarkSubscriptionPaid(userID, req.PayerName); err != nil {
 		httpx.HandleError(c, err)
 		return
 	}
