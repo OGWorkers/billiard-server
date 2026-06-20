@@ -139,12 +139,21 @@ func seedSubscriptionPaymentSettings(db *gorm.DB) error {
 			QRImageURL:   "/static/uploads/subscription-qr.png",
 			Amount:       5000,
 			Currency:     "KZT",
-			PeriodLabel:  "1 месяц",
+			PeriodMonths: 1,
 			Instructions: "Отсканируйте QR в приложении Kaspi и переведите указанную сумму.",
 		}).Error
 	}
+	if err != nil {
+		return err
+	}
 
-	return err
+	if settings.PeriodMonths <= 0 {
+		return db.Model(&domain.SubscriptionPaymentSettings{}).
+			Where("id = ?", domain.SubscriptionPaymentSettingsID).
+			Update("period_months", 1).Error
+	}
+
+	return nil
 }
 
 func seedSiteContactSettings(db *gorm.DB) error {

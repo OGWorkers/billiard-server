@@ -26,6 +26,7 @@ func AutoMigrateModels(db *gorm.DB) error {
 		&domain.PlayerStats{},
 		&domain.RatingChangeEvent{},
 		&domain.ApplicationJuridical{},
+		&domain.ApplicationClub{},
 		&domain.Subscription{},
 		&domain.Announcement{},
 		&domain.AnnouncementImage{},
@@ -46,6 +47,9 @@ func RunDataMigrations(db *gorm.DB) error {
 		return err
 	}
 	if err := MigrateApplicationStatuses(db); err != nil {
+		return err
+	}
+	if err := MigrateSubscriptionPaymentPeriod(db); err != nil {
 		return err
 	}
 	return nil

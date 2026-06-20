@@ -55,7 +55,11 @@ func (s *ApplicationUnreadService) GetSummary(userID int64) (*user.ApplicationUn
 	if err != nil {
 		return nil, err
 	}
-	myCount := myTournamentCount + mySubscriptionCount
+	myClubCount, err := s.notifRepo.CountClubApplicationNotificationsAfter(userID, seenMy)
+	if err != nil {
+		return nil, err
+	}
+	myCount := myTournamentCount + mySubscriptionCount + myClubCount
 
 	seenInv, err := s.unreadRepo.GetManagerInvitationsSeenAt(userID)
 	if err != nil {

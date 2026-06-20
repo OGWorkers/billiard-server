@@ -32,6 +32,8 @@ func (h *NotificationHandler) List(c *gin.Context) {
 		items, err = h.service.ListSubscriptionApplicationsByUser(userID)
 	case "tournament_application":
 		items, err = h.service.ListTournamentApplicationsByUser(userID)
+	case "club_application":
+		items, err = h.service.ListClubApplicationsByUser(userID)
 	default:
 		items, err = h.service.ListByUser(userID)
 	}

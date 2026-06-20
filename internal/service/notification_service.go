@@ -26,6 +26,10 @@ func (s *NotificationService) ListTournamentApplicationsByUser(userID int64) ([]
 	return s.repo.ListTournamentApplicationsByUser(userID)
 }
 
+func (s *NotificationService) ListClubApplicationsByUser(userID int64) ([]domain.Notification, error) {
+	return s.repo.ListClubApplicationsByUser(userID)
+}
+
 func (s *NotificationService) MarkAsRead(userID, id int64) error {
 	item, err := s.repo.GetByID(id)
 	if err != nil {

@@ -25,6 +25,7 @@ type AdminService struct {
 	tournamentRepo   *repository.TournamentRepository
 	announcementRepo *repository.AnnouncementRepository
 	subscriptionRepo *repository.SubscriptionRepository
+	subscriptionPaymentRepo *repository.SubscriptionPaymentRepository
 	auth             *AuthService
 }
 
@@ -36,17 +37,19 @@ func NewAdminService(
 	tournamentRepo *repository.TournamentRepository,
 	announcementRepo *repository.AnnouncementRepository,
 	subscriptionRepo *repository.SubscriptionRepository,
+	subscriptionPaymentRepo *repository.SubscriptionPaymentRepository,
 	auth *AuthService,
 ) *AdminService {
 	return &AdminService{
-		repo:             repo,
-		appRepo:          appRepo,
-		notificationRepo: notificationRepo,
-		clubRepo:         clubRepo,
-		tournamentRepo:   tournamentRepo,
-		announcementRepo: announcementRepo,
-		subscriptionRepo: subscriptionRepo,
-		auth:             auth,
+		repo:                    repo,
+		appRepo:                 appRepo,
+		notificationRepo:        notificationRepo,
+		clubRepo:                clubRepo,
+		tournamentRepo:          tournamentRepo,
+		announcementRepo:        announcementRepo,
+		subscriptionRepo:        subscriptionRepo,
+		subscriptionPaymentRepo: subscriptionPaymentRepo,
+		auth:                    auth,
 	}
 }
 
@@ -57,7 +60,11 @@ func (s *AdminService) GetApplications(status string, page, limit int) ([]admin.
 	}
 	items := make([]admin.JuridicalApplicationItem, 0, len(apps))
 	for i := range apps {
-		items = append(items, mapper.ToJuridicalApplicationItem(&apps[i]))
+		item := mapper.ToJuridicalApplicationItem(&apps[i])
+		if sub, _ := s.subscriptionRepo.GetByUserID(apps[i].UserID); sub != nil {
+			item.SubscriptionStatus = string(sub.Status)
+		}
+		items = append(items, item)
 	}
 	return items, total, nil
 }
@@ -224,28 +231,44 @@ func (s *AdminService) ConfirmApplicationPayment(appID int64, comment string) er
 		}
 		return err
 	}
-	if app.Status != domain.AppStatusPaymentPending {
+	if app.Status != domain.AppStatusPaymentPending && app.Status != domain.AppStatusAwaitingPayment {
 		return httpx.ErrBadRequest("заявка не ожидает подтверждения оплаты")
 	}
 
 	existingSub, _ := s.subscriptionRepo.GetByUserID(app.UserID)
 
+	periodMonths := 1
+	if settings, err := s.subscriptionPaymentRepo.Get(); err == nil {
+		periodMonths = settings.NormalizedPeriodMonths()
+	}
+	periodLabel := domain.FormatSubscriptionPeriodMonths(periodMonths)
+	periodDays := domain.SubscriptionPeriodDays(periodMonths)
+
 	now := time.Now()
-	expiresAt := now.AddDate(0, 1, 0)
+	startedAt := now
+	base := now
+	notifyBody := fmt.Sprintf("Оплата подтверждена. Подписка оформлена на %s.", periodLabel)
+	if existingSub != nil {
+		startedAt = existingSub.StartedAt
+		if existingSub.ExpiresAt != nil && existingSub.ExpiresAt.After(now) {
+			base = *existingSub.ExpiresAt
+			notifyBody = fmt.Sprintf("Оплата подтверждена. К оставшемуся сроку добавлен %s.", periodLabel)
+		} else {
+			notifyBody = fmt.Sprintf("Оплата подтверждена. Подписка продлена на %s.", periodLabel)
+		}
+	}
+	expiresAt := base.AddDate(0, 0, periodDays)
 	sub := &domain.Subscription{
 		UserID:           app.UserID,
 		OrganizationName: app.OrganizationName,
 		OrganizationType: app.OrganizationType,
 		OrganizationCode: app.OrganizationCode,
-		StartedAt:        now,
+		StartedAt:        startedAt,
 		Status:           domain.SubscriptionActive,
 		ExpiresAt:        &expiresAt,
 	}
-
-	notifyBody := "Оплата подтверждена. Подписка оформлена на 1 месяц."
 	if existingSub != nil {
 		sub.TrialEndsAt = existingSub.TrialEndsAt
-		notifyBody = "Оплата подтверждена. Подписка продлена на 1 месяц."
 	}
 
 	return s.activateSubscription(app, sub, comment, "Подписка активирована", notifyBody)

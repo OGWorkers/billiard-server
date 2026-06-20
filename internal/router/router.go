@@ -16,6 +16,7 @@ func SetupRouter(
 	tour *handler.TournamentHandler,
 	tourApp *handler.TournamentApplicationHandler,
 	club *handler.ClubHandler,
+	clubApp *handler.ClubApplicationHandler,
 	geocode *handler.GeocodeHandler,
 	clubInv *handler.ClubManagerInvitationHandler,
 	rating *handler.PlayerStatsHandler,
@@ -45,7 +46,7 @@ func SetupRouter(
 	api := r.Group("/api")
 
 	RegisterAuthRoutes(api, auth, jwt)
-	RegisterUserRoutes(api, user, clubInv, jwt)
+	RegisterUserRoutes(api, user, clubInv, clubApp, jwt)
 	RegisterNotificationRoutes(api, notification, jwt)
 	RegisterClubRoutes(api, club, clubInv, jwt)
 	RegisterGeocodeRoutes(api, geocode, jwt)
@@ -62,7 +63,7 @@ func SetupRouter(
 	RegisterSiteContactRoutes(api, siteContact)
 	RegisterSubscriptionRoutes(api, subscriptionPayment)
 
-	RegisterAdminRoutes(api, adminHandler, sponsor, advertisement, siteContact, subscriptionPayment, jwt)
+	RegisterAdminRoutes(api, adminHandler, clubApp, sponsor, advertisement, siteContact, subscriptionPayment, jwt)
 
 	RegisterGeoRoutes(api, geo)
 

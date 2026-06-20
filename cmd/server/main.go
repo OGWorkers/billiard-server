@@ -35,6 +35,14 @@ func main() {
 	db := database.NewPostgres(cfg.DatabaseDSN)
 	log.Println("database connection established")
 
+	if err := database.AutoMigrateModels(db); err != nil {
+		log.Fatal("schema migration failed:", err)
+	}
+	if err := database.RunDataMigrations(db); err != nil {
+		log.Fatal("data migration failed:", err)
+	}
+	log.Println("database migrations applied")
+
 	jwtManager := jwt.NewManager(cfg.JWTSecret)
 
 	wsHub := ws.NewHub()
@@ -67,6 +75,15 @@ func main() {
 
 	clubService := service.NewClubService(clubRepo, branchRepo, geoClient, geoService)
 	clubHandler := handler.NewClubHandler(clubService)
+	clubAppRepo := repository.NewClubApplicationRepository(db)
+	clubApplicationService := service.NewClubApplicationService(
+		clubAppRepo,
+		clubService,
+		subscriptionRepo,
+		notificationRepo,
+		userRepo,
+	)
+	clubApplicationHandler := handler.NewClubApplicationHandler(clubApplicationService)
 	geocodeHandler := handler.NewGeocodeHandler(geoClient)
 
 	clubInvRepo := repository.NewClubManagerInvitationRepository(db)
@@ -96,6 +113,7 @@ func main() {
 		branchRepo,
 		matchRepo,
 		ratingService,
+		subscriptionRepo,
 		wsHub,
 		db,
 	)
@@ -130,7 +148,7 @@ func main() {
 	statsHandler := handler.NewStatsHandler(statsService)
 
 	announcementRepo := repository.NewAnnouncementRepository(db)
-	announcementService := service.NewAnnouncementService(announcementRepo)
+	announcementService := service.NewAnnouncementService(announcementRepo, subscriptionRepo)
 	announcementHandler := handler.NewAnnouncementHandler(announcementService)
 
 	uploadService := service.NewUploadService(cfg.UploadsDir, cfg.UploadsURLPrefix, cfg.MaxUploadSize)
@@ -155,11 +173,11 @@ func main() {
 	subscriptionExpiryService := service.NewSubscriptionExpiryService(subscriptionRepo, time.Hour)
 	subscriptionExpiryService.Start()
 
-	adminService := service.NewAdminService(userRepo, juridicalAppRepo, notificationRepo, clubRepo, tournamentRepo, announcementRepo, subscriptionRepo, authService)
+	adminService := service.NewAdminService(userRepo, juridicalAppRepo, notificationRepo, clubRepo, tournamentRepo, announcementRepo, subscriptionRepo, subscriptionPaymentRepo, authService)
 	adminHandler := handler.NewAdminHandler(adminService)
 
 	r := router.SetupRouter(authHandler, userHandler, notificationHandler, geoHandler, tournamentHandler, appHandler,
-		clubHandler, geocodeHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, sponsorHandler, advertisementHandler, siteContactHandler, subscriptionPaymentHandler, jwtManager,
+		clubHandler, clubApplicationHandler, geocodeHandler, clubManagerInvitationHandler, ratingHandler, statsHandler, matchHandler, announcementHandler, uploadHandler, sponsorHandler, advertisementHandler, siteContactHandler, subscriptionPaymentHandler, jwtManager,
 		adminHandler, wsHandler, cfg.UploadsDir, cfg.UploadsURLPrefix, cfg.MaxUploadSize)
 
 	port := os.Getenv("PORT")

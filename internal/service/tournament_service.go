@@ -16,16 +16,17 @@ import (
 )
 
 type TournamentService struct {
-	repo           *repository.TournamentRepository
-	bracketBuilder *BracketBuilder
-	bracketRules   *BracketRulesService
-	bracketRepo    *repository.BracketRepository
-	clubRepo       *repository.ClubRepository
-	branchRepo     *repository.ClubBranchRepository
-	matchRepo      *repository.MatchRepository
-	playerStats    *PlayerStatsService
-	hub            *ws.Hub
-	db             *gorm.DB
+	repo             *repository.TournamentRepository
+	bracketBuilder   *BracketBuilder
+	bracketRules     *BracketRulesService
+	bracketRepo      *repository.BracketRepository
+	clubRepo         *repository.ClubRepository
+	branchRepo       *repository.ClubBranchRepository
+	matchRepo        *repository.MatchRepository
+	playerStats      *PlayerStatsService
+	subscriptionRepo *repository.SubscriptionRepository
+	hub              *ws.Hub
+	db               *gorm.DB
 }
 
 func NewTournamentService(
@@ -37,20 +38,22 @@ func NewTournamentService(
 	branchRepo *repository.ClubBranchRepository,
 	matchRepo *repository.MatchRepository,
 	playerStats *PlayerStatsService,
+	subscriptionRepo *repository.SubscriptionRepository,
 	hub *ws.Hub,
 	db *gorm.DB,
 ) *TournamentService {
 	return &TournamentService{
-		repo:           r,
-		bracketBuilder: bracketBuilder,
-		bracketRules:   bracketRules,
-		bracketRepo:    bracketRepo,
-		clubRepo:       clubRepo,
-		branchRepo:     branchRepo,
-		matchRepo:      matchRepo,
-		playerStats:    playerStats,
-		hub:            hub,
-		db:             db,
+		repo:             r,
+		bracketBuilder:   bracketBuilder,
+		bracketRules:     bracketRules,
+		bracketRepo:      bracketRepo,
+		clubRepo:         clubRepo,
+		branchRepo:       branchRepo,
+		matchRepo:        matchRepo,
+		playerStats:      playerStats,
+		subscriptionRepo: subscriptionRepo,
+		hub:              hub,
+		db:               db,
 	}
 }
 
@@ -58,6 +61,10 @@ func (s *TournamentService) CreateTournament(
 	req *tournament.CreateTournamentRequest,
 	userID int64,
 ) (*tournament.TournamentResponse, error) {
+	if err := requireActiveOrganizerSubscription(s.subscriptionRepo, userID); err != nil {
+		return nil, err
+	}
+
 	req.BilliardType = normalizeTournamentTextValue(req.BilliardType)
 	if !domain.IsValidBilliardType(req.BilliardType) {
 		return nil, httpx.ErrBadRequest("Тип бильярда должен быть: russian_pyramid или heyball")
@@ -196,6 +203,10 @@ func (s *TournamentService) Update(
 	userID int64,
 	req tournament.UpdateTournamentRequest,
 ) (*tournament.TournamentResponse, error) {
+	if err := requireActiveOrganizerSubscription(s.subscriptionRepo, userID); err != nil {
+		return nil, err
+	}
+
 	tour, err := s.getTournamentByID(id)
 	if err != nil {
 		return nil, err

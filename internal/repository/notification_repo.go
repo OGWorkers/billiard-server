@@ -54,6 +54,16 @@ func (r *NotificationRepository) ListTournamentApplicationsByUser(userID int64) 
 	return items, err
 }
 
+func (r *NotificationRepository) ListClubApplicationsByUser(userID int64) ([]domain.Notification, error) {
+	var items []domain.Notification
+	err := r.db.
+		Where("user_id = ?", userID).
+		Where("title IN ?", domain.ClubApplicationNotificationTitles).
+		Order("created_at DESC, id DESC").
+		Find(&items).Error
+	return items, err
+}
+
 func (r *NotificationRepository) MarkAsRead(id int64) error {
 	return r.db.Model(&domain.Notification{}).Where("id = ?", id).Update("is_read", true).Error
 }
@@ -76,6 +86,19 @@ func (r *NotificationRepository) CountSubscriptionApplicationNotificationsAfter(
 	q := r.db.Model(&domain.Notification{}).
 		Where("user_id = ?", userID).
 		Where("title IN ?", domain.SubscriptionApplicationNotificationTitles)
+	if seenAt != nil {
+		q = q.Where("created_at > ?", *seenAt)
+	}
+	var count int64
+	err := q.Count(&count).Error
+	return count, err
+}
+
+// CountClubApplicationNotificationsAfter — уведомления по заявке на создание клуба.
+func (r *NotificationRepository) CountClubApplicationNotificationsAfter(userID int64, seenAt *time.Time) (int64, error) {
+	q := r.db.Model(&domain.Notification{}).
+		Where("user_id = ?", userID).
+		Where("title IN ?", domain.ClubApplicationNotificationTitles)
 	if seenAt != nil {
 		q = q.Where("created_at > ?", *seenAt)
 	}

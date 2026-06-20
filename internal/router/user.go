@@ -8,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RegisterUserRoutes(api *gin.RouterGroup, h *handler.UserHandler, inv *handler.ClubManagerInvitationHandler, jwt *jwt.Manager) {
+func RegisterUserRoutes(api *gin.RouterGroup, h *handler.UserHandler, inv *handler.ClubManagerInvitationHandler, clubApp *handler.ClubApplicationHandler, jwt *jwt.Manager) {
 	users := api.Group("/users")
 
 	protected := users.Group("")
@@ -29,6 +29,9 @@ func RegisterUserRoutes(api *gin.RouterGroup, h *handler.UserHandler, inv *handl
 		protected.DELETE("/me/application", h.CancelMyJuridicalApplication)
 		protected.GET("/me/subscription", h.GetMySubscription)
 		protected.POST("/me/subscription/mark-paid", h.MarkSubscriptionPaid)
+		protected.GET("/me/club-application", clubApp.GetMy)
+		protected.POST("/me/club-application", clubApp.Submit)
+		protected.DELETE("/me/club-application", clubApp.CancelMy)
 	}
 
 	users.GET("/:id", h.GetByID)

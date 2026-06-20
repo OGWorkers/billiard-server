@@ -349,6 +349,7 @@ func (s *UserService) GetMyApplication(userID int64) (*user.MyApplicationRespons
 	return &user.MyApplicationResponse{
 		ID:               app.ID,
 		Status:           string(app.Status),
+		Plan:             string(app.Plan),
 		OrganizationName: app.OrganizationName,
 		OrganizationType: app.OrganizationType,
 		OrganizationCode: app.OrganizationCode,
@@ -399,6 +400,10 @@ func (s *UserService) GetMySubscription(userID int64) (*user.MySubscriptionRespo
 		if sub.Status == domain.SubscriptionExpired {
 			resp.CanPay = true
 			resp.PaymentFlow = "renewal"
+		} else if sub.Status == domain.SubscriptionTrialing && sub.IsActive(now) &&
+			app != nil && app.Status == domain.AppStatusApproved {
+			resp.CanPay = true
+			resp.PaymentFlow = "upgrade"
 		}
 	} else if app != nil {
 		switch app.Status {
@@ -430,7 +435,8 @@ func (s *UserService) MarkSubscriptionPaid(userID int64) error {
 	switch {
 	case app.Status == domain.AppStatusAwaitingPayment || app.Status == domain.AppStatusPaymentRejected:
 		return s.markInitialPaymentPending(app.ID, userID)
-	case app.Status == domain.AppStatusApproved && sub != nil && sub.Status == domain.SubscriptionExpired:
+	case app.Status == domain.AppStatusApproved && sub != nil &&
+		(sub.Status == domain.SubscriptionExpired || sub.Status == domain.SubscriptionTrialing):
 		return s.markRenewalPaymentPending(app.ID, userID)
 	default:
 		return httpx.ErrBadRequest("оплата сейчас недоступна")
@@ -482,4 +488,18 @@ func (s *UserService) SearchUsersByName(query string) ([]club.UserSearchItem, er
 		return nil, err
 	}
 	return mapper.ToUserSearchItems(users), nil
+}
+
+func requireActiveOrganizerSubscription(repo *repository.SubscriptionRepository, userID int64) error {
+	if repo == nil {
+		return httpx.ErrBadRequest("Нужна активная подписка организатора")
+	}
+	sub, err := repo.GetByUserID(userID)
+	if err != nil {
+		return err
+	}
+	if sub == nil || !sub.IsActive(time.Now()) {
+		return httpx.ErrBadRequest("Нужна активная подписка организатора")
+	}
+	return nil
 }

@@ -10,6 +10,7 @@ func ToJuridicalApplicationItem(app *domain.ApplicationJuridical) admin.Juridica
 		ID:               app.ID,
 		UserID:           app.UserID,
 		Status:           string(app.Status),
+		Plan:             string(app.Plan),
 		OrganizationName: app.OrganizationName,
 		OrganizationType: app.OrganizationType,
 		OrganizationCode: app.OrganizationCode,

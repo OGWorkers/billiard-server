@@ -4,10 +4,12 @@ import "time"
 
 // JuridicalApplicationItem — заявка на статус юрлица для админки (camelCase для фронта).
 type JuridicalApplicationItem struct {
-	ID               int64      `json:"id"`
-	UserID           int64      `json:"userId"`
-	Status           string     `json:"status"`
-	OrganizationName string     `json:"organizationName"`
+	ID                 int64     `json:"id"`
+	UserID             int64     `json:"userId"`
+	Status             string    `json:"status"`
+	Plan               string    `json:"plan,omitempty"`
+	SubscriptionStatus string    `json:"subscriptionStatus,omitempty"`
+	OrganizationName   string    `json:"organizationName"`
 	OrganizationType string     `json:"organizationType"`
 	OrganizationCode string     `json:"organizationCode"`
 	ClubID           *int64     `json:"clubId"`

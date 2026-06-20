@@ -23,6 +23,7 @@ type MySubscriptionResponse struct {
 type MyApplicationResponse struct {
 	ID               int64     `json:"id"`
 	Status           string    `json:"status"`
+	Plan             string    `json:"plan,omitempty"`
 	OrganizationName string    `json:"organizationName"`
 	OrganizationType string    `json:"organizationType"`
 	OrganizationCode string    `json:"organizationCode"`

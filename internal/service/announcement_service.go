@@ -16,14 +16,19 @@ import (
 )
 
 type AnnouncementService struct {
-	repo *repository.AnnouncementRepository
+	repo             *repository.AnnouncementRepository
+	subscriptionRepo *repository.SubscriptionRepository
 }
 
-func NewAnnouncementService(r *repository.AnnouncementRepository) *AnnouncementService {
-	return &AnnouncementService{repo: r}
+func NewAnnouncementService(r *repository.AnnouncementRepository, subscriptionRepo *repository.SubscriptionRepository) *AnnouncementService {
+	return &AnnouncementService{repo: r, subscriptionRepo: subscriptionRepo}
 }
 
 func (s *AnnouncementService) Create(req *announcement.CreateAnnouncementRequest, sellerID int64) (*announcement.AnnouncementResponse, error) {
+	if err := requireActiveOrganizerSubscription(s.subscriptionRepo, sellerID); err != nil {
+		return nil, err
+	}
+
 	announcement.NormalizeCreateCategoryFromAPI(req)
 	applyUnifiedMaterial(req.Subcategory, req.Material, &req.Characteristics)
 	stripEmptyCharacteristics(req)
@@ -135,6 +140,10 @@ func (s *AnnouncementService) Update(id, userID int64, req announcement.UpdateAn
 
 	if a.SellerID != userID {
 		return nil, httpx.ErrForbidden()
+	}
+
+	if err := requireActiveOrganizerSubscription(s.subscriptionRepo, userID); err != nil {
+		return nil, err
 	}
 
 	announcement.NormalizeUpdateCategoryFromAPI(&req)
@@ -275,6 +284,10 @@ func (s *AnnouncementService) UpdateStatus(id, userID int64, status string) erro
 
 	if a.SellerID != userID {
 		return httpx.ErrForbidden()
+	}
+
+	if err := requireActiveOrganizerSubscription(s.subscriptionRepo, userID); err != nil {
+		return err
 	}
 
 	st := domain.AnnouncementStatus(status)
