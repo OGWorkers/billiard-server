@@ -45,8 +45,11 @@ func (m *Manager) generate(userID int64, role, userType, typ string, ttl time.Du
 
 func (m *Manager) Parse(tokenStr string) (*JWClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &JWClaims{}, func(t *jwt.Token) (interface{}, error) {
+		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, jwt.ErrTokenSignatureInvalid
+		}
 		return m.secret, nil
-	})
+	}, jwt.WithValidMethods([]string{"HS256"}))
 
 	if err != nil {
 		return nil, err

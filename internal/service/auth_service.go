@@ -211,16 +211,24 @@ func (s *AuthService) ChangePassword(userID int64, req auth_dto.ChangePasswordRe
 	})
 }
 
-func (s *AuthService) AdminLogin(email, password string) (string, error) {
+func (s *AuthService) AdminLogin(email, password string) (string, string, error) {
 	user, err := s.repo.GetByEmail(email)
 	if err != nil || user == nil {
-		return "", errors.New("Неверный логин или пароль")
+		return "", "", errors.New("Неверный логин или пароль")
 	}
 	if user.Role != domain.RoleAdmin {
-		return "", errors.New("Недостаточно прав для выполнения этого действия")
+		return "", "", errors.New("Недостаточно прав для выполнения этого действия")
 	}
 	if !auth.CheckPassword(user.PasswordHash, password) {
-		return "", errors.New("Неверный логин или пароль")
+		return "", "", errors.New("Неверный логин или пароль")
 	}
-	return s.jwt.Generate(user.ID, string(user.Role), string(user.Type), s.cfg.AccessTTL)
+	access, err := s.jwt.GenerateAccess(user.ID, string(user.Role), string(user.Type), s.cfg.AccessTTL)
+	if err != nil {
+		return "", "", err
+	}
+	refresh, err := s.jwt.GenerateRefresh(user.ID, string(user.Role), string(user.Type), s.cfg.RefreshTTL)
+	if err != nil {
+		return "", "", err
+	}
+	return access, refresh, nil
 }

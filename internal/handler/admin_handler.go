@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"billiard-server/config"
 	"billiard-server/internal/net/httpx"
 	"billiard-server/internal/service"
 
@@ -12,10 +13,11 @@ import (
 
 type AdminHandler struct {
 	adminService *service.AdminService
+	cfg          *config.Config
 }
 
-func NewAdminHandler(adminService *service.AdminService) *AdminHandler {
-	return &AdminHandler{adminService: adminService}
+func NewAdminHandler(adminService *service.AdminService, cfg *config.Config) *AdminHandler {
+	return &AdminHandler{adminService: adminService, cfg: cfg}
 }
 
 // GET /api/admin/applications?status=pending&page=1&limit=10
@@ -58,12 +60,23 @@ func (h *AdminHandler) Login(c *gin.Context) {
 		return
 	}
 
-	token, err := h.adminService.Login(body.Email, body.Password)
+	access, refresh, err := h.adminService.Login(body.Email, body.Password)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"token": token})
+
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     "refresh_token",
+		Value:    refresh,
+		Path:     "/",
+		MaxAge:   int(h.cfg.RefreshTTL.Seconds()),
+		HttpOnly: true,
+		Secure:   h.cfg.CookieSecure,
+		SameSite: http.SameSiteStrictMode,
+	})
+
+	c.JSON(http.StatusOK, gin.H{"token": access})
 }
 
 func (h *AdminHandler) UpdateRequestStatus(c *gin.Context) {

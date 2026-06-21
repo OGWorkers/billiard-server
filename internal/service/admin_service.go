@@ -147,7 +147,7 @@ func (s *AdminService) GetAdminStats() (*admin.AdminStatsResponse, error) {
 	}, nil
 }
 
-func (s *AdminService) Login(email, password string) (string, error) {
+func (s *AdminService) Login(email, password string) (string, string, error) {
 	return s.auth.AdminLogin(email, password)
 }
 

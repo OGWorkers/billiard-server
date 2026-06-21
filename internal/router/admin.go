@@ -1,6 +1,8 @@
 package router
 
 import (
+	"time"
+
 	"billiard-server/internal/auth/jwt"
 	"billiard-server/internal/handler"
 	"billiard-server/internal/middleware"
@@ -11,7 +13,7 @@ import (
 func RegisterAdminRoutes(r *gin.RouterGroup, h *handler.AdminHandler, clubApp *handler.ClubApplicationHandler, sponsor *handler.SponsorHandler, advertisement *handler.AdvertisementHandler, siteContact *handler.SiteContactHandler, subscriptionPayment *handler.SubscriptionPaymentHandler, jwt *jwt.Manager) {
 	admin := r.Group("/admin")
 
-	admin.POST("/login", h.Login)
+	admin.POST("/login", middleware.RateLimit(5, time.Minute), h.Login)
 
 	protected := admin.Group("")
 	protected.Use(middleware.AuthMiddleware(jwt), middleware.AdminOnly())

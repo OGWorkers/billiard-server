@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -23,13 +24,22 @@ type Config struct {
 
 	// User-Agent для Nominatim (обязателен по правилам использования OSM).
 	GeocodingUserAgent string
+
+	// TrustedProxies — список доверенных reverse-proxy (CSV в TRUSTED_PROXIES).
+	// Пусто (nil) — не доверять X-Forwarded-For, ClientIP = реальный peer.
+	TrustedProxies []string
 }
 
 func Load() Config {
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		log.Fatal("JWT_SECRET не задан: запуск с пустым ключом подписи небезопасен")
+	}
+
 	return Config{
 		DatabaseDSN: envOr("DATABASE_DSN", "host=localhost user=postgres password=admin dbname=billiardb port=5432 sslmode=disable"),
 
-		JWTSecret:  os.Getenv("JWT_SECRET"),
+		JWTSecret:  jwtSecret,
 		AccessTTL:  parseDuration("JWT_ACCESS_TTL", "15m"),
 		RefreshTTL: parseDuration("JWT_REFRESH_TTL", "336h"),
 
@@ -40,7 +50,24 @@ func Load() Config {
 		MaxUploadSize:    parseInt64("MAX_UPLOAD_SIZE", 10*1024*1024),
 
 		GeocodingUserAgent: envOr("GEOCODING_USER_AGENT", ""),
+
+		TrustedProxies: parseCSV("TRUSTED_PROXIES"),
 	}
+}
+
+func parseCSV(key string) []string {
+	val := strings.TrimSpace(os.Getenv(key))
+	if val == "" {
+		return nil
+	}
+	parts := strings.Split(val, ",")
+	result := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if trimmed := strings.TrimSpace(p); trimmed != "" {
+			result = append(result, trimmed)
+		}
+	}
+	return result
 }
 
 func envOr(key, fallback string) string {
