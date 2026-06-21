@@ -28,6 +28,14 @@ type Config struct {
 	// TrustedProxies — список доверенных reverse-proxy (CSV в TRUSTED_PROXIES).
 	// Пусто (nil) — не доверять X-Forwarded-For, ClientIP = реальный peer.
 	TrustedProxies []string
+
+	// Настройки пула соединений к БД. Без них database/sql держит idle=2 и
+	// неограниченное число открытых соединений — под нагрузкой это либо упирается
+	// в max_connections Postgres, либо постоянно переоткрывает соединения.
+	DBMaxOpenConns    int
+	DBMaxIdleConns    int
+	DBConnMaxLifetime time.Duration
+	DBConnMaxIdleTime time.Duration
 }
 
 func Load() Config {
@@ -52,6 +60,11 @@ func Load() Config {
 		GeocodingUserAgent: envOr("GEOCODING_USER_AGENT", ""),
 
 		TrustedProxies: parseCSV("TRUSTED_PROXIES"),
+
+		DBMaxOpenConns:    int(parseInt64("DB_MAX_OPEN_CONNS", 25)),
+		DBMaxIdleConns:    int(parseInt64("DB_MAX_IDLE_CONNS", 25)),
+		DBConnMaxLifetime: parseDuration("DB_CONN_MAX_LIFETIME", "5m"),
+		DBConnMaxIdleTime: parseDuration("DB_CONN_MAX_IDLE_TIME", "5m"),
 	}
 }
 

@@ -22,7 +22,12 @@ func main() {
 	_ = godotenv.Load()
 
 	cfg := config.Load()
-	db := database.NewPostgres(cfg.DatabaseDSN)
+	db := database.NewPostgres(cfg.DatabaseDSN, database.PoolConfig{
+		MaxOpenConns:    cfg.DBMaxOpenConns,
+		MaxIdleConns:    cfg.DBMaxIdleConns,
+		ConnMaxLifetime: cfg.DBConnMaxLifetime,
+		ConnMaxIdleTime: cfg.DBConnMaxIdleTime,
+	})
 
 	command := "up"
 	if len(os.Args) > 1 {
